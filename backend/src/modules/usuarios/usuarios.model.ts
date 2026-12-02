@@ -72,7 +72,7 @@ export const PERMISOS_POR_PERFIL = {
     operador_logistico: ['dashboard', 'camiones', 'viajes', 'choferes', 'cotizador', 'empresas'],
     operador_administrativo: ['dashboard', 'cotizador', 'facturacion', 'empresas'],
     operador_seguridad: ['dashboard', 'configuracion'],
-    chofer: ['mis-viajes', 'mi-camion'],
+    chofer: ['mis-viajes', 'mi-camion', 'mi-perfil'],
 };
 
 numeroOperativo(UsuarioSchema);

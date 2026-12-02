@@ -91,7 +91,12 @@ test('driver HTTP endpoints use the logged-in driver and assigned truck, ignorin
     mock(PerfilModel, 'find', async () => []);
     mock(Usuario, 'findOne', async () => user); mock(Usuario, 'findById', async () => user);
     mock(EmpresaOperadora, 'exists', async () => true);
-    mock(ChoferModel, 'findById', async id => { assert.equal(id, 'driver-a'); return { _id: 'driver-a', camionId: 'truck-a' }; });
+    let driverExists = true;
+    mock(ChoferModel, 'findById', async id => {
+      assert.equal(id, 'driver-a');
+      assert.equal(tenantContext.getStore().empresaId, 'company-a');
+      return driverExists ? { _id: 'driver-a', camionId: 'truck-a', nombre: 'Chofer propio', dni: '12345678', telefono: '1234', licencia: '2027-03-15', numeroOperativo: 7, internalField: 'private' } : null;
+    });
     let cerrada = false;
     mock(Planilla, 'exists', async filter => {
       assert.deepEqual(filter, { empresaId: 'company-a', choferId: 'driver-a', mes: mesActual() });
@@ -123,6 +128,12 @@ test('driver HTTP endpoints use the logged-in driver and assigned truck, ignorin
     const token = jwt.sign({ email: 'test@example.com', purpose: 'session', perfil: 'chofer' }, env.JWT_SECRET, { expiresIn: 60, issuer: 'transporte-frontend', audience: 'transporte-api' });
     const headers = { Authorization: `Bearer ${token}` }, base = `http://127.0.0.1:${server.address().port}/mi-operacion`;
     assert.equal((await fetch(base + '/viajes')).status, 401);
+    assert.equal((await fetch(base + '/perfil')).status, 401);
+    const profile = await fetch(base + '/perfil?choferId=foreign-driver&empresaId=foreign-company', { headers });
+    assert.equal(profile.status, 200);
+    assert.deepEqual((await profile.json()).data, {
+      _id: 'driver-a', nombre: 'Chofer propio', dni: '12345678', telefono: '1234', licencia: '2027-03-15', numeroOperativo: 7,
+    });
     const trips = await fetch(base + '/viajes?choferId=foreign-driver&empresaId=foreign-company', { headers });
     assert.equal(trips.status, 200);
     const tripsBody = await trips.json();
@@ -164,6 +175,31 @@ test('driver HTTP endpoints use the logged-in driver and assigned truck, ignorin
     assert.equal((await fetch(base + servicios + 'foreign-truck', { headers })).status, 403);
     let denied; requirePermission('viajes', 'camiones', 'configuracion')({ user: { permisos: ['mis-viajes', 'mi-camion'] } }, {}, error => { denied = error; });
     assert.equal(denied.statusCode, 403);
+    let profileWrites = 0;
+    mock(ChoferModel, 'findByIdAndUpdate', async (id, update, options) => {
+      profileWrites++;
+      assert.equal(id, 'driver-a');
+      assert.equal(tenantContext.getStore().empresaId, 'company-a');
+      assert.deepEqual(update, { $set: { nombre: 'Chofer actualizado', dni: '87654321', telefono: '4321', licencia: '2028-02-29' } });
+      assert.deepEqual(options, { new: true, runValidators: true });
+      return { _id: id, numeroOperativo: 7, ...update.$set };
+    });
+    const profileRequest = body => ({ method: 'PATCH', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    for (const invalid of [{}, { nombre: ' ' }, { dni: '' }, { licencia: '2027-02-30' }, { licencia: 'not-a-date' }, { camionId: 'foreign-truck' }, { choferId: 'foreign-driver' }, { empresaId: 'foreign-company' }, { numeroOperativo: 99 }, { permisos: ['configuracion'] }]) {
+      assert.equal((await fetch(base + '/perfil', profileRequest(invalid))).status, 400);
+    }
+    assert.equal(profileWrites, 0);
+    const updatedProfile = await fetch(base + '/perfil?choferId=foreign-driver', profileRequest({ nombre: 'Chofer actualizado', dni: '87654321', telefono: '4321', licencia: '2028-02-29' }));
+    assert.equal(updatedProfile.status, 200);
+    assert.equal((await updatedProfile.json()).data.nombre, 'Chofer actualizado');
+    assert.equal(profileWrites, 1);
+    driverExists = false;
+    assert.equal((await fetch(base + '/perfil', { headers })).status, 404);
+    user.choferId = undefined;
+    assert.equal((await fetch(base + '/perfil', { headers })).status, 409);
+    user.perfiles = ['operador_logistico'];
+    const otherToken = jwt.sign({ email: 'test@example.com', purpose: 'session', perfil: 'operador_logistico' }, env.JWT_SECRET, { expiresIn: 60, issuer: 'transporte-frontend', audience: 'transporte-api' });
+    assert.equal((await fetch(base + '/perfil', { headers: { Authorization: `Bearer ${otherToken}` } })).status, 403);
   } finally { for (const reset of restore.reverse()) reset(); if (server) await new Promise(resolve => server.close(resolve)); }
 });
 

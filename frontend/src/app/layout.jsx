@@ -24,7 +24,7 @@ export default function RootLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
 
-  const driverPage = pathname === "/mis-viajes" || pathname === "/mi-camion";
+  const driverPage = ["/mis-viajes", "/mi-camion", "/mi-perfil"].includes(pathname);
 
   // Verificar si es ruta pública
   const isPublicRoute = publicRoutes.some((route) =>

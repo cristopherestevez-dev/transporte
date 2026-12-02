@@ -11,6 +11,9 @@ import { AppError } from '../../shared/errors/AppError';
 import { listContext, paginationMiddleware, paginateQuery } from '../../shared/pagination';
 import { viajesDelMes, mesActual, Planilla } from '../choferes/planillas.routes';
 import { viajesPage } from '../viajes/viajes.page';
+import { validateBody } from '../../shared/middleware/validationMiddleware';
+import { MiPerfilSchema } from './mi-perfil.dto';
+import { IChofer } from '../choferes/choferes.model';
 
 const router = Router();
 router.use(authMiddleware);
@@ -38,6 +41,25 @@ async function verificarCamion(req: AuthRequest) {
     }
     return camion;
 }
+
+function driverProfile(driver: IChofer) {
+    return {
+        _id: driver._id, numeroOperativo: driver.numeroOperativo,
+        nombre: driver.nombre, dni: driver.dni, telefono: driver.telefono,
+        licencia: driver.licencia,
+    };
+}
+
+router.get('/perfil', requirePermission('mi-perfil'), asyncHandler(async (req: AuthRequest, res: Response) => {
+    res.json({ status: 'success', data: driverProfile(await ownDriver(req)) });
+}));
+
+router.patch('/perfil', requirePermission('mi-perfil'), validateBody(MiPerfilSchema), asyncHandler(async (req: AuthRequest, res: Response) => {
+    const own = await ownDriver(req);
+    const driver = await ChoferModel.findByIdAndUpdate(own._id, { $set: req.body }, { new: true, runValidators: true });
+    if (!driver) throw new AppError('Chofer no encontrado en tu empresa', 404);
+    res.json({ status: 'success', data: driverProfile(driver) });
+}));
 
 router.get('/viajes', requirePermission('mis-viajes'), paginationMiddleware, asyncHandler(async (req: AuthRequest, res: Response) => {
     const driver = await ownDriver(req);
