@@ -1,4 +1,4 @@
-const sectionOrder = ['dashboard', 'mis-viajes', 'mi-camion', 'empresas', 'camiones', 'viajes', 'choferes', 'cotizador', 'facturacion', 'configuracion'];
+const sectionOrder = ['dashboard', 'mis-viajes', 'mi-camion', 'mi-perfil', 'empresas', 'camiones', 'viajes', 'choferes', 'cotizador', 'facturacion', 'configuracion'];
 export function permissionForPath(pathname) {
   const section = pathname.split(/[?#]/)[0].split('/')[1];
   return section === 'balance' ? 'facturacion' : section;

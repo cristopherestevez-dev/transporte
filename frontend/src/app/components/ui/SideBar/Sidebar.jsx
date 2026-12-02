@@ -44,6 +44,7 @@ export default function Sidebar({ driverPage }) {
     },
     { name: "Mis viajes", icon: <IconRoutes />, href: "/mis-viajes", permiso: "mis-viajes" },
     { name: "Mi camión", icon: <IconTruck />, href: "/mi-camion", permiso: "mi-camion" },
+    { name: "Mi perfil", icon: <IconDriver />, href: "/mi-perfil", permiso: "mi-perfil" },
     {
       name: "Empresas",
       icon: <IconBuilding />,
