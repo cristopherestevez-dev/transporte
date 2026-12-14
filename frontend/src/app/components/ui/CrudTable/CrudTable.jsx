@@ -1,6 +1,6 @@
 "use client";
 import Button from "@/app/components/ui/Button/button";
-import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, Download, Pencil, Plus, Trash2, X } from "lucide-react";
 
 import { useState, useMemo, useEffect } from "react";
 import api from '@/services/api';
@@ -30,7 +30,11 @@ export default function CrudTable({
   listFilters = {},
   columnFilters,
   horizontalScroll = false,
+  allowExport = false,
+  prepareExport,
 }) {
+  const [exporting, setExporting] = useState(null);
+  const [selectedRows, setSelectedRows] = useState({});
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [form, setForm] = useState({});
@@ -63,6 +67,22 @@ export default function CrudTable({
       };
     });
   const filterKey = JSON.stringify({ ...columnValues, ...listFilters });
+  useEffect(() => { setSelectedRows({}); }, [filterKey, apiUrl]);
+  useEffect(() => {
+    if (!allowExport) return;
+    setSelectedRows(previous => {
+      const updated = { ...previous };
+      let changed = false;
+      data.forEach(row => {
+        const id = row._id || row.id;
+        if (updated[id] && updated[id] !== row) {
+          updated[id] = row;
+          changed = true;
+        }
+      });
+      return changed ? updated : previous;
+    });
+  }, [data, allowExport]);
   const hasFilters = Object.values(columnValues).some((value) => value.trim());
 
   function updateColumnFilters(values) {
@@ -97,6 +117,55 @@ export default function CrudTable({
     const start = (currentPage - 1) * pageSize;
     return filteredData.slice(start, start + pageSize);
   }, [filteredData, currentPage, pageSize, apiUrl, data]);
+
+  const selectedCount = Object.keys(selectedRows).length;
+  const allPageSelected = paginatedData.length > 0 && paginatedData.every(row => selectedRows[row._id || row.id]);
+  const somePageSelected = paginatedData.some(row => selectedRows[row._id || row.id]);
+
+  function toggleRow(row) {
+    const id = row._id || row.id;
+    setSelectedRows(previous => {
+      const updated = { ...previous };
+      if (updated[id]) delete updated[id];
+      else updated[id] = row;
+      return updated;
+    });
+  }
+
+  function togglePage() {
+    setSelectedRows(previous => {
+      const updated = { ...previous };
+      paginatedData.forEach(row => {
+        const id = row._id || row.id;
+        if (allPageSelected) delete updated[id];
+        else updated[id] = row;
+      });
+      return updated;
+    });
+  }
+
+  async function handleExport(format, row) {
+    if (exporting) return;
+    const rows = row ? [row] : Object.values(selectedRows);
+    if (!rows.length) return;
+    setExporting(format);
+    try {
+      const { createIndividualFiles, downloadFile } = await import('../tableExport.mjs');
+      const prepared = prepareExport ? await prepareExport(rows) : { rows, columns: columns.filter(column => column.export !== false) };
+      const branding = format === 'pdf'
+        ? prepared.branding ?? await api.get('/usuarios/empresa/perfil')
+        : undefined;
+      const files = await createIndividualFiles(title, prepared.rows, prepared.columns, format, prepared.layout, branding);
+      for (const file of files) {
+        downloadFile(file.blob, file.filename);
+        if (files.length > 1) await new Promise(resolve => setTimeout(resolve, 250));
+      }
+    } catch (error) {
+      toast.error(`No se pudo descargar el archivo: ${error.message}`);
+    } finally {
+      setExporting(null);
+    }
+  }
 
   const estadoOptions = [
     { value: "pendiente", label: "Pendiente", color: "orange" },
@@ -239,6 +308,11 @@ export default function CrudTable({
             (item._id || item.id) !== (itemToDelete._id || itemToDelete.id),
         );
         setData(newData);
+        setSelectedRows(previous => {
+          const updated = { ...previous };
+          delete updated[itemToDelete._id || itemToDelete.id];
+          return updated;
+        });
         setConfirmOpen(false);
         setSuccessOpen(false);
         setItemToDelete(null);
@@ -260,7 +334,19 @@ export default function CrudTable({
         <h1 className="text-xl font-bold text-brand-navy dark:text-foreground">
           {title}
         </h1>
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+          {allowExport && ['csv', 'pdf'].map(format => (
+            <Button native type="button" key={format}
+              onClick={() => handleExport(format)}
+              disabled={!selectedCount || !!exporting || pageLoading || !!pageError}
+              aria-busy={exporting === format}
+              title="Descargar un archivo individual por cada registro seleccionado"
+              className="flex items-center gap-1 px-3 py-2 border border-divider rounded-md text-foreground hover:bg-content2 disabled:opacity-50 transition-colors whitespace-nowrap"
+            >
+              <Download size={16} aria-hidden="true" />
+              {exporting === format ? 'Descargando…' : `Descargar ${format.toUpperCase()} (${selectedCount})`}
+            </Button>
+          ))}
           {allowCreate && <Button native
             onClick={() => openModal()}
             className="flex items-center gap-1 px-3 py-2 bg-primary text-primary-foreground rounded-md font-medium hover:bg-primary/80 hover:shadow-md transition-all whitespace-nowrap"
@@ -269,6 +355,11 @@ export default function CrudTable({
           </Button>}
         </div>
       </div>
+
+      {allowExport && <div className="mb-3 flex flex-wrap items-center gap-3 text-sm text-default-500">
+        <span aria-live="polite">{selectedCount} seleccionados · Un archivo por registro</span>
+        {!!selectedCount && <Button native type="button" disabled={!!exporting} onClick={() => setSelectedRows({})} className="text-primary underline">Limpiar selección</Button>}
+      </div>}
 
       <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
         <AppSelect ariaLabel="Mostrar resultados" value={String(pageSize)} onChange={value => { setPageSize(Number(value)); setCurrentPage(1); }} options={[5, 15, 25].map(value => ({ value: String(value), label: `Mostrar ${value}` }))} compact className="w-36" />
@@ -279,6 +370,13 @@ export default function CrudTable({
         <table className="w-full border-collapse">
         <thead className="bg-brand-navy border-b border-brand-navy">
           <tr>
+            {allowExport && <th className="px-3 py-3">
+              <input type="checkbox" aria-label="Seleccionar todos los registros de esta página"
+                checked={allPageSelected}
+                ref={element => { if (element) element.indeterminate = somePageSelected && !allPageSelected; }}
+                disabled={!!exporting || pageLoading || !paginatedData.length}
+                onChange={togglePage} className="size-4 accent-primary" />
+            </th>}
             {columns.map((col) => (
               <th
                 key={col.key}
@@ -296,7 +394,7 @@ export default function CrudTable({
           {paginatedData.length === 0 ? (
             <tr>
               <td
-                colSpan={columns.length + 1}
+                colSpan={columns.length + 1 + (allowExport ? 1 : 0)}
                 className="px-6 py-8 text-center text-foreground/60"
               >
                 {hasFilters
@@ -311,6 +409,11 @@ export default function CrudTable({
                 key={item._id || item.id}
                 className="bg-content1 hover:bg-content2 transition-colors border-b border-divider"
               >
+                {allowExport && <td className="px-3 py-4">
+                  <input type="checkbox" aria-label={`Seleccionar ${item.nombre || item.patente || 'registro'}`}
+                    checked={!!selectedRows[item._id || item.id]} disabled={!!exporting || pageLoading}
+                    onChange={() => toggleRow(item)} className="size-4 accent-primary" />
+                </td>}
                 {columns.map((col) => {
                   // Columnas normales o personalizadas
                   if (col.render) {
@@ -363,6 +466,14 @@ export default function CrudTable({
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="flex items-center justify-center gap-3">
                     {extraActions && extraActions(item)}
+                    {allowExport && ['csv', 'pdf'].map(format => (
+                      <Button native type="button" key={format} disabled={!!exporting || pageLoading}
+                        aria-label={`Descargar ${format.toUpperCase()} de ${item.nombre || item.patente || 'registro'}`}
+                        onClick={() => handleExport(format, item)}
+                        className="text-primary text-xs font-semibold disabled:opacity-50">
+                        {format.toUpperCase()}
+                      </Button>
+                    ))}
                     <Button native
                       onClick={() => openModal(item)}
                       className="text-yellow-500 hover:text-yellow-600"
