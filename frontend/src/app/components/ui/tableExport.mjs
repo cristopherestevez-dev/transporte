@@ -1,4 +1,4 @@
-import { atlasPdfLogo } from './atlasPdfLogo.mjs';
+import { drawAtlasLogo } from './atlasPdfLogo.mjs';
 import { poppinsBold } from './pdfPoppins.mjs';
 
 export function exportValues(rows, columns) {
@@ -21,27 +21,36 @@ export function createCsv(rows, columns) {
 }
 
 function drawLogos(pdf, branding, margin, y) {
-  pdf.setFillColor('#F1F6FF').rect(0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight(), 'F');
+  pdf.setFillColor('#FFFFFF').rect(0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight(), 'F');
   if (branding?.logo) {
     const image = pdf.getImageProperties(branding.logo);
     const scale = Math.min(50 / image.width, 24 / image.height);
     pdf.addImage(branding.logo, image.fileType, margin, y, image.width * scale, image.height * scale);
   }
-  const x = pdf.internal.pageSize.getWidth() - margin - 24;
-  pdf.addImage(atlasPdfLogo, 'PNG', x, y, 24, 24);
+  const x = pdf.internal.pageSize.getWidth() - margin - 52;
+  drawAtlasLogo(pdf, x, y, 24);
   if (!pdf.getFontList().Poppins) {
     pdf.addFileToVFS('Poppins-Bold.ttf', poppinsBold);
     pdf.addFont('Poppins-Bold.ttf', 'Poppins', 'bold');
   }
   pdf.setFont('Poppins', 'bold').setFontSize(11);
   const atlasWidth = pdf.getTextWidth('Atlas ');
-  const textX = x + (24 - pdf.getTextWidth('Atlas Ops')) / 2;
+  const textX = x;
   pdf.setTextColor('#0B1F3B').text('Atlas ', textX, y + 29);
   pdf.setTextColor('#06B6D4').text('Ops', textX + atlasWidth, y + 29);
   pdf.setFontSize(6.5).setTextColor('#64748B');
-  pdf.text('Control inteligente de flota y viajes', x + 24, y + 35, { align: 'right' });
+  pdf.text('Control inteligente de flota y viajes', textX, y + 35);
+  pdf.setTextColor('#06B6D4');
+  const globeX = textX + 1.4;
+  const globeY = y + 39.1;
+  pdf.setDrawColor('#06B6D4').setLineWidth(0.2);
+  pdf.circle(globeX, globeY, 1.4, 'S');
+  pdf.ellipse(globeX, globeY, 0.65, 1.4, 'S');
+  pdf.line(globeX - 1.4, globeY, globeX + 1.4, globeY);
+  pdf.link(textX, globeY - 1.4, 2.8, 2.8, { url: 'https://atlasops.com.ar/' });
+  pdf.textWithLink('atlasops.com.ar', textX + 4, y + 40, { url: 'https://atlasops.com.ar/' });
   pdf.setFont('helvetica', 'normal').setFontSize(11).setTextColor('#172033');
-  return 42;
+  return 48;
 }
 
 export async function createRecordPdf(title, row, columns, layout, branding) {

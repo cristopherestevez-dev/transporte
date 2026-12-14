@@ -56,7 +56,8 @@ test('individual PDF wraps long values across pages and repeats identity and pag
   assert.ok(!output.includes('Atlas Ops - Choferes'));
   assert.ok(!output.includes('Ficha individual'));
   assert.ok(!output.includes(new Date().toLocaleString('es-AR')));
-  for (let page = 1; page <= pdf.getNumberOfPages(); page++) assert.ok(pdf.internal.pages[page].join('\n').includes('/I0 Do'));
+  const brandFont = pdf.internal.getFont('Poppins', 'bold').id;
+  for (let page = 1; page <= pdf.getNumberOfPages(); page++) assert.ok(pdf.internal.pages[page].join('\n').includes(`/${brandFont} 11 Tf`));
   assert.ok(output.includes('Detalle'));
 });
 
@@ -66,9 +67,10 @@ test('PDF headers place the Atlas icon on the right and retain the company logo 
     const pdf = await createRecordPdf('Camiones', { patente: 'AB123CD' }, [{ key: 'patente', label: 'Patente' }], layout, { logo });
     const commands = pdf.internal.pages[1];
     const imagePositions = commands.flatMap((command, index) => command === '/I0 Do' ? [commands[index - 1].split(' ').map(Number)] : []);
-    assert.equal(imagePositions.length, 2);
-    assert.ok(imagePositions[0][4] < imagePositions[1][4]);
-    assert.equal(imagePositions[0][5], imagePositions[1][5]);
+    // Only the uploaded company logo is rasterized; Atlas is a transparent vector.
+    assert.equal(imagePositions.length, 1);
+    assert.ok(imagePositions[0][4] < 100);
+    assert.ok(pdf.output().includes('/URI (https://atlasops.com.ar/)'));
     const output = pdf.output();
     assert.ok(!output.includes('Atlas Ops - Camiones'));
     assert.ok(!output.includes('Ficha individual'));
