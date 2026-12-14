@@ -6,6 +6,24 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import api from "@/services/api";
 
+const ambitoOptions = [
+  { value: "NACIONAL", label: "Nacional" },
+  { value: "INTERNACIONAL", label: "Internacional" },
+];
+
+const ambitoColumn = {
+  label: "Ámbito",
+  key: "ambito",
+  render: (value) => ambitoOptions.find((option) => option.value === value)?.label || "Sin especificar",
+};
+
+const ambitoField = {
+  label: "Ámbito",
+  key: "ambito",
+  type: "select",
+  required: true,
+  options: ambitoOptions,
+};
 
 export default function EmpresasYFleteros() {
   const [proveedores, setProveedores] = useState([]);
@@ -67,11 +85,13 @@ export default function EmpresasYFleteros() {
                 },
                 { label: "CUIL/CUIT", key: "cuil_cuit" },
                 { label: "Tipo", key: "tipo" },
+                ambitoColumn,
                 { label: "Dirección", key: "direccion" },
                 { label: "Teléfono", key: "telefono" },
                 { label: "Email", key: "email" },
               ]}
               formFields={[
+                ambitoField,
                 { label: "Nombre", key: "nombre", required: true },
                 { label: "CUIL/CUIT", key: "cuil_cuit", required: true },
                 {
@@ -104,11 +124,13 @@ export default function EmpresasYFleteros() {
                 { label: "Nombre", key: "nombre", render: (value, row) => <Link href={`/empresas/fleteros/${row._id || row.id}`} className="text-blue-600 hover:underline font-bold">{value}</Link> },
                 { label: "CUIL/CUIT", key: "cuil_cuit" },
                 { label: "Tipo", key: "tipo" },
+                ambitoColumn,
                 { label: "Dirección", key: "direccion" },
                 { label: "Teléfono", key: "telefono" },
                 { label: "Email", key: "email" },
               ]}
               formFields={[
+                ambitoField,
                 { label: "Nombre", key: "nombre", required: true },
                 { label: "CUIL/CUIT", key: "cuil_cuit", required: true },
                 {

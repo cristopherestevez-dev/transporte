@@ -2,6 +2,7 @@ import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IFletero extends Document {
     nombre: string;
+    ambito?: 'NACIONAL' | 'INTERNACIONAL';
     cuil_cuit: string;
     tipo: 'persona juridica' | 'persona fisica' | 'PERSONA_FISICA' | 'EMPRESA';
     direccion?: string;
@@ -14,6 +15,7 @@ export interface IFletero extends Document {
 const FleteroSchema: Schema = new Schema(
     {
         nombre: { type: String, required: true },
+        ambito: { type: String, enum: ['NACIONAL', 'INTERNACIONAL'] },
         cuil_cuit: { type: String, required: true },
         tipo: { type: String, required: true },
         direccion: { type: String },
