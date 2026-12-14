@@ -1,3 +1,6 @@
+import { atlasPdfLogo } from './atlasPdfLogo.mjs';
+import { poppinsBold } from './pdfPoppins.mjs';
+
 export function exportValues(rows, columns) {
   return rows.map(row => columns.map(column => {
     const value = column.exportValue ? column.exportValue(row[column.key], row) : row[column.key];
@@ -17,12 +20,26 @@ export function createCsv(rows, columns) {
     .map(row => row.map(csvCell).join(";")).join("\r\n");
 }
 
-function drawCompanyLogo(pdf, branding, x, y) {
-  if (!branding?.logo) return 0;
-  const image = pdf.getImageProperties(branding.logo);
-  const scale = Math.min(50 / image.width, 24 / image.height);
-  pdf.addImage(branding.logo, image.fileType, x, y, image.width * scale, image.height * scale);
-  return 30;
+function drawLogos(pdf, branding, margin, y) {
+  pdf.setFillColor('#F1F6FF').rect(0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight(), 'F');
+  if (branding?.logo) {
+    const image = pdf.getImageProperties(branding.logo);
+    const scale = Math.min(50 / image.width, 24 / image.height);
+    pdf.addImage(branding.logo, image.fileType, margin, y, image.width * scale, image.height * scale);
+  }
+  const x = pdf.internal.pageSize.getWidth() - margin - 24;
+  pdf.addImage(atlasPdfLogo, 'PNG', x, y, 24, 24);
+  if (!pdf.getFontList().Poppins) {
+    pdf.addFileToVFS('Poppins-Bold.ttf', poppinsBold);
+    pdf.addFont('Poppins-Bold.ttf', 'Poppins', 'bold');
+  }
+  pdf.setFont('Poppins', 'bold').setFontSize(11);
+  const atlasWidth = pdf.getTextWidth('Atlas ');
+  const textX = x + (24 - pdf.getTextWidth('Atlas Ops')) / 2;
+  pdf.setTextColor('#0B1F3B').text('Atlas ', textX, y + 29);
+  pdf.setTextColor('#06B6D4').text('Ops', textX + atlasWidth, y + 29);
+  pdf.setFont('helvetica', 'normal').setTextColor('#172033');
+  return 36;
 }
 
 export async function createRecordPdf(title, row, columns, layout, branding) {
@@ -34,20 +51,16 @@ export async function createRecordPdf(title, row, columns, layout, branding) {
   const bottom = pdf.internal.pageSize.getHeight() - 18;
   const lineHeight = 5;
   const identity = String(row.nombre || row.patente || row.numeroOperativo || "Registro");
-  const stamp = new Date().toLocaleString("es-AR");
+  const recordHeading = title === 'Camiones' ? `Camión - ${identity}`
+    : title === 'Semirremolques' ? `Semirremolque - ${identity}` : identity;
   let y;
 
   function header() {
-    const offset = drawCompanyLogo(pdf, branding, margin, 12);
-    pdf.setTextColor("#172033").setFont("helvetica", "bold").setFontSize(17);
-    pdf.text(`Atlas Ops - ${title}`, margin, 20 + offset);
-    pdf.setFontSize(12);
-    const lines = pdf.splitTextToSize(identity, width);
-    pdf.text(lines.slice(0, 3), margin, 29 + offset);
-    y = 34 + offset + Math.min(3, lines.length) * lineHeight;
-    pdf.setFont("helvetica", "normal").setFontSize(9);
-    pdf.text(`Ficha individual | ${stamp}`, margin, y);
-    y += 8;
+    const offset = drawLogos(pdf, branding, margin, 12);
+    pdf.setTextColor("#172033").setFont("Poppins", "bold").setFontSize(16);
+    const lines = pdf.splitTextToSize(recordHeading, width);
+    pdf.text(lines.slice(0, 3), margin, 17 + offset);
+    y = 23 + offset + Math.min(3, lines.length) * 7;
     pdf.setDrawColor("#cbd5e1").line(margin, y, margin + width, y);
     y += 6;
   }
@@ -92,13 +105,13 @@ async function createLinedPdf(row, columns, branding) {
   const margin = 14;
   const width = pdf.internal.pageSize.getWidth() - margin * 2;
   const bottom = pdf.internal.pageSize.getHeight() - margin;
-  let y = margin + drawCompanyLogo(pdf, branding, margin, margin);
+  let y = margin + drawLogos(pdf, branding, margin, margin);
   const values = exportValues([row], columns)[0];
   pdf.setFont('helvetica', 'normal').setFontSize(11).setDrawColor('#d1d5db');
   columns.forEach((column, index) => {
     const lines = pdf.splitTextToSize(`${column.label}: ${values[index] || 'Sin especificar'}`, width - 4);
     for (const line of lines) {
-      if (y + 9 > bottom) { pdf.addPage(); y = margin + drawCompanyLogo(pdf, branding, margin, margin); }
+      if (y + 9 > bottom) { pdf.addPage(); y = margin + drawLogos(pdf, branding, margin, margin); }
       pdf.rect(margin, y, width, 9);
       pdf.text(line, margin + 2, y + 6);
       y += 9;
@@ -118,7 +131,10 @@ export async function createIndividualFiles(title, rows, columns, format, layout
   for (const [index, row] of rows.entries()) {
     const identity = row.nombre || row.patente || "registro";
     const id = row._id || row.id || index + 1;
-    const filename = `${safeName(title)}-${safeName(identity)}-${safeName(id)}.${format}`;
+    const vehiclePrefix = title === 'Camiones' ? 'camion' : title === 'Semirremolques' ? 'semirremolque' : null;
+    const filename = vehiclePrefix
+      ? `${vehiclePrefix}-${safeName(row.patente || identity)}.${format}`
+      : `${safeName(title)}-${safeName(identity)}-${safeName(id)}.${format}`;
     const csv = () => layout === 'lines'
       ? '\uFEFF' + columns.map((column, i) => [column.label, exportValues([row], columns)[0][i]].map(csvCell).join(';')).join('\r\n')
       : createCsv([row], columns);

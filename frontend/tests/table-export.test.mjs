@@ -31,16 +31,19 @@ test('each selected record produces a separate CSV with no data from other recor
   assert.equal(first.split('\r\n').length, 2);
 });
 
-test('each selected vehicle produces a separate PDF and names remain unique and filesystem-safe', async () => {
-  const rows = [{ _id: 'a1', patente: 'AA/123:BB' }, { _id: 'a2', patente: 'AA/123:BB' }];
+test('each selected vehicle produces a separate PDF named by its plate', async () => {
+  const rows = [{ _id: 'a1', patente: 'AA/123:BB' }, { _id: 'a2', patente: 'AA/456:CC' }];
   const files = await createIndividualFiles('Camiones', rows, [{ key: 'patente', label: 'Patente' }], 'pdf');
   assert.equal(files.length, 2);
   assert.notEqual(files[0].filename, files[1].filename);
+  assert.equal(files[0].filename, 'camion-AA-123-BB.pdf');
   for (const file of files) {
     assert.ok(!/[\\/:*?"<>|]/.test(file.filename));
     assert.ok((await file.blob.text()).startsWith('%PDF-'));
   }
   assert.deepEqual(await createIndividualFiles('Camiones', [], [], 'pdf'), []);
+  const [semi] = await createIndividualFiles('Semirremolques', [{ patente: 'AB123CD' }], [], 'csv');
+  assert.equal(semi.filename, 'semirremolque-AB123CD.csv');
 });
 
 test('individual PDF wraps long values across pages and repeats identity and page headers', async () => {
@@ -50,8 +53,27 @@ test('individual PDF wraps long values across pages and repeats identity and pag
   assert.ok(pdf.getNumberOfPages() > 2);
   const output = pdf.output();
   assert.ok(output.startsWith('%PDF-'));
-  assert.equal((output.match(/Atlas Ops - Choferes/g) || []).length, pdf.getNumberOfPages());
+  assert.ok(!output.includes('Atlas Ops - Choferes'));
+  assert.ok(!output.includes('Ficha individual'));
+  assert.ok(!output.includes(new Date().toLocaleString('es-AR')));
+  for (let page = 1; page <= pdf.getNumberOfPages(); page++) assert.ok(pdf.internal.pages[page].join('\n').includes('/I0 Do'));
   assert.ok(output.includes('Detalle'));
+});
+
+test('PDF headers place the Atlas icon on the right and retain the company logo on the left', async () => {
+  const logo = 'data:image/png;base64,' + readFileSync(new URL('../public/atlas-choferes-192.png', import.meta.url)).toString('base64');
+  for (const layout of [undefined, 'lines']) {
+    const pdf = await createRecordPdf('Camiones', { patente: 'AB123CD' }, [{ key: 'patente', label: 'Patente' }], layout, { logo });
+    const commands = pdf.internal.pages[1];
+    const imagePositions = commands.flatMap((command, index) => command === '/I0 Do' ? [commands[index - 1].split(' ').map(Number)] : []);
+    assert.equal(imagePositions.length, 2);
+    assert.ok(imagePositions[0][4] < imagePositions[1][4]);
+    assert.equal(imagePositions[0][5], imagePositions[1][5]);
+    const output = pdf.output();
+    assert.ok(!output.includes('Atlas Ops - Camiones'));
+    assert.ok(!output.includes('Ficha individual'));
+    assert.ok(output.includes('AB123CD'));
+  }
 });
 
 test('driver documents use the logged-in company and follow the example order', async () => {

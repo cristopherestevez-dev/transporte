@@ -11,6 +11,7 @@ import {
   IconBuilding,
   IconUsers,
   IconTruck,
+  IconFleet,
   IconTrailer,
   IconRoutes,
   IconDriver,
@@ -52,8 +53,8 @@ export default function Sidebar({ driverPage }) {
       permiso: "empresas",
     },
     {
-      name: "Camiones",
-      icon: <IconTruck />,
+      name: "Flota",
+      icon: <IconFleet />,
       href: "/camiones",
       permiso: "camiones",
     },
