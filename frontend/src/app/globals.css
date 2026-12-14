@@ -281,6 +281,19 @@ button:not([data-app-button]) {
   :is(.app-button[data-app-button], button:not([data-app-button])):hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]) {
     background-image: linear-gradient(var(--button-hover-overlay), var(--button-hover-overlay));
   }
+  .app-button-primary[data-app-button]:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+    background-color: #1d4e89;
+    background-image: none;
+  }
+  .dark .app-button-primary[data-app-button]:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+    background-color: #38bdf8;
+    color: #082f49;
+    background-image: none;
+  }
+}
+
+.app-button-primary[data-app-button] {
+  transition: background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .app-button[data-app-button]:focus-visible {

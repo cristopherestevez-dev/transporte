@@ -192,7 +192,7 @@ export default function Facturacion({ notificationTab, notificationScope }) {
   ];
 
   return (
-    <div className="p-6 bg-background min-h-screen transition-colors duration-300">
+    <div className="w-full min-w-0 bg-background min-h-screen transition-colors duration-300">
       {/* Header */}
       <div className="mb-6 flex justify-between items-start">
         <div>

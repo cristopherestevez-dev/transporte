@@ -142,7 +142,7 @@ export default function ChoferProfile({ embeddedDriver, onClosed }) {
   if (!driver) return <div className="p-8">Chofer no encontrado.</div>;
 
   return (
-    <div className="p-6 space-y-6">
+    <div className={`w-full min-w-0 space-y-6 ${embeddedDriver ? "p-6" : ""}`}>
       {/* Header */}
       <div className="flex items-center gap-4">
         {!embeddedDriver && <Button as={Link} href="/choferes" isIconOnly variant="light" aria-label="Volver">

@@ -1,4 +1,5 @@
 "use client";
+import Title from "@/app/components/ui/Title/Title";
 import Button from "@/app/components/ui/Button/button";
 import { Banknote, CreditCard, FileDown, FileText, Search, Upload, X } from "lucide-react";
 
@@ -838,7 +839,7 @@ export default function FacturacionTable({
         size="md"
         backdrop="blur"
       >
-        
+
           <DialogHeader className="flex flex-col gap-1 bg-brand-navy text-white">
             <span className="text-xl">Registrar Pago</span>
             {paymentItem && (
@@ -1088,7 +1089,7 @@ export default function FacturacionTable({
                         Total
                       </Button>
                       {cheques.length > 1 && (
-                        <Button native
+                        <Button aria-label="Cerrar" native
                           onClick={() => removeCheque(index)}
                           className="p-1 text-red-500 hover:text-red-700 transition"
                         >
@@ -1184,7 +1185,7 @@ export default function FacturacionTable({
               Confirmar y Generar Orden
             </Button>
           </DialogFooter>
-        
+
       </AppDialog>
 
       {/* Header */}
@@ -1354,14 +1355,14 @@ export default function FacturacionTable({
                   className="bg-content1 hover:bg-content2 transition-colors border-b border-divider"
                 >
                   {tipo === "pagos" && <td className="px-3">
-                    <input type="checkbox" aria-label={`Seleccionar factura ${item.numero_comprobante}`}
-                      title="Para agrupar, seleccioná facturas pendientes con la misma razón social, CUIT y moneda"
+                    <Title content="Para agrupar, seleccioná facturas pendientes con la misma razón social, CUIT y moneda"><input type="checkbox" aria-label={`Seleccionar factura ${item.numero_comprobante}`}
+
                       checked={selectedInvoices.includes(item._id)}
                       disabled={!item._id || !item.moneda || item.estado === "pagado" || invoiceBalance(item) <= 0 || !sameBeneficiary(item) || (group.length >= 50 && !selectedInvoices.includes(item._id))}
                       onChange={event => {
                         const checked = event.target.checked;
                         setSelectedInvoices(previous => checked ? [...previous, item._id] : previous.filter(id => id !== item._id));
-                      }} />
+                      }} /></Title>
                   </td>}
                   <td className="px-4 py-3 text-sm text-foreground">
                     {item.fecha}
@@ -1385,7 +1386,7 @@ export default function FacturacionTable({
                       if (item.estado === "pendiente") options.push({ label: "Pendiente", value: "pendiente", color: "text-yellow-600" });
                       if (item.estado === "vencido") options.push({ label: "Vencido", value: "vencido", color: "text-red-600" });
                       if (item.estado === "pago_parcial") options.push({ label: "Pago Parcial", value: "pago_parcial", color: "text-orange-600" });
-                      
+
                       if (tipo === "cobranzas") {
                         if (item.estado !== "pagado" && item.estado !== "cobrado") {
                           options.push({ label: "Cobrado", value: "cobrado", color: "text-green-600" });
@@ -1486,7 +1487,7 @@ export default function FacturacionTable({
         onOpenChange={setConfirmModalOpen}
         backdrop="blur"
       >
-        
+
           <DialogHeader className="flex flex-col gap-1 text-red-600">
             ⚠ Confirmar Estado Final
           </DialogHeader>
@@ -1518,7 +1519,7 @@ export default function FacturacionTable({
               Confirmar y Continuar
             </Button>
           </DialogFooter>
-        
+
       </AppDialog>
     </div>
   );

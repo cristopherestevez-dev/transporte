@@ -216,7 +216,7 @@ export default function Liquidaciones() {
   }
 
   return (
-    <main className="space-y-6 p-4">
+    <main className="w-full min-w-0 space-y-6">
       <Link href="/viajes" className="text-primary underline">Volver a viajes</Link>
       <h1 className="text-2xl font-semibold">Liquidación agrupada</h1>
       <form onSubmit={consultar}>

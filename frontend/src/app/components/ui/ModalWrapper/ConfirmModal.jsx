@@ -45,7 +45,7 @@ export default function ConfirmModal({
             transition={{ type: "spring", duration: 0.3 }}
             className="relative w-full max-w-md bg-content1 rounded-2xl shadow-xl border border-divider p-6 z-10 m-4"
           >
-            <Button native
+            <Button aria-label="Cerrar" native
               onClick={onClose}
               className="absolute top-4 right-4 text-default-400 hover:text-foreground transition-colors"
             >

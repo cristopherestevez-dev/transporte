@@ -91,7 +91,7 @@ export default function ChoferesList() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="w-full min-w-0 space-y-6">
       {/* Cotizaciones Panel */}
       <div className="bg-content1 border border-divider rounded-xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>

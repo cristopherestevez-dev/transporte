@@ -44,7 +44,7 @@ const ProveedorWrapper = ({ isOpen, onClose, proveedores = [], onSelect }) => {
               <h2 className="text-xl font-bold text-foreground">
                 Seleccionar proveedor
               </h2>
-              <Button native
+              <Button aria-label="Cerrar" native
                 onClick={onClose}
                 className="text-default-400 hover:text-foreground transition-colors"
               >

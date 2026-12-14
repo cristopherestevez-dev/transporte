@@ -19,6 +19,7 @@ import {
   IconCalculator,
 } from "../Icons/Icons";
 import Link from "next/link";
+import Title from "../Title/Title";
 import { useTheme } from "next-themes";
 import { useEffect } from "react";
 import { useAuth } from "@/app/contexts/AuthContext";
@@ -119,7 +120,7 @@ export default function Sidebar({ driverPage }) {
         <Button
           variant="ghost"
           onPress={toggleSidebar}
-          aria-label="Toggle sidebar"
+          aria-label={collapsed ? 'Expandir menú' : 'Contraer menú'}
           className="text-foreground min-w-10 h-10 px-0"
         >
           <PanelLeft size={collapsed ? 26 : 32} />
@@ -131,7 +132,7 @@ export default function Sidebar({ driverPage }) {
         {menuItems.map(({ name, icon, href }) => {
           const isActive = pathname === href;
           return (
-            <Link
+            <Title key={name} content={collapsed ? name : null} placement="right"><Link
               key={name}
               href={href}
               aria-label={collapsed ? name : undefined}
@@ -163,13 +164,6 @@ export default function Sidebar({ driverPage }) {
               >
                 {icon}
               </div>
-              {collapsed && (
-                <span role="tooltip" aria-hidden="true"
-                  className="pointer-events-none invisible absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-brand-navy px-3 py-2 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100">
-                  <span className="absolute -left-1 top-1/2 size-2 -translate-y-1/2 rotate-45 border-b border-l border-white/10 bg-brand-navy" />
-                  {name}
-                </span>
-              )}
               {!collapsed && (
                 <span
                   className={`relative z-10 font-medium ${
@@ -179,7 +173,7 @@ export default function Sidebar({ driverPage }) {
                   {name}
                 </span>
               )}
-            </Link>
+            </Link></Title>
           );
         })}
       </nav>
@@ -199,6 +193,7 @@ export default function Sidebar({ driverPage }) {
             )}
 
             <Button native
+              aria-label={theme === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'}
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               className={`relative flex items-center justify-center rounded-full transition-colors focus:outline-none ${
                 collapsed

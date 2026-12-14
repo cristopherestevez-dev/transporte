@@ -2,6 +2,7 @@
 
 import { Button as HeroButton, Spinner } from "@heroui/react";
 import { forwardRef } from "react";
+import Title from '../Title/Title';
 
 function buttonVariant(color, variant) {
   if (color === "danger") return variant === "flat" ? "danger-soft" : "danger";
@@ -28,12 +29,18 @@ const Button = forwardRef(function Button(
     onPress,
     onClick,
     children,
+    title,
     ...props
   },
   ref,
 ) {
   const blocked = disabled || isDisabled || isLoading;
-  const classes = className ? "app-button " + className : "app-button";
+  const tooltip = title || props['aria-label'];
+  const withTitle = element => tooltip ? <Title content={tooltip}>{element}</Title> : element;
+  const primary = /(?:^|\s)bg-(?:primary|brand-navy)(?:\s|$)/.test(className || '')
+    || (!native && !as && buttonVariant(color, variant) === 'primary')
+    || (as && variant !== 'light');
+  const classes = "app-button" + (primary ? " app-button-primary" : "") + (className ? " " + className : "");
   const contents = (
     <>
       {isLoading ? <Spinner size="sm" aria-hidden="true" /> : startContent}
@@ -48,7 +55,7 @@ const Button = forwardRef(function Button(
     const elementClasses = native
       ? classes
       : classes + " app-button-link " + (variant === "light" ? "app-button-link-light" : "app-button-link-primary") + (isIconOnly ? " size-10" : " px-4");
-    return (
+    return withTitle(
       <Element
         {...props}
         ref={ref}
@@ -65,7 +72,7 @@ const Button = forwardRef(function Button(
     );
   }
 
-  return (
+  return withTitle(
     <HeroButton
       {...props}
       ref={ref}

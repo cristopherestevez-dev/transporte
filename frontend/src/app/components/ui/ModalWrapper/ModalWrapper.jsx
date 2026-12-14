@@ -29,7 +29,7 @@ export default function ModalWrapper({ isOpen, onClose, title, children }) {
           >
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-bold text-foreground">{title}</h2>
-              <Button native
+              <Button aria-label="Cerrar" native
                 onClick={onClose}
                 className="text-default-400 hover:text-foreground transition-colors"
               >

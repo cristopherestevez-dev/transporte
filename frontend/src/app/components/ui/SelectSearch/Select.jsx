@@ -146,7 +146,7 @@ const SelectSearch = ({
           />
 
           {/* Ícono de Búsqueda */}
-          <Button native
+          <Button aria-label="Buscar" native
             type="button"
             className="pr-5 pl-2 h-full flex items-center justify-center text-[var(--color-primary)] hover:text-blue-800 transition-colors focus:outline-none"
             onClick={() => onSearch && onSearch()}

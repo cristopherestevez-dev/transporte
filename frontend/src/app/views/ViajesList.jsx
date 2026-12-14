@@ -1,4 +1,5 @@
 "use client";
+import Title from "@/app/components/ui/Title/Title";
 
 import { idViaje } from "@/lib/idViaje";
 import MesPlanilla from "@/app/components/ui/MesPlanilla";
@@ -54,7 +55,7 @@ const EstadoSelect = ({ value, onChange }) => {
 const validateDates = (form) => {
   const { fecha_salida, fecha_llegada } = form;
   if (!fecha_salida || !fecha_llegada) return null;
-  
+
   if (new Date(fecha_salida) > new Date(fecha_llegada)) {
     return "La fecha de salida no puede ser mayor que la fecha de llegada.";
   }
@@ -162,8 +163,8 @@ const ViajesList = () => {
     { label: "Destino", key: "destino" },
     { label: "Fecha Salida", key: "fecha_salida" },
     { label: "Fecha Llegada", key: "fecha_llegada" },
-    { 
-        label: "Realizado Por", 
+    {
+        label: "Realizado Por",
         key: "asignadoId",
         render: (value, row) => {
             if (row.tipoAsignacion === 'chofer') {
@@ -218,11 +219,11 @@ const ViajesList = () => {
           fechaOriginal={editingItem ? editingItem.fecha_salida || "" : undefined} />
       ),
     },
-    { 
-      label: "Fecha Llegada", 
-      key: "fecha_llegada", 
+    {
+      label: "Fecha Llegada",
+      key: "fecha_llegada",
       type: "date",
-      minDateFrom: "fecha_salida" 
+      minDateFrom: "fecha_salida"
     },
     {
         label: "Tipo de Carga",
@@ -232,20 +233,20 @@ const ViajesList = () => {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Tipo de Carga</label>
                 <div className="flex gap-4">
                     <label className="flex items-center gap-2">
-                        <input 
-                            type="radio" 
-                            name="tipoCarga" 
-                            value="contenedor" 
+                        <input
+                            type="radio"
+                            name="tipoCarga"
+                            value="contenedor"
                             checked={form.tipoCarga === "contenedor" || (!form.tipoCarga && form.carga && form.carga !== "ByL")}
                             onChange={() => setForm({ ...form, tipoCarga: "contenedor", carga: form.carga === "ByL" ? "" : form.carga })}
                         />
                         Contenedor
                     </label>
                     <label className="flex items-center gap-2">
-                        <input 
-                            type="radio" 
-                            name="tipoCarga" 
-                            value="byl" 
+                        <input
+                            type="radio"
+                            name="tipoCarga"
+                            value="byl"
                             checked={form.tipoCarga === "byl" || (!form.tipoCarga && form.carga === "ByL")}
                             onChange={() => setForm({ ...form, tipoCarga: "byl", carga: "ByL" })}
                         />
@@ -255,7 +256,7 @@ const ViajesList = () => {
                 {(form.tipoCarga === "contenedor" || (!form.tipoCarga && form.carga && form.carga !== "ByL")) && (
                     <div className="mt-2">
                          <label className="block text-sm font-medium text-gray-700">N° Contenedor</label>
-                         <input 
+                         <input
                             type="text"
                             className="w-full mt-1 p-2 border rounded-md"
                             placeholder="Ej: MSCU1234567"
@@ -308,7 +309,7 @@ const ViajesList = () => {
       key: "asignacion",
       render: ({ form, setForm }) => {
         const tipoAsignacion = form.tipoAsignacion || "ninguno";
-        
+
         return (
           <div className="space-y-2">
             <div>
@@ -492,14 +493,14 @@ const ViajesList = () => {
           extraActions={(trip) => (
             <div className="flex flex-wrap items-center gap-2">
               {received && tienePermiso("facturacion") && <TripInvoicePayment trip={trip} scope={endpoint} />}
-            <Link
+            <Title content="Ver detalles del viaje"><Link
               href={"/viajes/" + type + "/" + encodeURIComponent(trip._id || trip.id) + "?desde=viajes"}
               aria-label="Ver detalles del viaje"
-              title="Ver detalles del viaje"
+
               className="inline-flex text-default-500 transition-colors hover:text-primary"
             >
               <Eye size={20} aria-hidden="true" />
-            </Link>
+            </Link></Title>
             </div>
           )}
           validate={validateDates}

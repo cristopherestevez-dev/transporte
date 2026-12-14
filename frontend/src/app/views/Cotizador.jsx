@@ -206,7 +206,7 @@ export default function Cotizador() {
 
   // --- Render ---
   return (
-    <div className="p-6 md:p-10 max-w-7xl mx-auto min-h-screen bg-white">
+    <div className="w-full min-w-0 min-h-screen bg-white">
       <Script 
         src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || ""}&libraries=places&loading=async`}
         strategy="lazyOnload"

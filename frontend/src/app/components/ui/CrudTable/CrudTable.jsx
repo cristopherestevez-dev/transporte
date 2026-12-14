@@ -469,13 +469,13 @@ export default function CrudTable({
                     {extraActions && extraActions(item)}
                     {allowExport && <DownloadMenu label={item.nombre || item.patente || 'registro'}
                       disabled={!!exporting || pageLoading} onSelect={format => handleExport(format, item)} />}
-                    <Button native
+                    <Button aria-label="Editar" native
                       onClick={() => openModal(item)}
                       className="text-yellow-500 hover:text-yellow-600"
                     >
                       <Pencil size={20} />
                     </Button>
-                    <Button native
+                    <Button aria-label="Eliminar" native
                       onClick={() => {
                         setItemToDelete(item);
                         setConfirmOpen(true);

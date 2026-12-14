@@ -1,6 +1,7 @@
 "use client";
+import Title from "@/app/components/ui/Title/Title";
 import Button from "@/app/components/ui/Button/button";
-import { ArrowLeft, Eye, Search, X } from "lucide-react";
+import { ArrowLeft, Eye, Plus, Search, X } from "lucide-react";
 
 
 import { useState, useEffect, useMemo } from "react";
@@ -8,6 +9,7 @@ import Link from "next/link";
 
 
 import api from "@/services/api";
+import InvoiceRegistration from "@/app/components/InvoiceRegistration";
 import SelectSearch from "../components/ui/SelectSearch/Select";
 import Pagination, { PageSizeSelect } from '../components/ui/Pagination/Pagination';
 import { amounts, summarize } from '@/lib/balance.mjs';
@@ -64,6 +66,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
   const { tienePermiso } = useAuth();
   const canViewBilling = tienePermiso("facturacion");
   const [empresa, setEmpresa] = useState(null);
+  const [addingInvoice, setAddingInvoice] = useState(false);
   const [facturas, setFacturas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -133,6 +136,8 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
     }
     fetchData();
   }, [id, tipo, canViewBilling]);
+
+  useEffect(() => { setAddingInvoice(false); }, [id, tipo]);
 
   // Handle plazo change locally
   const handlePlazoChange = async (facturaId, newPlazo) => {
@@ -205,14 +210,14 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
     <div className="min-h-screen bg-background text-foreground pb-20">
       {/* Header */}
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-divider">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="w-full min-w-0 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <Link
+            <Title content="Volver"><Link
               href="/empresas"
               className="p-2 -ml-2 rounded-full hover:bg-content2 transition-colors"
             >
               <ArrowLeft className="text-foreground/70" />
-            </Link>
+            </Link></Title>
             <div>
               <h1 className="text-xl font-bold flex items-center gap-2">
                 {empresa.nombre}
@@ -226,11 +231,17 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
             </div>
           </div>
 
+          {canViewBilling && <Button native type="button" onClick={() => setAddingInvoice(true)} className="flex items-center gap-2 rounded-lg bg-primary text-primary-foreground px-4 py-2"><Plus size={18} />Agregar factura</Button>}
         </div>
       </div>
 
       {/* Content */}
-      <div className="max-w-7xl mx-auto px-4 md:px-6 py-8">
+      <div className="w-full min-w-0 py-8">
+        {canViewBilling && addingInvoice && <InvoiceRegistration key={id + tipo} initialEntity={empresa} entityType={tipo}
+          onCancel={() => setAddingInvoice(false)} onSaved={(saved, endpoint) => {
+            setFacturas(previous => [{ ...saved, endpoint, origen: `${endpoint.startsWith('cobranzas') ? 'Cobranza' : 'Pago'} ${endpoint.endsWith('internacionales') ? 'Internacional' : 'Nacional'}` }, ...previous]);
+            setAddingInvoice(false); setPage(1);
+          }} />}
         {!canViewBilling && <p className="text-default-500">Tu perfil no tiene permiso para consultar facturación.</p>}
         {canViewBilling && balances.map(balance => <section key={balance.moneda} className="mb-6 p-4 rounded-xl border border-divider bg-content1"><h2 className="font-semibold mb-3">Balance · {balance.moneda}</h2><dl className="grid grid-cols-2 md:grid-cols-4 gap-4">{[['emitted', 'Facturado emitido'], ['received', 'Facturado recibido'], ['collected', 'Cobrado'], ['paid', 'Pagado'], ['receivable', 'Pendiente de cobrar'], ['payable', 'Pendiente de pagar'], ['balance', 'Balance de facturación'], ['pending', 'Saldo pendiente neto']].map(([key, label]) => <div key={key}><dt className="text-xs text-default-500">{label}</dt><dd className={`font-semibold mt-1 ${balance[key] < 0 ? 'text-danger' : 'text-foreground'}`}>{money(balance[key], balance.moneda)}</dd></div>)}</dl></section>)}
         {/* Search bar */}
@@ -371,12 +382,12 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
 
                         {/* Fecha de vencimiento (pastilla color) */}
                         <td className="px-4 py-3 text-center">
-                          <span
+                          <Title content={badge.tooltip}><span
                             className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${badge.color}`}
-                            title={badge.tooltip}
+
                           >
                             {badge.label}
-                          </span>
+                          </span></Title>
                         </td>
 
                         {/* Monto */}

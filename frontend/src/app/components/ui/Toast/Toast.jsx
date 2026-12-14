@@ -33,7 +33,7 @@ function Toast({ id, message, type = "info", onClose }) {
       <span className="flex-1 text-sm font-medium text-foreground">
         {message}
       </span>
-      <Button native
+      <Button aria-label="Cerrar" native
         onClick={() => onClose(id)}
         className="p-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
       >

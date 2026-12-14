@@ -1,4 +1,5 @@
 "use client";
+import Title from "@/app/components/ui/Title/Title";
 import Button from "@/app/components/ui/Button/button";
 import { ArrowLeft, ChevronDown, ChevronUp, Droplets, Pencil, Plus, Save, Search, Settings, Trash2, Truck, Wrench, X } from "lucide-react";
 
@@ -972,14 +973,14 @@ export default function CamionProfile({ id, propio = false }) {
     <div className={`min-h-screen bg-background text-foreground pb-20 ${propio ? 'driver-truck' : ''}`}>
       {/* Header */}
       <div className={`top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-divider ${propio ? "md:sticky" : "sticky"}`}>
-        <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="w-full min-w-0 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            {!propio && <Link
+            {!propio && <Title content="Volver"><Link
               href="/camiones"
               className="p-2 -ml-2 rounded-full hover:bg-content2 transition-colors"
             >
               <ArrowLeft className="text-foreground/70" />
-            </Link>}
+            </Link></Title>}
             <div>
               <h1 className="text-xl font-bold flex items-center gap-2">
                 {propio ? "Mi camión" : truck.marca + " " + truck.modelo}
@@ -1014,7 +1015,7 @@ export default function CamionProfile({ id, propio = false }) {
       </div>
 
       {/* Content */}
-      <div className="max-w-7xl mx-auto px-4 md:px-6 py-8">
+      <div className="w-full min-w-0 py-8">
         <ResumenCamion truck={truck} />
         {/* Search Bar */}
         <div className="mb-6 bg-content1 border border-divider rounded-xl p-4 shadow-sm">

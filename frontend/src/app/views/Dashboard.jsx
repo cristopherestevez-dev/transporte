@@ -126,7 +126,7 @@ export default function Dashboard() {
   const columns = ["ID", "Origen", "Destino", "Estado", "Fecha", "Patente camión", "Patente semi", "Acciones"];
 
   return (
-    <div className="p-8 bg-background min-h-screen transition-colors duration-300">
+    <div className="w-full min-w-0 bg-background min-h-screen transition-colors duration-300">
       <h1 className="text-4xl font-extrabold text-foreground mb-8 border-b border-divider pb-4">
         Dashboard
       </h1>
@@ -191,7 +191,7 @@ export default function Dashboard() {
       {/* 3. Carrusel de cards */}
       <h2 className="text-2xl font-bold text-foreground mb-4 px-2">Métricas Rápidas</h2>
       <div className="flex items-center mb-12 gap-4 w-full">
-        <Button native
+        <Button aria-label="Anterior" native
           onClick={scrollLeft}
           className="bg-content1 p-2 rounded-full shadow hover:bg-content2 text-foreground transition shrink-0"
         >
@@ -227,7 +227,7 @@ export default function Dashboard() {
           </AnimatePresence>
         </div>
 
-        <Button native
+        <Button aria-label="Siguiente" native
           onClick={scrollRight}
           className="bg-content1 p-2 rounded-full shadow hover:bg-content2 text-foreground transition shrink-0"
         >
