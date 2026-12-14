@@ -1,4 +1,5 @@
 "use client";
+import { invoiceTypes as types } from "@/lib/invoice-types.mjs";
 import { useEffect, useRef, useState } from 'react';
 import Button from './ui/Button/button';
 import api from '@/services/api';
@@ -6,7 +7,7 @@ import { invoiceRegistration } from '@/lib/invoice-registration.mjs';
 import { FileUp } from 'lucide-react';
 import { useToast } from './ui/Toast/Toast';
 
-const types = { factura_a: 'Factura A', factura_b: 'Factura B', factura_c: 'Factura C', factura_e: 'Factura E', nota_credito: 'Nota de crédito', nota_debito: 'Nota de débito', recibo: 'Recibo' };
+
 const input = 'w-full min-w-0 rounded-lg border border-divider bg-content1 text-foreground px-3 py-2 disabled:opacity-60';
 
 export default function InvoiceRegistration({ initialEntity, entityType = 'proveedor', initialInvoice, onSaved, onCancel }) {
@@ -105,7 +106,7 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
     <fieldset disabled={saving || readingPdf || attachmentPending} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <label className="grid gap-1">Dirección<select className={input} value={form.direction} disabled={!!initialEntity || !!initialInvoice} onChange={event => setForm({ ...form, direction: event.target.value, entityId: '' })}><option value="emitida">Emitida — facturamos</option><option value="recibida">Recibida — nos facturan</option></select></label>
       <label className="grid gap-1">Ámbito<select className={input} value={form.scope} disabled={!!initialInvoice} onChange={event => setForm({ ...form, scope: event.target.value })}><option value="nacionales">Nacional</option><option value="internacionales">Internacional</option></select></label>
-      <label className="grid gap-1">Tipo<select className={input} value={form.tipo_comprobante} disabled={hasMovements} onChange={event => setForm({ ...form, tipo_comprobante: event.target.value })}>{Object.entries(types).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label className="grid gap-1">Tipo<select required className={input} value={form.tipo_comprobante} disabled={hasMovements} onChange={event => setForm({ ...form, tipo_comprobante: event.target.value })}><option value="">Seleccionar tipo</option>{Object.entries(types).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label className="grid gap-1">Fecha<input required type="date" disabled={hasMovements} className={input} value={form.fecha} onChange={event => setForm({ ...form, fecha: event.target.value })} /></label>
       <label className="grid gap-1">{form.direction === 'emitida' ? 'Empresa / Proveedor' : 'Fletero'}<select required disabled={loading || !!initialEntity} className={input} value={form.entityId} onChange={event => setForm({ ...form, entityId: event.target.value })}>
         <option value="">{loading ? 'Cargando…' : 'Seleccionar…'}</option>
@@ -113,12 +114,12 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
       </select>{!loading && !error && !entities.length && <span className="text-xs text-default-500">No hay {form.direction === 'emitida' ? 'proveedores' : 'fleteros'} cargados.</span>}</label>
       <label className="grid gap-1">CUIT<input required readOnly className={input} value={selected?.cuil_cuit || ''} />{selected && !selected.cuil_cuit && <span className="text-xs text-danger">Completá el CUIT en la ficha antes de registrar el comprobante.</span>}</label>
       {[["Número", "numero_comprobante", "text"], ["Importe", "monto", "number"], ["Plazo de pago (días)", "plazo", "number"]].map(([label, key, type]) => <label key={key} className="grid gap-1">{label}<input required type={type} disabled={!!hasMovements && key !== 'plazo'} min={key === 'monto' ? '0.01' : key === 'plazo' ? '0' : undefined} step={key === 'monto' ? '0.01' : undefined} className={input} value={form[key]} onChange={event => setForm({ ...form, [key]: event.target.value })} /></label>)}
-      <label className="grid gap-1">Moneda<select className={input} value={form.moneda} disabled={hasMovements} onChange={event => setForm({ ...form, moneda: event.target.value })}>{['ARS', 'USD', 'CLP'].map(value => <option key={value}>{value}</option>)}</select></label>
+      <label className="grid gap-1">Moneda<select required className={input} value={form.moneda} disabled={hasMovements} onChange={event => setForm({ ...form, moneda: event.target.value })}><option value="">Seleccionar moneda</option>{['ARS', 'USD', 'CLP'].map(value => <option key={value}>{value}</option>)}</select></label>
       <label className="grid gap-1 sm:col-span-2 lg:col-span-3">Detalle de la factura<textarea maxLength={2000} rows={3} className={input} value={form.detalle} onChange={event => setForm({ ...form, detalle: event.target.value })} /></label>
     </fieldset>
     <div className="flex flex-wrap justify-end gap-3">
-      <Button native type="button" disabled={saving} onClick={onCancel} className="shrink-0 rounded-lg border border-divider bg-content1 text-foreground px-4 py-2 disabled:opacity-50">Cancelar</Button>
-      <Button native type="submit" disabled={saving || loading || !selected?.cuil_cuit} className="shrink-0 bg-primary text-primary-foreground rounded-lg px-4 py-2 disabled:opacity-50">{saving ? 'Guardando…' : 'Guardar'}</Button>
+      <Button native type="button" disabled={saving || readingPdf} onClick={() => pendingRecord.current ? onSaved(pendingRecord.current.saved, pendingRecord.current.endpoint) : onCancel()} className="shrink-0 rounded-lg border border-divider bg-content1 text-foreground px-4 py-2 disabled:opacity-50">{attachmentPending ? 'Cerrar sin adjunto' : 'Cancelar'}</Button>
+      <Button native type="submit" disabled={saving || loading || readingPdf || !selected?.cuil_cuit || (!!pdfFile && !pdfReviewed)} className="shrink-0 bg-primary text-primary-foreground rounded-lg px-4 py-2 disabled:opacity-50">{saving ? 'Guardando…' : attachmentPending ? 'Reintentar adjunto' : 'Guardar'}</Button>
     </div>
   </form>;
 }

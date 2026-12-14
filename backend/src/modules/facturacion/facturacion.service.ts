@@ -54,7 +54,7 @@ export class FacturacionService {
         if (data.version && new Date(data.version).getTime() !== new Date(current.updatedAt).getTime()) throw new AppError('El comprobante cambió. Recargá antes de editar', 409);
         const changed = ['fecha', 'tipo_comprobante', 'numero_comprobante', 'monto', 'moneda'].filter(key => (data as any)[key] !== undefined && (data as any)[key] !== (current as any)[key]);
         const hasMovements = (current.monto_pagado || 0) > 0 || !!current.historial_pagos?.length || ['pagado', 'cobrado', 'pago_parcial'].includes(current.estado) || !!current.orden_pago_url;
-        if (hasMovements && changed.length) throw new AppError('El comprobante tiene cobros, pagos u órdenes emitidas. Solo se pueden editar el detalle y el plazo', 409);
+        if (hasMovements && changed.some(key => key !== 'moneda' || !!current.moneda)) throw new AppError('El comprobante tiene cobros, pagos u órdenes emitidas. Solo se pueden editar el detalle y el plazo', 409);
         if (changed.includes('tipo_comprobante') || changed.includes('numero_comprobante')) {
             const existing = await this.repository.findAll();
             if (existing.some(item => item._id.toString() !== id && item.cuit === current.cuit && item.tipo_comprobante === (data.tipo_comprobante ?? current.tipo_comprobante) && item.numero_comprobante === (data.numero_comprobante ?? current.numero_comprobante))) throw new AppError('Este comprobante ya está registrado para la empresa', 409);

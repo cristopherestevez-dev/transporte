@@ -1,4 +1,5 @@
 "use client";
+import { invoiceTypes, invoiceTypeLabel as getTipoComprobanteLabel } from "@/lib/invoice-types.mjs";
 import Title from "@/app/components/ui/Title/Title";
 import Button from "@/app/components/ui/Button/button";
 import { Banknote, CreditCard, FileDown, FileText, Search, Upload, X } from "lucide-react";
@@ -93,20 +94,7 @@ export default function FacturacionTable({
     { value: "vencido", label: "Vencido", color: "text-red-500" },
   ];
 
-  const tipoComprobanteOptions = [
-    { value: "", label: "Todos" },
-    { value: "factura_a", label: "Factura A" },
-    { value: "factura_b", label: "Factura B" },
-    { value: "factura_c", label: "Factura C" },
-    { value: "nota_credito", label: "Nota de Crédito" },
-    { value: "nota_debito", label: "Nota de Débito" },
-    { value: "recibo", label: "Recibo" },
-  ];
-
-  const getTipoComprobanteLabel = (tipoComp) => {
-    const opt = tipoComprobanteOptions.find((o) => o.value === tipoComp);
-    return opt ? opt.label : tipoComp || "-";
-  };
+  const tipoComprobanteOptions = [{ value: "", label: "Todos" }, ...Object.entries(invoiceTypes).map(([value, label]) => ({ value, label }))];
 
   const getEstadoColor = (estado) => {
     const opt = estadoOptions.find((o) => o.value === estado);
@@ -1089,7 +1077,7 @@ export default function FacturacionTable({
                         Total
                       </Button>
                       {cheques.length > 1 && (
-                        <Button aria-label="Cerrar" native
+                        <Button aria-label="Quitar cheque" native
                           onClick={() => removeCheque(index)}
                           className="p-1 text-red-500 hover:text-red-700 transition"
                         >

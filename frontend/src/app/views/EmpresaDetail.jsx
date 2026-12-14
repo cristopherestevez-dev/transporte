@@ -1,4 +1,5 @@
 "use client";
+import { invoiceTypeLabel as getTipoLabel } from "@/lib/invoice-types.mjs";
 import Title from "@/app/components/ui/Title/Title";
 import Button from "@/app/components/ui/Button/button";
 import { ArrowLeft, Eye, Pencil, Plus, Search, Trash2, X } from "lucide-react";
@@ -318,6 +319,9 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                     Nº Factura
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">
+                    Tipo de comprobante
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">
                     Detalle
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">
@@ -345,7 +349,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                 {filteredFacturas.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={12}
+                      colSpan={13}
                       className="px-4 py-12 text-center text-foreground/50"
                     >
                       No se encontraron facturas para esta empresa.
@@ -372,14 +376,10 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                         </td>
 
                         {/* Detalle */}
+                        <td className="px-4 py-3 text-sm text-foreground whitespace-nowrap">{getTipoLabel(item.tipo_comprobante)}</td>
                         <td className="px-4 py-3 text-sm text-foreground">
                           <div className="flex flex-col">
-                            <span>
-                              {item.tipo_comprobante
-                                ? getTipoLabel(item.tipo_comprobante)
-                                : "-"}
-                            </span>
-                            {item.detalle && <span className="mt-1 text-sm whitespace-pre-wrap break-words">{item.detalle}</span>}
+                            <span className="text-sm whitespace-pre-wrap break-words">{item.detalle || '—'}</span>
                             <span className="text-[10px] text-foreground/40">
                               {item.origen}
                             </span>
@@ -460,17 +460,4 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
       </div>
     </div>
   );
-}
-
-// Helper to get readable label for tipo_comprobante
-function getTipoLabel(tipo) {
-  const map = {
-    factura_a: "Factura A",
-    factura_b: "Factura B",
-    factura_c: "Factura C",
-    nota_credito: "Nota de Crédito",
-    nota_debito: "Nota de Débito",
-    recibo: "Recibo",
-  };
-  return map[tipo] || tipo || "-";
 }
