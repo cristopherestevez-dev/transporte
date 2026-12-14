@@ -38,7 +38,7 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
     const request = ++readRequest.current;
     setReadingPdf(true); setError('');
     try {
-      const { readInvoicePdf, invoiceEntityMatch, invoiceCounterpartyTaxIds } = await import('@/lib/invoice-pdf.mjs');
+      const { readInvoicePdf, invoiceEntityMatch, invoiceCounterpartyTaxIds, invoiceTaxIdCheck } = await import('@/lib/invoice-pdf.mjs');
       const result = await readInvoicePdf(file);
       if (request !== readRequest.current) return;
       const counterpartyTaxIds = invoiceCounterpartyTaxIds(result, form.direction);
@@ -46,8 +46,8 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
       const fields = result.fields;
       setForm(previous => ({ ...previous, entityId, fecha: fields.fecha || '', numero_comprobante: fields.numero_comprobante || '', tipo_comprobante: fields.tipo_comprobante || '', monto: fields.monto ?? '', moneda: fields.moneda || '', detalle: fields.detalle || '', plazo: fields.plazo ?? 30 }));
       setPdfFile(file); setPdfReviewed(false);
-      const expectedTaxId = String(initialEntity?.cuil_cuit || '').replace(/\D/g, '');
-      setPdfInfo({ name: file.name, count: Object.keys(fields).length, missingEntity: !entityId, mismatch: !!expectedTaxId && !counterpartyTaxIds.includes(expectedTaxId) });
+      const taxIdCheck = initialEntity ? invoiceTaxIdCheck(result, form.direction, initialEntity.cuil_cuit) : null;
+      setPdfInfo({ name: file.name, count: Object.keys(fields).length, missingEntity: !entityId, taxIdCheck, issuerTaxId: result.issuerTaxId, customerTaxId: result.customerTaxId, taxIds: result.taxIds });
     } catch (err) { if (request === readRequest.current) setError(err.message || 'No se pudo leer el PDF.'); }
     finally { if (request === readRequest.current) setReadingPdf(false); }
   }
@@ -98,7 +98,9 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
       <p className="text-xs text-default-500">PDF con texto, hasta 5 MB y 20 páginas. Se lee en tu navegador; se adjunta al comprobante al guardar.</p>
       {pdfInfo && <div className="space-y-2 text-sm" role="status"><p>{pdfInfo.name} · {pdfInfo.count} campos detectados. Revisá y completá los datos antes de guardar.</p>
         {pdfInfo.missingEntity && <p className="text-warning">No se encontró una coincidencia única de CUIT. Seleccioná la empresa o fletero.</p>}
-        {pdfInfo.mismatch && <p className="text-warning">El CUIT de esta empresa no se detectó en el PDF. Verificá que corresponda a esta factura.</p>}
+        <p className="text-xs text-default-500">CUIT emisor: {pdfInfo.issuerTaxId || 'Sin identificar'} · CUIT cliente: {pdfInfo.customerTaxId || 'Sin identificar'}{!pdfInfo.issuerTaxId && !pdfInfo.customerTaxId && pdfInfo.taxIds.length > 0 ? ` · CUIT encontrados: ${pdfInfo.taxIds.join(', ')}` : ''}</p>
+        {pdfInfo.taxIdCheck?.status === 'mismatch' && <p className="text-warning">El CUIT {form.direction === 'recibida' ? 'del emisor' : 'del cliente'} del PDF ({pdfInfo.taxIdCheck.detectedTaxId}) es distinto al de esta empresa ({pdfInfo.taxIdCheck.expectedTaxId}). Verificá que corresponda a esta factura.</p>}
+        {pdfInfo.taxIdCheck?.status === 'uncertain' && <p className="text-warning">No se pudo identificar con certeza el CUIT {form.direction === 'recibida' ? 'del emisor' : 'del cliente'}. CUIT de esta empresa: {pdfInfo.taxIdCheck.expectedTaxId}. Revisá el PDF antes de guardar.</p>}
         <label className="flex items-center gap-2"><input type="checkbox" required checked={pdfReviewed} disabled={saving || attachmentPending} onChange={event => setPdfReviewed(event.target.checked)} />Revisé los datos extraídos del PDF.</label>
       </div>}
     </div>}

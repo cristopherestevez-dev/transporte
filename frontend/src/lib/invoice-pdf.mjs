@@ -64,6 +64,18 @@ export function invoiceCounterpartyTaxIds(result, direction) {
   return result.taxIds;
 }
 
+export function invoiceTaxIdCheck(result, direction, expected) {
+  const expectedTaxId = String(expected || '').replace(/\D/g, '');
+  const roleTaxId = direction === 'recibida' ? result.issuerTaxId : result.customerTaxId;
+  const candidates = invoiceCounterpartyTaxIds(result, direction);
+  const matched = !!expectedTaxId && candidates.includes(expectedTaxId);
+  return {
+    expectedTaxId,
+    detectedTaxId: roleTaxId || (candidates.length === 1 ? candidates[0] : ''),
+    status: !expectedTaxId ? 'missing' : matched ? 'matched' : roleTaxId ? 'mismatch' : 'uncertain',
+  };
+}
+
 function normalizeLabel(value) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
@@ -117,15 +129,24 @@ export async function readInvoicePdf(file) {
     if (pdf.numPages > 20) throw new Error('El PDF debe tener como máximo 20 páginas. Cargá una factura por vez.');
     let text = '';
     const details = [];
+    const pageResults = [];
     for (let page = 1; page <= pdf.numPages; page++) {
       const content = await (await pdf.getPage(page)).getTextContent();
       const pageContent = invoicePageContent(content.items);
+      pageResults.push(parseInvoiceText(pageContent.text));
       text += pageContent.text + '\n';
       if (pageContent.detail) details.push(pageContent.detail);
       if (text.length > 250000) throw new Error('El PDF contiene demasiado texto. Cargá una factura por vez.');
     }
     if (text.trim().length < 20) throw new Error('No se encontró texto. Esta versión no admite facturas escaneadas o fotografías.');
     const result = parseInvoiceText(text);
+    // ORIGINAL / DUPLICADO / TRIPLICADO repeat both CUITs. Classify each page
+    // separately so subsequent issuer blocks do not become customer candidates.
+    for (const key of ['customerTaxId', 'issuerTaxId']) {
+      const ids = [...new Set(pageResults.map(page => page[key]).filter(Boolean))];
+      if (ids.length === 1) result[key] = ids[0];
+      else if (ids.length > 1) result[key] = undefined;
+    }
     if (details.length) result.fields.detalle = [...new Set(details)].join('\n').slice(0, 2000);
     return result;
   } catch (error) {

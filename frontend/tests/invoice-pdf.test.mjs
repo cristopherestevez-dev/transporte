@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { jsPDF } from 'jspdf';
-import { parseInvoiceText, readInvoicePdf, invoiceEntityMatch, invoiceCounterpartyTaxIds } from '../src/lib/invoice-pdf.mjs';
+import { parseInvoiceText, readInvoicePdf, invoiceEntityMatch, invoiceCounterpartyTaxIds, invoiceTaxIdCheck } from '../src/lib/invoice-pdf.mjs';
 
 test('reads a real text PDF into editable invoice fields', async () => {
   const pdf = new jsPDF();
@@ -52,6 +52,12 @@ test('AFIP layout uses customer CUIT, Comp. Nro. and only the service column reg
   pdf.text('viaje de bsas a san juan remito30734', 30, 135);
   pdf.text('segunda linea del servicio', 30, 140);
   pdf.text('Importe total: ARS 2541000,00', 110, 170);
+  pdf.addPage();
+  pdf.text('DUPLICADO', 90, 10);
+  pdf.text('CUIT: 30717479617', 100, 50);
+  pdf.text('Periodo Facturado Desde: 04/12/2026 Hasta: 04/12/2026', 12, 85);
+  pdf.text('CUIT: 30657933763', 12, 95);
+  pdf.text('Apellido y Nombre / Razon Social: A C P INDUSTRIA', 85, 95);
   const bytes = pdf.output('arraybuffer');
   const result = await readInvoicePdf({ size: bytes.byteLength, arrayBuffer: async () => bytes });
   assert.equal(result.fields.numero_comprobante, '00000280');
@@ -63,4 +69,16 @@ test('AFIP layout uses customer CUIT, Comp. Nro. and only the service column reg
   assert.equal(invoiceEntityMatch(invoiceCounterpartyTaxIds(result, 'emitida'), entities), 'customer');
   assert.equal(invoiceEntityMatch(invoiceCounterpartyTaxIds(result, 'recibida'), entities), 'issuer');
   assert.equal(invoiceEntityMatch(invoiceCounterpartyTaxIds(result, 'emitida'), entities.slice(0, 1)), '');
+});
+
+test('CUIT review distinguishes mismatch from uncertain extraction and ignores formatting differences', () => {
+  const result = { taxIds: ['30717479617', '30657933763'], issuerTaxId: '30717479617', customerTaxId: '30657933763' };
+  assert.equal(invoiceTaxIdCheck(result, 'emitida', '30-65793376-3').status, 'matched');
+  assert.equal(invoiceTaxIdCheck(result, 'recibida', '30-71747961-7').status, 'matched');
+  const mismatch = invoiceTaxIdCheck(result, 'emitida', '30-71747961-7');
+  assert.equal(mismatch.status, 'mismatch');
+  assert.equal(mismatch.detectedTaxId, '30657933763');
+  assert.equal(invoiceTaxIdCheck({ taxIds: [] }, 'emitida', '30-65793376-3').status, 'uncertain');
+  assert.equal(invoiceTaxIdCheck({ taxIds: result.taxIds }, 'emitida', '30-11111111-1').status, 'uncertain');
+  assert.equal(invoiceTaxIdCheck(result, 'emitida', '').status, 'missing');
 });
