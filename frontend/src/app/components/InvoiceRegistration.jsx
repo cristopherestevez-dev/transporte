@@ -38,15 +38,16 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
     const request = ++readRequest.current;
     setReadingPdf(true); setError('');
     try {
-      const { readInvoicePdf, invoiceEntityMatch } = await import('@/lib/invoice-pdf.mjs');
+      const { readInvoicePdf, invoiceEntityMatch, invoiceCounterpartyTaxIds } = await import('@/lib/invoice-pdf.mjs');
       const result = await readInvoicePdf(file);
       if (request !== readRequest.current) return;
-      const entityId = initialEntity ? form.entityId : invoiceEntityMatch(result.taxIds, entities);
+      const counterpartyTaxIds = invoiceCounterpartyTaxIds(result, form.direction);
+      const entityId = initialEntity ? form.entityId : invoiceEntityMatch(counterpartyTaxIds, entities);
       const fields = result.fields;
       setForm(previous => ({ ...previous, entityId, fecha: fields.fecha || '', numero_comprobante: fields.numero_comprobante || '', tipo_comprobante: fields.tipo_comprobante || '', monto: fields.monto ?? '', moneda: fields.moneda || '', detalle: fields.detalle || '', plazo: fields.plazo ?? 30 }));
       setPdfFile(file); setPdfReviewed(false);
       const expectedTaxId = String(initialEntity?.cuil_cuit || '').replace(/\D/g, '');
-      setPdfInfo({ name: file.name, count: Object.keys(fields).length, missingEntity: !entityId, mismatch: !!expectedTaxId && !result.taxIds.includes(expectedTaxId) });
+      setPdfInfo({ name: file.name, count: Object.keys(fields).length, missingEntity: !entityId, mismatch: !!expectedTaxId && !counterpartyTaxIds.includes(expectedTaxId) });
     } catch (err) { if (request === readRequest.current) setError(err.message || 'No se pudo leer el PDF.'); }
     finally { if (request === readRequest.current) setReadingPdf(false); }
   }

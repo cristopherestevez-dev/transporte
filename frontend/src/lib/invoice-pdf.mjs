@@ -19,14 +19,22 @@ function invoiceDate(value) {
 export function parseInvoiceText(original) {
   const text = original.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('\u00a0', ' ');
   const fields = {};
-  const taxIds = [...new Set([...text.matchAll(/C\.?\s*U\.?\s*I\.?\s*T\.?\s*:?\s*(\d{2}[\s.-]?\d{8}[\s.-]?\d)\b/gi)].map(match => match[1].replace(/\D/g, '')))];
+  const taxMatches = [...text.matchAll(/C\.?\s*U\.?\s*I\.?\s*T\.?\s*:?\s*(\d{2}[\s.-]?\d{8}[\s.-]?\d)\b/gi)];
+  const taxIds = [...new Set(taxMatches.map(match => match[1].replace(/\D/g, '')))];
+  // In AFIP invoices the issuer is above the billing period and the customer
+  // is in the block headed by “Apellido y Nombre / Razón Social”.
+  const customerBlock = text.search(/periodo\s+facturado|(?:datos\s+del\s+)?(?:cliente|receptor|destinatario)\s*:/i);
+  const customerHeading = text.search(/apellido\s+y\s+nombre\s*\/\s*razon\s+social/i);
+  const customerLine = customerHeading < 0 ? -1 : text.lastIndexOf('\n', customerHeading) + 1;
+  const boundary = customerBlock >= 0 ? customerBlock : customerLine;
+  const customerIds = boundary < 0 ? [] : [...new Set(taxMatches.filter(match => match.index >= boundary).map(match => match[1].replace(/\D/g, '')))];
+  const issuerIds = boundary < 0 ? [] : [...new Set(taxMatches.filter(match => match.index < boundary).map(match => match[1].replace(/\D/g, '')))];
   const date = text.match(/fecha\s*(?:de\s*)?(?:emision|factura)\s*:?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{4})/i);
   if (date) fields.fecha = invoiceDate(date[1]);
   const fullNumber = text.match(/\b(\d{4,5})\s*[-–]\s*(\d{6,8})\b/);
-  const point = text.match(/(?:punto\s+de\s+venta|pto\.?\s*(?:de\s*)?vta\.?)\s*:?\s*(\d{1,5})/i);
   const number = text.match(/(?:comp(?:robante)?\.?\s*n(?:ro|umero|[º°])\.?|numero\s+de\s+(?:factura|comprobante))\s*:?\s*(\d{1,8})/i);
-  if (fullNumber) fields.numero_comprobante = `${fullNumber[1]}-${fullNumber[2]}`;
-  else if (point && number) fields.numero_comprobante = `${point[1].padStart(5, '0')}-${number[1].padStart(8, '0')}`;
+  if (number) fields.numero_comprobante = number[1];
+  else if (fullNumber) fields.numero_comprobante = `${fullNumber[1]}-${fullNumber[2]}`;
   if (/nota\s+de\s+credito/i.test(text)) fields.tipo_comprobante = 'nota_credito';
   else if (/nota\s+de\s+debito/i.test(text)) fields.tipo_comprobante = 'nota_debito';
   else {
@@ -46,7 +54,49 @@ export function parseInvoiceText(original) {
   const term = text.match(/(?:condicion(?:es)?\s+de\s+venta|plazo(?:\s+de\s+pago)?)\s*:\s*(\d{1,4})\s*dias/i);
   if (term && Number(term[1]) <= 3650) fields.plazo = Number(term[1]);
   else if (/condicion(?:es)?\s+de\s+venta\s*:\s*contado\b/i.test(text)) fields.plazo = 0;
-  return { fields: Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)), taxIds };
+  return { fields: Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)), taxIds, customerTaxId: customerIds.length === 1 ? customerIds[0] : undefined, issuerTaxId: issuerIds.length === 1 ? issuerIds[0] : undefined };
+}
+
+export function invoiceCounterpartyTaxIds(result, direction) {
+  const taxId = direction === 'recibida' ? result.issuerTaxId : result.customerTaxId;
+  // Once roles are known, never fall back to the other party's CUIT.
+  if (result.customerTaxId || result.issuerTaxId) return taxId ? [taxId] : [];
+  return result.taxIds;
+}
+
+function normalizeLabel(value) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+export function invoicePageContent(items) {
+  const words = items.filter(item => typeof item.str === 'string' && item.str.trim()).map(item => ({ ...item, x: item.transform[4], y: item.transform[5] }));
+  const rows = [];
+  for (const word of words.sort((a, b) => b.y - a.y || a.x - b.x)) {
+    let row = rows.find(row => Math.abs(row.y - word.y) <= 2);
+    if (!row) { row = { y: word.y, words: [] }; rows.push(row); }
+    row.words.push(word);
+  }
+  rows.sort((a, b) => b.y - a.y);
+  for (const row of rows) row.words.sort((a, b) => a.x - b.x);
+  const text = rows.map(row => row.words.map(word => word.str).join(' ')).join('\n');
+  const details = [];
+  for (const row of rows) {
+    const label = row.words.map(word => word.str).join(' ');
+    if (!/producto\s*\/\s*servicio/i.test(label)) continue;
+    // Use column coordinates rather than the text extraction order: quantities,
+    // prices and taxes must never become part of the service description.
+    const product = row.words.find(word => /producto/i.test(word.str));
+    const quantity = row.words.find(word => /cantidad/i.test(word.str));
+    if (!product || !quantity || quantity.x <= product.x) continue;
+    for (const body of rows.filter(body => body.y < row.y - 3)) {
+      const line = body.words.map(word => word.str).join(' ');
+      if (/^(?:subtotal|importe\s+(?:neto|total)|total\b|otros\s+tributos|cae\b|pag(?:ina)?\b|original\b|duplicado\b|triplicado\b)/i.test(normalizeLabel(line))) break;
+      const description = body.words.filter(word => word.x >= product.x - 3 && word.x < quantity.x - 3).map(word => word.str).join(' ').trim();
+      if (description) details.push(description);
+    }
+    break;
+  }
+  return { text, detail: details.join('\n').slice(0, 2000) };
 }
 
 export function invoiceEntityMatch(taxIds, entities) {
@@ -66,21 +116,18 @@ export async function readInvoicePdf(file) {
     pdf = await task.promise;
     if (pdf.numPages > 20) throw new Error('El PDF debe tener como máximo 20 páginas. Cargá una factura por vez.');
     let text = '';
+    const details = [];
     for (let page = 1; page <= pdf.numPages; page++) {
       const content = await (await pdf.getPage(page)).getTextContent();
-      let lastY;
-      for (const item of content.items) {
-        if (!('str' in item)) continue;
-        const y = item.transform[5];
-        if (lastY !== undefined && Math.abs(y - lastY) > 2) text += '\n';
-        text += item.str + (item.hasEOL ? '\n' : ' ');
-        lastY = y;
-      }
-      text += '\n';
+      const pageContent = invoicePageContent(content.items);
+      text += pageContent.text + '\n';
+      if (pageContent.detail) details.push(pageContent.detail);
       if (text.length > 250000) throw new Error('El PDF contiene demasiado texto. Cargá una factura por vez.');
     }
     if (text.trim().length < 20) throw new Error('No se encontró texto. Esta versión no admite facturas escaneadas o fotografías.');
-    return parseInvoiceText(text);
+    const result = parseInvoiceText(text);
+    if (details.length) result.fields.detalle = [...new Set(details)].join('\n').slice(0, 2000);
+    return result;
   } catch (error) {
     if (error.name === 'PasswordException') throw new Error('El PDF está protegido con contraseña. Usá una copia sin protección.');
     throw error;
