@@ -17,6 +17,7 @@ export interface IViaje extends Document {
     cargasCombustible?: CargaCombustible[];
     origen: string;
     destino: string;
+    km?: number;
     fecha_salida?: string;
     mesPlanilla?: string;
     fecha_llegada?: string;
@@ -67,6 +68,7 @@ const viajeFields = {
     notificationEvents: { type: [{ eventId: String, previous: String, current: String, driverId: String, createdAt: Date }], default: [], select: false },
     origen: { type: String, required: true },
     destino: { type: String, required: true },
+    km: { type: Number, min: 0 },
     fecha_salida: { type: String },
     mesPlanilla: { type: String },
     fecha_llegada: { type: String },

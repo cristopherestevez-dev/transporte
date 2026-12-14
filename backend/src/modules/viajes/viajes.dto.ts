@@ -10,6 +10,7 @@ const mesPlanillaOpcional = z.preprocess(value => value === '' ? undefined : val
 export const CreateViajeSchema = z.object({
     origen: z.string().min(1, 'El origen es requerido'),
     destino: z.string().min(1, 'El destino es requerido'),
+    km: z.number().finite().nonnegative().optional(),
     fecha_salida: z.string().optional(),
     mesPlanilla: mesPlanillaOpcional,
     fecha_llegada: z.string().optional(),
@@ -53,6 +54,7 @@ export const CreateViajeSchema = z.object({
 export const UpdateViajeSchema = z.object({
     origen: z.string().min(1).optional(),
     destino: z.string().min(1).optional(),
+    km: z.number().finite().nonnegative().optional(),
     fecha_salida: z.string().optional(),
     mesPlanilla: mesPlanillaOpcional,
     fecha_llegada: z.string().optional(),

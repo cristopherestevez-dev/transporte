@@ -15,6 +15,7 @@ import jsPDF from "jspdf";
 import { useAuth } from "@/app/contexts/AuthContext";
 import { amounts } from "@/lib/balance.mjs";
 import ViajeCombustible from "./ViajeCombustible";
+import { tripResources } from '@/lib/trip-resources.mjs';
 
 const normalizeTaxId = (value) => String(value ?? "").replace(/[\s.-]/g, "").toUpperCase();
 
@@ -160,12 +161,14 @@ export default function ViajeDetail({ backHref = "/dashboard" }) {
           proveedores,
           fleteros,
           choferes,
+          flota,
         ] = await Promise.all([
           api.getViajesNacionales(),
           api.getViajesInternacionales(),
           api.getProveedores(),
           api.getFleteros(),
           api.getChoferes(),
+          api.get('/viajes/flota').catch(() => ({})),
         ]);
 
         let foundTrip = null;
@@ -211,8 +214,7 @@ export default function ViajeDetail({ backHref = "/dashboard" }) {
             providerName: provider?.nombre || "N/A",
             fleteroName: fletero?.nombre || "N/A",
             driverName: driver?.nombre || "N/A",
-            truck: foundTrip.patenteCamion || "N/A",
-            trailer: foundTrip.patenteSemi || "N/A",
+            ...tripResources(foundTrip, tripScope, flota),
           });
           setTrip(foundTrip);
         }
@@ -413,11 +415,11 @@ export default function ViajeDetail({ backHref = "/dashboard" }) {
             </div>
             <div className="flex justify-between">
               <span className="text-foreground/50">Patente camión:</span>
-              <span className="font-medium">{trip.camionPatente || "—"}</span>
+              <span className="font-medium">{entities.truck}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-foreground/50">Patente semi:</span>
-              <span className="font-medium">{trip.semirremolquePatente || "—"}</span>
+              <span className="font-medium">{entities.trailer}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-foreground/50">Proveedor:</span>
@@ -453,12 +455,12 @@ export default function ViajeDetail({ backHref = "/dashboard" }) {
             {/* More fields can be added here */}
             <div>
               <p className="text-sm text-foreground/50">Km Estimados</p>
-              <p className="font-bold">{trip.km || "-"}</p>
+              <p className="font-bold">{entities.kilometers}</p>
             </div>
             <div>
               <p className="text-sm text-foreground/50">Tarifa Acordada</p>
               <p className="font-bold">
-                {type === "internacional" ? "USD" : "ARS"} {(type === "internacional" ? trip.tarifaTotalUsd : trip.tarifaTotalAr)?.toLocaleString() ?? "-"}
+                {entities.rate}
               </p>
             </div>
           </div>

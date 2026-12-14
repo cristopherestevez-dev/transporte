@@ -167,6 +167,7 @@ export default function Cotizador() {
         mesPlanilla: mesPlanilla || mesesPlanilla()[0],
         origen: origin,
         destino: destination,
+        km: distance?.value,
         estado: "pendiente",
         tipoAsignacion: selectedType === "choferes" ? "chofer" : selectedType === "fleteros" ? "fletero" : "ninguno",
         asignadoId: selectedResource || undefined,
