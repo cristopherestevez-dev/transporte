@@ -10,7 +10,16 @@ const payment = z.object({
     observaciones: z.string().trim().max(1000).optional(),
 });
 
+export const NewTripFromInvoiceSchema = z.object({
+    entidadId: z.string().regex(/^[a-f\d]{24}$/i),
+    tipoEntidad: z.enum(['proveedor', 'fletero']),
+    origen: z.string().trim().min(1).max(300),
+    destino: z.string().trim().min(1).max(300),
+    fecha_salida: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => !Number.isNaN(Date.parse(value)), 'Fecha inválida'),
+});
+
 export const CreateFacturacionSchema = z.object({
+    nuevoViaje: NewTripFromInvoiceSchema.optional(),
     fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => !Number.isNaN(Date.parse(value)), 'Fecha inválida'),
     razon_social: z.string().trim().min(1).max(200),
     cuit: z.string().trim().min(1).max(30),

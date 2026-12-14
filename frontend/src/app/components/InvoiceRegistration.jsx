@@ -17,6 +17,7 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
   const readRequest = useRef(0);
   const pendingRecord = useRef(null);
   const [pdfFile, setPdfFile] = useState(null);
+  const [newTrip, setNewTrip] = useState({ origen: '', destino: '', fecha_salida: '' });
   const [readingPdf, setReadingPdf] = useState(false);
   const [pdfInfo, setPdfInfo] = useState(null);
   const [pdfReviewed, setPdfReviewed] = useState(false);
@@ -32,6 +33,7 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
   const savingRef = useRef(false);
   const hasMovements = !!initialInvoice && ((initialInvoice.monto_pagado || 0) > 0 || initialInvoice.historial_pagos?.length > 0 || ['pagado', 'cobrado', 'pago_parcial'].includes(initialInvoice.estado) || !!initialInvoice.orden_pago_url);
   const [revision, setRevision] = useState(0);
+  const createsTrip = !!initialEntity && !initialInvoice && !form.viajeId && form.tipo_comprobante.startsWith('factura_');
   const selected = entities.find(entity => String(entity._id || entity.id) === form.entityId);
   useEffect(() => () => { readRequest.current++; }, []);
 
@@ -87,6 +89,7 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
     try {
       const registration = pendingRecord.current || invoiceRegistration(form, entities);
       const { endpoint, payload } = registration;
+      if (createsTrip && !pendingRecord.current) payload.nuevoViaje = { ...newTrip, entidadId: form.entityId, tipoEntidad: entityType };
       let saved;
       if (pendingRecord.current) saved = pendingRecord.current.saved;
       else if (initialInvoice) {
@@ -125,13 +128,19 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
       <div className={`min-w-0 h-full rounded-lg border border-divider bg-content2 p-3 space-y-2 ${initialInvoice ? "md:col-span-2" : ""}`}>
         <div className="flex flex-wrap items-center justify-between gap-2"><label htmlFor="invoice-trip" className="font-medium flex items-center gap-2"><Route size={18} className="text-secondary" />Viaje relacionado</label><span className="rounded-full bg-secondary/10 text-secondary px-3 py-1 text-xs font-medium">Solo sin facturar · {trips.length}</span></div>
         <div className="relative"><select id="invoice-trip" className={`${input} appearance-none pr-10 font-medium transition-colors hover:border-secondary/50 focus:outline-none focus:ring-2 focus:ring-secondary/40`} disabled={!form.entityId || tripsLoading || hasMovements || !!tripsError} value={form.viajeId} onChange={event => setForm({ ...form, viajeId: event.target.value })}>
-          <option value="">{!form.entityId ? 'Seleccioná primero la empresa o fletero' : tripsLoading ? 'Cargando viajes…' : 'Sin viaje relacionado'}</option>
+          <option value="">{!form.entityId ? 'Seleccioná primero la empresa o fletero' : tripsLoading ? 'Cargando viajes…' : createsTrip ? 'Crear viaje nuevo con esta factura' : 'Sin viaje relacionado'}</option>
           {form.viajeId && !trips.some(trip => String(trip._id || trip.id) === form.viajeId) && <option value={form.viajeId}>Viaje asociado · {form.viajeId}</option>}
           {trips.map(trip => <option key={trip._id || trip.id} value={trip._id || trip.id}>{idViaje(trip.numeroOperativo, trip.scope === "internacionales" ? "internacional" : "nacional", trip.codigoViaje)} · {trip.origen} → {trip.destino}{trip.fecha_salida ? ` · ${trip.fecha_salida}` : ''}</option>)}
         </select><ChevronDown size={18} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-secondary" /></div>
-        {tripsError ? <p role="alert" className="text-xs text-danger">{tripsError} <Button native type="button" onClick={() => setRevision(value => value + 1)} className="underline">Reintentar</Button></p> : <p className="text-xs text-default-500">{form.entityId && !tripsLoading && !trips.length ? 'No hay viajes sin facturar para esta empresa en el ámbito seleccionado.' : 'Elegí el viaje al que corresponde la factura. Podés dejarlo sin relación.'}</p>}
+        {tripsError ? <p role="alert" className="text-xs text-danger">{tripsError} <Button native type="button" onClick={() => setRevision(value => value + 1)} className="underline">Reintentar</Button></p> : <p className="text-xs text-default-500">{form.entityId && !tripsLoading && !trips.length ? 'No hay viajes sin facturar para esta empresa en el ámbito seleccionado.' : 'Elegí un viaje existente. Si no hay uno precargado, completá sus datos para crearlo al guardar.'}</p>}
       </div>
     </fieldset>
+    {createsTrip && <fieldset disabled={saving || readingPdf || attachmentPending} className="rounded-lg border border-secondary/30 bg-secondary/5 p-4 grid gap-3 sm:grid-cols-3">
+      <p className="text-sm text-default-500 sm:col-span-3">Se creará un viaje nuevo al guardar esta factura. Completá el recorrido o elegí un viaje existente arriba.</p>
+      <label className="grid gap-1">Origen<input required maxLength={300} className={input} value={newTrip.origen} onChange={event => setNewTrip({ ...newTrip, origen: event.target.value })} /></label>
+      <label className="grid gap-1">Destino<input required maxLength={300} className={input} value={newTrip.destino} onChange={event => setNewTrip({ ...newTrip, destino: event.target.value })} /></label>
+      <label className="grid gap-1">Fecha de salida<input required type="date" className={input} value={newTrip.fecha_salida} onChange={event => setNewTrip({ ...newTrip, fecha_salida: event.target.value })} /></label>
+    </fieldset>}
     {hasMovements && <p className="text-sm text-default-500">Este comprobante tiene movimientos registrados. Podés actualizar el detalle y el plazo.</p>}
     {error && <p role="alert" className="text-danger">{error} <Button native type="button" disabled={saving || loading} onClick={() => setRevision(value => value + 1)} className="underline">Reintentar carga</Button></p>}
     <fieldset disabled={saving || readingPdf || attachmentPending} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

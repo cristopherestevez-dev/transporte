@@ -295,6 +295,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
           onCancel={() => setAddingInvoice(false)} onSaved={(saved, endpoint) => {
             setFacturas(previous => [{ ...saved, endpoint, origen: `${endpoint.startsWith('cobranzas') ? 'Cobranza' : 'Pago'} ${endpoint.endsWith('internacionales') ? 'Internacional' : 'Nacional'}` }, ...previous]);
             setAddingInvoice(false); setPage(1);
+            api.get(`/${tipo === 'fletero' ? 'fleteros' : 'proveedores'}/${id}/viajes`).then(setViajes).catch(err => setTripError('La factura se guardó, pero no se pudieron actualizar los viajes: ' + err.message));
           }} />}
         {!canViewBilling && <p className="text-default-500">Tu perfil no tiene permiso para consultar facturación.</p>}
         {canViewBilling && balances.map(balance => <section key={balance.moneda} className="mb-6 p-4 rounded-xl border border-divider bg-content1"><h2 className="font-semibold mb-3">Balance · {balance.moneda}</h2><dl className="grid grid-cols-2 md:grid-cols-4 gap-4">{[['emitted', 'Facturado emitido'], ['received', 'Facturado recibido'], ['collected', 'Cobrado'], ['paid', 'Pagado'], ['receivable', 'Pendiente de cobrar'], ['payable', 'Pendiente de pagar'], ['balance', 'Balance de facturación'], ['pending', 'Saldo pendiente neto']].map(([key, label]) => <div key={key}><dt className="text-xs text-default-500">{label}</dt><dd className={`font-semibold mt-1 ${balance[key] < 0 ? 'text-danger' : 'text-foreground'}`}>{money(balance[key], balance.moneda)}</dd></div>)}</dl></section>)}

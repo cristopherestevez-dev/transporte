@@ -3,7 +3,7 @@ import { tenantContext, tripOperatorScope } from '../../shared/tenant';
 import { listContext, listFilter, pageInfo } from '../../shared/pagination';
 import { AppError } from '../../shared/errors/AppError';
 
-export async function viajesPage(filter: any = {}, fields?: string) {
+export async function viajesPage(filter: any = {}, fields?: string, orderById = false) {
     const empresaId = tenantContext.getStore()?.empresaId;
     const context = listContext.getStore();
     if (!empresaId || !context) throw new AppError('Empresa y paginación requeridas', 403);
@@ -17,7 +17,8 @@ export async function viajesPage(filter: any = {}, fields?: string) {
         { $ne: [{ $ifNull: ['$subtotal', null] }, null] }, { $subtract: ['$subtotal', { $ifNull: ['$adelantoAr', 0] }] },
         { $cond: [{ $and: [{ $ne: [{ $ifNull: ['$totalChofer', null] }, null] }, { $eq: [{ $ifNull: ['$restoCh', 0] }, 0] }] }, { $subtract: [{ $subtract: ['$totalChofer', { $ifNull: ['$restoAr', 0] }] }, { $ifNull: ['$adelantoAr', 0] }] }, null] },
     ] }] } } });
-    const itemPipeline: any[] = [{ $sort: { fecha_salida: -1, createdAt: -1, _id: -1, type: 1 } }, { $skip: (context.page - 1) * context.pageSize }, { $limit: context.pageSize }];
+    const sort = orderById ? { numeroOperativo: -1, type: 1, _id: -1 } : { fecha_salida: -1, createdAt: -1, _id: -1, type: 1 };
+    const itemPipeline: any[] = [{ $sort: sort }, { $skip: (context.page - 1) * context.pageSize }, { $limit: context.pageSize }];
     if (projection) itemPipeline.push({ $project: { ...projection, netoCobrar: 1 } });
     pipeline.push({ $facet: { items: itemPipeline, count: [{ $count: 'total' }], summary: [{ $group: { _id: null, totalChofer: { $sum: '$totalChofer' }, viaticoArgentino: { $sum: '$viaticoArgentino' }, peajeAr: { $sum: '$peajeAr' }, viaticoChileno: { $sum: '$viaticoChileno' }, peajeCh: { $sum: '$peajeCh' }, adelantos: { $sum: '$adelantoAr' }, neto: { $sum: '$netoCobrar' }, pendientes: { $sum: { $cond: [{ $eq: ['$netoCobrar', null] }, 1, 0] } } } }] } });
     const [result] = await model.aggregate(pipeline);

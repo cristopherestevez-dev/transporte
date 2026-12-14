@@ -1,4 +1,7 @@
 "use client";
+import { idViaje } from "@/lib/idViaje";
+import { matchTripInvoice } from "@/lib/trip-invoice.mjs";
+import { invoiceTypeLabel } from "@/lib/invoice-types.mjs";
 import Button from "@/app/components/ui/Button/button";
 import { ArrowLeft, Download } from "lucide-react";
 
@@ -18,17 +21,6 @@ import ViajeCombustible from "./ViajeCombustible";
 import { tripResources } from '@/lib/trip-resources.mjs';
 
 const normalizeTaxId = (value) => String(value ?? "").replace(/[\s.-]/g, "").toUpperCase();
-
-function matchInvoice(rows, { taxId, number, invoiceType }) {
-  const matches = rows.filter((row) =>
-    normalizeTaxId(row.cuit) === taxId &&
-    row.numero_comprobante?.trim() === number &&
-    row.tipo_comprobante === invoiceType,
-  );
-  if (matches.length > 1) return { status: "ambiguous" };
-  if (!matches.length) return { status: "missing" };
-  return { status: "found", invoice: matches[0] };
-}
 
 function invoiceStatus(invoice, isReceived) {
   if (invoice.estado === "pagado") return "Pagado";
@@ -51,24 +43,24 @@ const invoiceMessages = {
   error: "No se pudo consultar Facturación",
 };
 
-function TripInvoiceStatus({ canRead, isReceived, scope, taxId, number, invoiceType }) {
+function TripInvoiceStatus({ canRead, isReceived, scope, taxId, number, invoiceType, tripId, onInvoiceLoaded }) {
   const [result, setResult] = useState({ status: "loading" });
   const tab = isReceived ? "pagos" : "cobranzas";
   const validScope = scope === "nacional" || scope === "internacional";
-  const canLookUp = canRead && validScope && Boolean(taxId && number && invoiceType);
+  const canLookUp = canRead && validScope && Boolean(tripId);
 
   useEffect(() => {
     if (!canLookUp) return;
     let active = true;
     api.get("/facturacion/" + tab + "/" + scope + "es")
       .then((rows) => {
-        if (active) setResult(matchInvoice(rows, { taxId, number, invoiceType }));
+        if (active) { const match = matchTripInvoice(rows, { tripId, taxId, number, invoiceType }); setResult(match); onInvoiceLoaded(match.invoice || null); }
       })
       .catch(() => {
         if (active) setResult({ status: "error" });
       });
     return () => { active = false; };
-  }, [canLookUp, tab, scope, taxId, number, invoiceType]);
+  }, [canLookUp, tab, scope, taxId, number, invoiceType, tripId, onInvoiceLoaded]);
 
   if (!canRead) return <dd className="text-sm">Disponible con acceso a Facturación</dd>;
 
@@ -148,11 +140,13 @@ export default function ViajeDetail({ backHref = "/dashboard" }) {
   const { type, id } = useParams();
   const { tienePermiso } = useAuth();
   const [trip, setTrip] = useState(null);
+  const [linkedInvoice, setLinkedInvoice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [entities, setEntities] = useState({}); // To store resolved names (driver, provider, truck)
 
   useEffect(() => {
     async function fetchTrip() {
+      setLoading(true); setTrip(null); setLinkedInvoice(null);
       try {
         // Fetch all necessary data from API
         const [
@@ -251,7 +245,7 @@ export default function ViajeDetail({ backHref = "/dashboard" }) {
       trip.choferId,
   );
   const isReceived = trip.direccion_facturacion === "recibida";
-  const invoiceNumber = trip.numero_comprobante?.trim();
+  const invoiceNumber = linkedInvoice?.numero_comprobante?.trim() || trip.numero_comprobante?.trim();
   const operationStatus = {
     pendiente: "Pendiente de iniciar",
     en_transito: "En tránsito",
@@ -280,7 +274,7 @@ export default function ViajeDetail({ backHref = "/dashboard" }) {
             </Button>
           <div>
             <h1 className="text-2xl font-bold text-foreground">
-              Detalle del Viaje #{trip._id?.slice(-6)}
+              Detalle del Viaje {idViaje(trip.numeroOperativo, entities.scope || type, trip.codigoViaje)}
             </h1>
             <p className="text-foreground/50 capitalize">
               {type} - {trip.estado}
@@ -346,18 +340,21 @@ export default function ViajeDetail({ backHref = "/dashboard" }) {
                 ? invoiceNumber
                 : "Sin número de factura registrado"}
             </dd>
+            {linkedInvoice && <dd className="mt-1 text-sm space-y-1"><p>{invoiceTypeLabel(linkedInvoice.tipo_comprobante)}</p><p>Importe: {linkedInvoice.moneda ? formatAmount(linkedInvoice.monto, linkedInvoice.moneda) : linkedInvoice.monto}</p><p className="whitespace-pre-wrap">{linkedInvoice.detalle}</p></dd>}
           </div>
           <div className="rounded-lg bg-content2 p-3">
             <dt className="text-sm text-foreground/70">
               {isReceived ? "Pago" : "Cobro"}
             </dt>
             <TripInvoiceStatus
-              key={JSON.stringify([trip._id, entities.scope, isReceived, entities.invoiceTaxId, invoiceNumber, trip.tipo_comprobante])}
+              key={JSON.stringify([trip._id, entities.scope, isReceived])}
               canRead={tienePermiso("facturacion")}
               isReceived={isReceived}
               scope={entities.scope}
               taxId={entities.invoiceTaxId}
-              number={invoiceNumber}
+              number={trip.numero_comprobante?.trim()}
+              tripId={trip._id}
+              onInvoiceLoaded={setLinkedInvoice}
               invoiceType={trip.tipo_comprobante}
             />
           </div>

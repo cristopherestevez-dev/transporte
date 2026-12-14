@@ -54,7 +54,7 @@ export class DashboardController {
     };
 
     getRecentTrips = async (req: Request, res: Response, next: NextFunction) => {
-        const result = await viajesPage();
+        const result = await viajesPage({}, undefined, true);
         res.status(200).json({
             status: 'success',
             data: result.items

@@ -11,6 +11,8 @@ import { GroupPaymentSchema } from './facturacion.dto';
 import { IFacturacion } from './facturacion.model';
 import { AppError } from '../../shared/errors/AppError';
 import { validateInvoiceTrip } from './facturacion.viaje';
+import { createInvoiceAndTrip } from './facturacion.nuevo-viaje';
+import { NewTripFromInvoiceSchema } from './facturacion.dto';
 
 type TipoFacturacion = 'cobranzas-nacionales' | 'cobranzas-internacionales' | 'pagos-nacionales' | 'pagos-internacionales';
 
@@ -42,11 +44,15 @@ export class FacturacionService {
         return item;
     }
 
-    async create(data: Partial<IFacturacion>): Promise<IFacturacion> {
+    async create(data: Partial<IFacturacion> & { nuevoViaje?: z.infer<typeof NewTripFromInvoiceSchema> }): Promise<IFacturacion> {
         await validateInvoiceTrip(data.viajeId, this.tipo, data.cuit || '');
         const existing = await this.repository.findAll();
         if (existing.some(item => item.cuit === data.cuit && item.tipo_comprobante === data.tipo_comprobante && item.numero_comprobante === data.numero_comprobante)) {
             throw new AppError('Este comprobante ya está registrado para la empresa', 409);
+        }
+        if (data.nuevoViaje) {
+            const { nuevoViaje, ...fields } = data;
+            return createInvoiceAndTrip(fields, nuevoViaje, this.tipo);
         }
         return this.repository.create({ ...data, estado: 'pendiente', monto_pagado: 0, monto_restante: data.monto, historial_pagos: [] });
     }
