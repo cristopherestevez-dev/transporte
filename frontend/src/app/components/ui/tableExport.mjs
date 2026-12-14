@@ -38,8 +38,10 @@ function drawLogos(pdf, branding, margin, y) {
   const textX = x + (24 - pdf.getTextWidth('Atlas Ops')) / 2;
   pdf.setTextColor('#0B1F3B').text('Atlas ', textX, y + 29);
   pdf.setTextColor('#06B6D4').text('Ops', textX + atlasWidth, y + 29);
-  pdf.setFont('helvetica', 'normal').setTextColor('#172033');
-  return 36;
+  pdf.setFontSize(6.5).setTextColor('#64748B');
+  pdf.text('Control inteligente de flota y viajes', x + 24, y + 35, { align: 'right' });
+  pdf.setFont('helvetica', 'normal').setFontSize(11).setTextColor('#172033');
+  return 42;
 }
 
 export async function createRecordPdf(title, row, columns, layout, branding) {
@@ -134,7 +136,9 @@ export async function createIndividualFiles(title, rows, columns, format, layout
     const vehiclePrefix = title === 'Camiones' ? 'camion' : title === 'Semirremolques' ? 'semirremolque' : null;
     const filename = vehiclePrefix
       ? `${vehiclePrefix}-${safeName(row.patente || identity)}.${format}`
-      : `${safeName(title)}-${safeName(identity)}-${safeName(id)}.${format}`;
+      : title === 'Choferes'
+        ? `chofer-${safeName(identity)}.${format}`
+        : `${safeName(title)}-${safeName(identity)}-${safeName(id)}.${format}`;
     const csv = () => layout === 'lines'
       ? '\uFEFF' + columns.map((column, i) => [column.label, exportValues([row], columns)[0][i]].map(csvCell).join(';')).join('\r\n')
       : createCsv([row], columns);

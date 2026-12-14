@@ -54,7 +54,7 @@ export default function RootLayout({ children }) {
               )
             ) : (
               // Layout con sidebar/navbar para rutas protegidas
-              <div className={`flex min-h-screen bg-background text-foreground ${driverPage ? "flex-col md:flex-row" : ""}`}>
+              <div className={`flex min-h-screen bg-background text-foreground ${driverPage ? "driver-shell flex-col md:flex-row" : ""}`}>
                 <Sidebar
                   driverPage={driverPage}
                   isOpen={sidebarOpen}

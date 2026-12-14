@@ -97,14 +97,14 @@ export default function Sidebar({ driverPage }) {
   return (
     <>
     {driverPage && (
-      <nav aria-label="Navegación del chofer" className="order-1 flex flex-wrap items-center gap-1 border-b border-divider bg-content1 px-3 py-2 md:hidden">
+      <nav aria-label="Navegación del chofer" className="driver-bottom-nav fixed inset-x-0 bottom-0 z-40 flex items-center gap-1 overflow-x-auto border-t border-divider bg-content1 px-2 pt-2 shadow-lg md:hidden">
         {menuItems.map(({ name, icon, href }) => (
           <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3 text-sm font-semibold ${pathname === href ? "bg-primary/10 text-primary" : "text-foreground"}`}>
+            className={`flex min-h-14 min-w-20 flex-1 shrink-0 flex-col justify-center items-center gap-1 rounded-xl px-2 text-xs font-semibold ${pathname === href ? "bg-primary/10 text-primary" : "text-default-500"}`}>
             <span aria-hidden="true">{icon}</span>{name}
           </Link>
         ))}
-        {mounted && <Button native type="button" aria-label="Cambiar tema" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className="ml-auto grid size-11 place-items-center text-foreground">
+        {mounted && <Button native type="button" aria-label="Cambiar tema" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className="grid size-12 shrink-0 place-items-center text-foreground">
           {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
         </Button>}
       </nav>

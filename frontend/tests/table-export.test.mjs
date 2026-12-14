@@ -23,8 +23,8 @@ test('each selected record produces a separate CSV with no data from other recor
   const columns = [{ key: 'nombre', label: 'Nombre' }, { key: 'dni', label: 'DNI' }];
   const files = await createIndividualFiles('Choferes', rows, columns, 'csv');
   assert.equal(files.length, 2);
-  assert.ok(files[0].filename.includes('Jose-Perez-a1.csv'));
-  assert.ok(files[1].filename.includes('Ana-Lopez-a2.csv'));
+  assert.equal(files[0].filename, 'chofer-Jose-Perez.csv');
+  assert.equal(files[1].filename, 'chofer-Ana-Lopez.csv');
   const first = await files[0].blob.text();
   assert.ok(first.includes('José Pérez'));
   assert.ok(!first.includes('Ana López'));
@@ -86,11 +86,18 @@ test('driver documents use the logged-in company and follow the example order', 
   for (const format of ['csv', 'pdf']) {
     const files = await createIndividualFiles('Choferes', config.rows, config.columns, format, config.layout);
     assert.equal(files.length, 2);
+    assert.equal(files[0].filename, `chofer-JOSE-MOYANO.${format}`);
     const text = await files[0].blob.text();
     for (const value of ['ZANON IVAN JESUS', '23-30972392-9', 'LOS ABEDULES', 'JOSE MOYANO', '32635054', '17695C17395', '31/08/2023', '17464']) assert.ok(text.includes(value));
     assert.ok(!text.includes('OTRO CHOFER'));
     assert.ok(!text.includes('Untrusted company'));
-    if (format === 'csv') assert.equal(text.split('\r\n').length, 8);
+    if (format === 'csv') {
+      assert.equal(text.split('\r\n').length, 8);
+      assert.ok(!text.includes('\\uFEFF'));
+      assert.ok(!text.includes('\\r\\n'));
+      const bytes = new Uint8Array(await files[0].blob.arrayBuffer());
+      assert.deepEqual([...bytes.slice(0, 3)], [0xEF, 0xBB, 0xBF]);
+    }
   }
   assert.throws(() => driverExport(null, drivers));
 });

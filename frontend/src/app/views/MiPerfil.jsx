@@ -80,7 +80,7 @@ export default function MiPerfil() {
   ];
 
   return (
-    <section className="space-y-5 rounded-xl bg-content1 p-3 md:p-6">
+    <section className="driver-profile space-y-7 rounded-2xl bg-content1 p-5 md:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
         <h1 className="text-2xl font-semibold text-foreground">Mi perfil</h1>
@@ -98,11 +98,11 @@ export default function MiPerfil() {
           <div className="grid gap-5 lg:grid-cols-2">
             <section aria-labelledby="driver-details" className="rounded-[10px] border border-divider p-4 md:p-5">
               <h2 id="driver-details" className="mb-5 text-lg font-semibold">Datos personales</h2>
-              <dl className="grid gap-5 sm:grid-cols-2">
+              <dl className="grid gap-7 sm:grid-cols-2">
                 {details.map(([label, value, Icon, key, maxLength]) => (
                   <div key={label} className="min-w-0">
                     <dt className="flex items-center gap-2 text-xs text-default-500"><Icon size={16} aria-hidden="true" />{label}</dt>
-                    <dd className="mt-1 break-words text-sm font-medium">{editing && key ? (
+                    <dd className="mt-2 break-words text-base font-medium">{editing && key ? (
                       <input aria-label={label} type={key === 'telefono' ? 'tel' : 'text'} required={key !== 'telefono'} maxLength={maxLength} disabled={saving} value={form[key]} onChange={event => setForm(previous => ({ ...previous, [key]: event.target.value }))} className={input} />
                     ) : value || 'Sin registrar'}</dd>
                   </div>

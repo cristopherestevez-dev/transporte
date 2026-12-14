@@ -47,27 +47,35 @@ function TripCards({ columns, rows, summary, offset }) {
   const details = columns.filter(([key]) => !['numeroOperativo', 'origen', 'destino', 'netoCobrar'].includes(key));
 
   return (
-    <div className="space-y-3 md:hidden">
-      <p className="rounded-[10px] bg-content2 p-3 text-sm">
-        Neto de esta pestaña · ARS <strong className="block text-lg tabular-nums">{currency(summary.neto)}</strong>
+    <div className="space-y-5 md:hidden">
+      <p className="rounded-2xl bg-primary/5 border border-primary/15 p-5 text-sm text-default-600">
+        Neto de esta pestaña · ARS <strong className="mt-2 block text-2xl text-primary tabular-nums">{currency(summary.neto)}</strong>
       </p>
       {!rows.length && <p className="py-4 text-center text-sm text-default-500">Todavía no hay registros.</p>}
       {rows.map((row, index) => (
-        <details key={row._id} className="rounded-[10px] border border-divider bg-content1">
-          <summary className="min-h-11 cursor-pointer break-words p-3 text-sm font-semibold">
-            <span className="inline-flex max-w-full items-center gap-2 align-middle">
+        <details key={row._id} className="driver-trip-card rounded-2xl border border-divider bg-content1 shadow-sm">
+          <summary className="min-h-11 cursor-pointer break-words p-5 text-base font-semibold">
+            <span className="inline-flex max-w-full items-start gap-3 align-middle">
               <TripNumber number={row.numeroOperativo ? idViaje(row.numeroOperativo, row.type) : offset + index + 1} />
-              <span className="min-w-0">{row.origen || '—'} → {row.destino || '—'}</span>
+              <span className="min-w-0 space-y-3">
+                <span className="block"><span className="block text-xs font-normal text-default-500 mb-1">Origen</span>{row.origen || '—'}</span>
+                <span className="block"><span className="block text-xs font-normal text-default-500 mb-1">Destino</span>{row.destino || '—'}</span>
+              </span>
             </span>
-            <span className="mt-1 block font-normal">
-              Neto a cobrar · {row.netoCobrar == null ? 'Pendiente de liquidar' : currency(row.netoCobrar)}
+            <span className="mt-4 flex flex-wrap items-center gap-2 text-xs font-medium text-default-500">
+              <span className="rounded-full bg-content2 px-3 py-1.5 capitalize">{row.estado?.replaceAll('_', ' ') || 'Sin estado'}</span>
+              {row.fecha_salida && <span>{row.fecha_salida}</span>}
             </span>
+            <span className="mt-4 block border-t border-divider pt-4 text-sm font-normal text-default-500">
+              Neto a cobrar <strong className="mt-1 block text-xl font-semibold tabular-nums text-foreground">{row.netoCobrar == null ? 'Pendiente de liquidar' : currency(row.netoCobrar)}</strong>
+            </span>
+            <span className="mt-4 block text-sm font-medium text-primary">Ver detalle del viaje</span>
           </summary>
-          <dl className="grid grid-cols-2 gap-3 border-t border-divider p-3 text-sm">
+          <dl className="grid grid-cols-1 min-[390px]:grid-cols-2 gap-x-4 gap-y-6 border-t border-divider p-5 text-base">
             {details.map(([key, label, render]) => (
               <div key={key} className="min-w-0 break-words">
                 <dt className="text-xs text-default-500">{label}</dt>
-                <dd>{render ? render(row[key], row) || '—' : row[key] ?? '—'}</dd>
+                <dd className="mt-1.5 font-medium">{render ? render(row[key], row) || '—' : row[key] ?? '—'}</dd>
               </div>
             ))}
           </dl>
@@ -112,13 +120,13 @@ export default function MiOperacion() {
   const error = nacionales.error || internacionales.error;
 
   return (
-    <section className="space-y-4 p-3 md:space-y-5 md:p-6 bg-content1 rounded-xl">
+    <section className="driver-trips space-y-6 md:space-y-5 md:p-6 md:bg-content1 rounded-xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Mis viajes</h1>
-        <div className="w-full rounded-[10px] bg-content2 px-4 py-3 sm:w-auto">
+        <div><h1 className="text-2xl font-semibold">Mis viajes</h1><p className="mt-2 text-sm text-default-500">Tus recorridos, liquidaciones y próximos viajes.</p></div>
+        <div className="w-full rounded-2xl bg-primary/10 border border-primary/15 px-5 py-5 sm:w-auto">
           <p className="text-sm font-medium">Total a cobrar · ARS</p>
           <p className="text-sm text-default-500">Nacionales + internacionales</p>
-          <p className="mt-1 text-xl font-bold tabular-nums" aria-live="polite">
+          <p className="mt-3 text-3xl font-bold text-primary tabular-nums" aria-live="polite">
             {error
               ? 'No se pudo cargar el total'
               : netoNacional == null || netoInternacional == null

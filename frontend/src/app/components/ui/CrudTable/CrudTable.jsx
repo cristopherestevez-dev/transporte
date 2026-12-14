@@ -14,6 +14,7 @@ import ConfirmModal from "../ModalWrapper/ConfirmModal";
 import SuccessModal from "../ModalWrapper/SuccessModal";
 import { useToast } from "../Toast/Toast";
 import { Switch } from "@heroui/react";
+import DownloadMenu from '../DownloadMenu';
 
 export default function CrudTable({
   title,
@@ -370,12 +371,12 @@ export default function CrudTable({
         <table className="w-full border-collapse">
         <thead className="bg-brand-navy border-b border-brand-navy">
           <tr>
-            {allowExport && <th className="px-3 py-3">
+            {allowExport && <th className="w-12 min-w-12 px-3 py-3 text-center align-middle">
               <input type="checkbox" aria-label="Seleccionar todos los registros de esta página"
                 checked={allPageSelected}
                 ref={element => { if (element) element.indeterminate = somePageSelected && !allPageSelected; }}
                 disabled={!!exporting || pageLoading || !paginatedData.length}
-                onChange={togglePage} className="size-4 accent-primary" />
+                onChange={togglePage} className="mx-auto block size-4 accent-primary" />
             </th>}
             {columns.map((col) => (
               <th
@@ -409,10 +410,10 @@ export default function CrudTable({
                 key={item._id || item.id}
                 className="bg-content1 hover:bg-content2 transition-colors border-b border-divider"
               >
-                {allowExport && <td className="px-3 py-4">
+                {allowExport && <td className="w-12 min-w-12 px-3 py-4 text-center align-middle">
                   <input type="checkbox" aria-label={`Seleccionar ${item.nombre || item.patente || 'registro'}`}
                     checked={!!selectedRows[item._id || item.id]} disabled={!!exporting || pageLoading}
-                    onChange={() => toggleRow(item)} className="size-4 accent-primary" />
+                    onChange={() => toggleRow(item)} className="mx-auto block size-4 accent-primary" />
                 </td>}
                 {columns.map((col) => {
                   // Columnas normales o personalizadas
@@ -466,14 +467,8 @@ export default function CrudTable({
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="flex items-center justify-center gap-3">
                     {extraActions && extraActions(item)}
-                    {allowExport && ['csv', 'pdf'].map(format => (
-                      <Button native type="button" key={format} disabled={!!exporting || pageLoading}
-                        aria-label={`Descargar ${format.toUpperCase()} de ${item.nombre || item.patente || 'registro'}`}
-                        onClick={() => handleExport(format, item)}
-                        className="text-primary text-xs font-semibold disabled:opacity-50">
-                        {format.toUpperCase()}
-                      </Button>
-                    ))}
+                    {allowExport && <DownloadMenu label={item.nombre || item.patente || 'registro'}
+                      disabled={!!exporting || pageLoading} onSelect={format => handleExport(format, item)} />}
                     <Button native
                       onClick={() => openModal(item)}
                       className="text-yellow-500 hover:text-yellow-600"

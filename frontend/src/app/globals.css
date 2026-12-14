@@ -340,3 +340,82 @@ select,
   white-space: nowrap;
 }
 
+/* Comfortable touch layout, limited to the driver's mobile screens. */
+@media (max-width: 767px) {
+  .driver-shell {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  .driver-bottom-nav {
+    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  .driver-shell main {
+    padding: 1.5rem 1rem;
+    overflow: visible;
+  }
+  .driver-shell header {
+    row-gap: 1rem;
+  }
+  .driver-shell button,
+  .driver-shell [role="button"],
+  .driver-shell summary {
+    min-height: 44px;
+  }
+  .driver-shell :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    min-height: 48px;
+    font-size: 16px;
+    padding: 0.75rem;
+  }
+  .driver-trips .app-tab {
+    flex: 1;
+    padding: 0.875rem 0.5rem;
+    font-size: 0.875rem;
+    border-radius: 0.75rem 0.75rem 0 0;
+  }
+  .driver-trips > details {
+    padding: 1.25rem;
+    border-radius: 1rem;
+  }
+  .driver-trips > details li {
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--app-divider);
+  }
+  .driver-trip-card > summary {
+    list-style: none;
+  }
+  .driver-trip-card > summary::-webkit-details-marker {
+    display: none;
+  }
+  .driver-trip-card[open] {
+    border-color: var(--color-primary);
+  }
+  .driver-trip-card[open] > summary > span:last-child {
+    display: none;
+  }
+  .driver-profile form > div:last-child {
+    gap: 1rem;
+  }
+  .driver-profile form > div:last-child > button {
+    flex: 1;
+  }
+  .driver-truck dl {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .driver-truck dl > div {
+    padding: 1.25rem;
+    border-radius: 1rem;
+  }
+  .driver-truck :is(dt, label) {
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+  .driver-truck dd {
+    margin-top: 0.5rem;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+  .driver-truck .space-y-4 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 1.5rem;
+  }
+}
+

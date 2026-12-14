@@ -2,7 +2,7 @@
 import Button from "@/app/components/ui/Button/button";
 import { ArrowLeft, ChevronDown, ChevronUp, Droplets, Pencil, Plus, Save, Search, Settings, Trash2, Truck, Wrench, X } from "lucide-react";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 
 import { motion, AnimatePresence } from "framer-motion";
@@ -105,6 +105,8 @@ const MaintenanceCard = ({
   previousRow,
   onSave,
 }) => {
+  const cardRef = useRef(null);
+  const scrolledToDraft = useRef(false);
   const [expanded, setExpanded] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [errors, setErrors] = useState({});
@@ -117,6 +119,18 @@ const MaintenanceCard = ({
       setExpanded(true);
     }
   }, []);
+
+  useEffect(() => {
+    if (!propio || !row.isNew || !expanded || scrolledToDraft.current || !window.matchMedia('(max-width: 767px)').matches) return;
+    const frame = requestAnimationFrame(() => {
+      cardRef.current?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        block: 'start',
+      });
+      scrolledToDraft.current = true;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [propio, row.isNew, expanded]);
 
   // Calculate Row Total
   const total = useMemo(() => {
@@ -257,11 +271,12 @@ const MaintenanceCard = ({
 
   return (
     <motion.div
+      ref={cardRef}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
       layout
-      className={`rounded-xl shadow-sm border overflow-hidden transition-all hover:shadow-md ${
+      className={`scroll-mt-6 rounded-xl shadow-sm border overflow-hidden transition-all hover:shadow-md ${
         isEditing
           ? "bg-content1 border-primary/50 ring-1 ring-primary/20"
           : "bg-content1 border-divider"
@@ -954,7 +969,7 @@ export default function CamionProfile({ id, propio = false }) {
     );
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-20">
+    <div className={`min-h-screen bg-background text-foreground pb-20 ${propio ? 'driver-truck' : ''}`}>
       {/* Header */}
       <div className={`top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-divider ${propio ? "md:sticky" : "sticky"}`}>
         <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
