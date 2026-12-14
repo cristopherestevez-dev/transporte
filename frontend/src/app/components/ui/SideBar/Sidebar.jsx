@@ -110,7 +110,7 @@ export default function Sidebar({ driverPage }) {
       </nav>
     )}
     <div
-      className={`bg-content1 border-r border-divider h-screen sticky top-0 left-0 flex flex-col transition-all duration-300 ${
+      className={`bg-content1 border-r border-divider h-screen sticky top-0 left-0 z-40 flex flex-col transition-all duration-300 ${
         collapsed ? "w-16" : "w-64"
       } ${driverPage ? "max-md:hidden" : ""}`}
     >
@@ -134,7 +134,8 @@ export default function Sidebar({ driverPage }) {
             <Link
               key={name}
               href={href}
-              className={`relative flex items-center gap-3 p-2 rounded-xl transition-colors ${
+              aria-label={collapsed ? name : undefined}
+              className={`group relative flex items-center gap-3 p-2 rounded-xl transition-colors ${
                 collapsed ? "justify-center" : ""
               } ${
                 !isActive &&
@@ -162,6 +163,13 @@ export default function Sidebar({ driverPage }) {
               >
                 {icon}
               </div>
+              {collapsed && (
+                <span role="tooltip" aria-hidden="true"
+                  className="pointer-events-none invisible absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-brand-navy px-3 py-2 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100">
+                  <span className="absolute -left-1 top-1/2 size-2 -translate-y-1/2 rotate-45 border-b border-l border-white/10 bg-brand-navy" />
+                  {name}
+                </span>
+              )}
               {!collapsed && (
                 <span
                   className={`relative z-10 font-medium ${
