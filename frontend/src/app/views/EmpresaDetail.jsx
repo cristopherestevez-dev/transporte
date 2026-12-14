@@ -1,7 +1,7 @@
 "use client";
 import Title from "@/app/components/ui/Title/Title";
 import Button from "@/app/components/ui/Button/button";
-import { ArrowLeft, Eye, Plus, Search, X } from "lucide-react";
+import { ArrowLeft, Eye, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 
 
 import { useState, useEffect, useMemo } from "react";
@@ -9,6 +9,7 @@ import Link from "next/link";
 
 
 import api from "@/services/api";
+import { AppDialog, DialogHeader, DialogBody, DialogFooter } from "@/app/components/ui/ModalWrapper/AppDialog";
 import InvoiceRegistration from "@/app/components/InvoiceRegistration";
 import SelectSearch from "../components/ui/SelectSearch/Select";
 import Pagination, { PageSizeSelect } from '../components/ui/Pagination/Pagination';
@@ -67,6 +68,22 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
   const canViewBilling = tienePermiso("facturacion");
   const [empresa, setEmpresa] = useState(null);
   const [addingInvoice, setAddingInvoice] = useState(false);
+  const [editingInvoice, setEditingInvoice] = useState(null);
+  const [deletingInvoice, setDeletingInvoice] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  async function deleteInvoice() {
+    if (!deletingInvoice || deleteBusy) return;
+    setDeleteBusy(true); setDeleteError('');
+    try {
+      const item = deletingInvoice;
+      const version = item.updatedAt ? `?version=${encodeURIComponent(item.updatedAt)}` : '';
+      await api.delete(`/facturacion/${item.endpoint}/${item._id || item.id}${version}`);
+      setFacturas(previous => previous.filter(row => !(row.endpoint === item.endpoint && (row._id || row.id) === (item._id || item.id))));
+      setDeletingInvoice(null);
+    } catch (err) { setDeleteError(err.message); }
+    finally { setDeleteBusy(false); }
+  }
   const [facturas, setFacturas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -164,6 +181,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
     return facturas.filter(
       (f) =>
         (f.numero_comprobante || "").toLowerCase().includes(term) ||
+        (f.detalle || '').toLowerCase().includes(term) ||
         (f.fecha || "").includes(term) ||
         (f.tipo_comprobante || "").toLowerCase().includes(term) ||
         (f.transportista || "").toLowerCase().includes(term) ||
@@ -234,6 +252,20 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
           {canViewBilling && <Button native type="button" onClick={() => setAddingInvoice(true)} className="flex items-center gap-2 rounded-lg bg-primary text-primary-foreground px-4 py-2"><Plus size={18} />Agregar factura</Button>}
         </div>
       </div>
+
+      <AppDialog isOpen={!!editingInvoice} onClose={() => setEditingInvoice(null)} size="5xl">
+        <DialogHeader>Editar factura</DialogHeader>
+        <DialogBody>{editingInvoice && <InvoiceRegistration key={editingInvoice.endpoint + editingInvoice._id} initialEntity={empresa} entityType={tipo} initialInvoice={editingInvoice}
+          onCancel={() => setEditingInvoice(null)} onSaved={(saved, endpoint) => {
+            setFacturas(previous => previous.map(row => row.endpoint === endpoint && (row._id || row.id) === (saved._id || saved.id) ? { ...row, ...saved } : row));
+            setEditingInvoice(null);
+          }} />}</DialogBody>
+      </AppDialog>
+      <AppDialog isOpen={!!deletingInvoice} onClose={() => { if (!deleteBusy) setDeletingInvoice(null); }} isDismissable={!deleteBusy} isKeyboardDismissDisabled={deleteBusy}>
+        <DialogHeader>Eliminar factura</DialogHeader>
+        <DialogBody><p>¿Eliminar el comprobante {deletingInvoice?.numero_comprobante}? También se quitará del Balance.</p>{deleteError && <p role="alert" className="text-danger mt-3">{deleteError}</p>}</DialogBody>
+        <DialogFooter><Button disabled={deleteBusy} variant="bordered" onPress={() => setDeletingInvoice(null)}>Cancelar</Button><Button color="danger" isLoading={deleteBusy} onPress={deleteInvoice}>Eliminar</Button></DialogFooter>
+      </AppDialog>
 
       {/* Content */}
       <div className="w-full min-w-0 py-8">
@@ -321,7 +353,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                   </tr>
                 ) : (
                   shownFacturas.map((item) => {
-                    const plazo = item.plazo || 30;
+                    const plazo = item.plazo ?? 30;
                     const badge = getVencimientoBadge(item.fecha, plazo);
 
                     return (
@@ -347,6 +379,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                                 ? getTipoLabel(item.tipo_comprobante)
                                 : "-"}
                             </span>
+                            {item.detalle && <span className="mt-1 text-sm whitespace-pre-wrap break-words">{item.detalle}</span>}
                             <span className="text-[10px] text-foreground/40">
                               {item.origen}
                             </span>
@@ -397,6 +430,9 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
 
                         {/* Acciones */}
                         <td className="px-4 py-3 text-center">
+                          <div className="flex items-center justify-center gap-2">
+                          <Button native type="button" title="Editar factura" onClick={() => setEditingInvoice(item)} className="grid size-10 place-items-center rounded-lg text-primary hover:bg-primary/10"><Pencil size={18} /></Button>
+                          <Button native type="button" title="Eliminar factura" onClick={() => { setDeletingInvoice(item); setDeleteError(''); }} className="grid size-10 place-items-center rounded-lg text-danger hover:bg-danger/10"><Trash2 size={18} /></Button>
                           <FacturaAdjunto item={item} onChange={archivoFactura => setFacturas(previous => previous.map(row => row._id === item._id && row.endpoint === item.endpoint ? { ...row, archivoFactura } : row))} />
                           {item.orden_pago_url && <Button native
                             onClick={() => viewFactura(item)}
@@ -405,6 +441,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                           >
                             <Eye size={16} />
                           </Button>}
+                          </div>
                         </td>
                         <td className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).paid, item.moneda || 'Sin definir')}</td>
                         <td className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).pending, item.moneda || 'Sin definir')}</td>

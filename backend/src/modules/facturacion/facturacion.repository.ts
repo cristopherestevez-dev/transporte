@@ -40,8 +40,8 @@ export class FacturacionRepository {
         return this.model.findOneAndUpdate({ _id: id, ...(updatedAt ? { updatedAt } : {}) }, { $set: data }, { new: true, runValidators: true, session });
     }
 
-    async delete(id: string): Promise<IFacturacion | null> {
-        return this.model.findByIdAndDelete(id);
+    async delete(id: string, updatedAt?: Date): Promise<IFacturacion | null> {
+        return this.model.findOneAndDelete({ _id: id, ...(updatedAt ? { updatedAt } : {}) });
     }
 
     async count(): Promise<number> {

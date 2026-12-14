@@ -16,12 +16,19 @@ export const CreateFacturacionSchema = z.object({
     cuit: z.string().trim().min(1).max(30),
     tipo_comprobante: z.enum(['factura_a', 'factura_b', 'factura_c', 'factura_e', 'nota_credito', 'nota_debito', 'recibo']),
     numero_comprobante: z.string().trim().min(1).max(100),
+    detalle: z.string().trim().max(2000).optional(),
     moneda: z.enum(['ARS', 'USD', 'CLP']),
     monto: z.number().positive().finite(),
     plazo: z.number().int().min(0).max(3650).default(30),
 });
 
 export const UpdateFacturacionSchema = z.object({
+    fecha: CreateFacturacionSchema.shape.fecha.optional(),
+    tipo_comprobante: CreateFacturacionSchema.shape.tipo_comprobante.optional(),
+    numero_comprobante: CreateFacturacionSchema.shape.numero_comprobante.optional(),
+    monto: CreateFacturacionSchema.shape.monto.optional(),
+    detalle: z.string().trim().max(2000).optional(),
+    version: z.string().datetime().optional(),
     moneda: z.enum(['ARS', 'USD', 'CLP']).optional(),
     estado: z.enum(['pendiente', 'vencido', 'cobrado', 'pagado', 'pago_parcial']).optional(),
     plazo: z.number().int().min(0).max(3650).optional(),

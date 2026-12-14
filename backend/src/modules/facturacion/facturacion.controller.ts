@@ -48,7 +48,7 @@ class FacturacionController {
     };
 
     delete = async (req: Request, res: Response, next: NextFunction) => {
-        await this.service.delete(req.params.id);
+        await this.service.delete(req.params.id, typeof req.query.version === 'string' ? req.query.version : undefined);
         res.status(204).json({
             status: 'success',
             data: null,

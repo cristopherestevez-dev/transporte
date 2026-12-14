@@ -5,7 +5,7 @@ export function invoiceRegistration(form, entities) {
   return {
     endpoint: `${form.direction === 'emitida' ? 'cobranzas' : 'pagos'}/${form.scope}`,
     payload: {
-      fecha: form.fecha, razon_social: entity.nombre, cuit: entity.cuil_cuit,
+      fecha: form.fecha, detalle: form.detalle || '', razon_social: entity.nombre, cuit: entity.cuil_cuit,
       tipo_comprobante: form.tipo_comprobante, numero_comprobante: form.numero_comprobante,
       moneda: form.moneda, monto: Number(form.monto), plazo: Number(form.plazo),
     },

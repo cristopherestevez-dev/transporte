@@ -6,6 +6,7 @@ export interface IFacturacion extends Document {
     cuit: string;
     tipo_comprobante: string;
     numero_comprobante: string;
+    detalle?: string;
     estado: 'pendiente' | 'cobrado' | 'pagado' | 'vencido' | 'pago_parcial';
     moneda?: 'ARS' | 'USD' | 'CLP';
     monto: number;
@@ -27,6 +28,7 @@ const facturacionFields = {
     cuit: { type: String, required: true },
     tipo_comprobante: { type: String, required: true },
     numero_comprobante: { type: String, required: true },
+    detalle: { type: String, trim: true, maxlength: 2000 },
     estado: { type: String, enum: ['pendiente', 'cobrado', 'pagado', 'vencido', 'pago_parcial'], default: 'pendiente' },
     moneda: { type: String, enum: ['ARS', 'USD', 'CLP'] },
     monto: { type: Number, required: true, min: 0 },

@@ -49,10 +49,19 @@ export class FacturacionService {
         return this.repository.create({ ...data, estado: 'pendiente', monto_pagado: 0, monto_restante: data.monto, historial_pagos: [] });
     }
 
-    async update(id: string, data: Partial<IFacturacion>, session?: ClientSession): Promise<IFacturacion> {
+    async update(id: string, data: Partial<IFacturacion> & { version?: string }, session?: ClientSession): Promise<IFacturacion> {
         const current = await this.getById(id, session);
-        const allowed = ['moneda', 'estado', 'plazo', 'historial_pagos', 'metodos_pago', 'cheques', 'orden_pago_pdf', 'orden_pago_url'];
+        if (data.version && new Date(data.version).getTime() !== new Date(current.updatedAt).getTime()) throw new AppError('El comprobante cambió. Recargá antes de editar', 409);
+        const changed = ['fecha', 'tipo_comprobante', 'numero_comprobante', 'monto', 'moneda'].filter(key => (data as any)[key] !== undefined && (data as any)[key] !== (current as any)[key]);
+        const hasMovements = (current.monto_pagado || 0) > 0 || !!current.historial_pagos?.length || ['pagado', 'cobrado', 'pago_parcial'].includes(current.estado) || !!current.orden_pago_url;
+        if (hasMovements && changed.length) throw new AppError('El comprobante tiene cobros, pagos u órdenes emitidas. Solo se pueden editar el detalle y el plazo', 409);
+        if (changed.includes('tipo_comprobante') || changed.includes('numero_comprobante')) {
+            const existing = await this.repository.findAll();
+            if (existing.some(item => item._id.toString() !== id && item.cuit === current.cuit && item.tipo_comprobante === (data.tipo_comprobante ?? current.tipo_comprobante) && item.numero_comprobante === (data.numero_comprobante ?? current.numero_comprobante))) throw new AppError('Este comprobante ya está registrado para la empresa', 409);
+        }
+        const allowed = ['fecha', 'tipo_comprobante', 'numero_comprobante', 'monto', 'detalle', 'moneda', 'estado', 'plazo', 'historial_pagos', 'metodos_pago', 'cheques', 'orden_pago_pdf', 'orden_pago_url'];
         data = Object.fromEntries(Object.entries(data).filter(([key]) => allowed.includes(key))) as Partial<IFacturacion>;
+        if (data.monto !== undefined) data.monto_restante = Math.round((data.monto - (current.monto_pagado || 0)) * 100) / 100;
         const isPayment = this.tipo.startsWith('pagos');
         const finalState = isPayment ? 'pagado' : 'cobrado';
         if (data.estado === (isPayment ? 'cobrado' : 'pagado')) throw new AppError('Estado incompatible con este comprobante', 400);
@@ -188,11 +197,12 @@ export class FacturacionService {
         }
     }
 
-    async delete(id: string): Promise<void> {
-        const item = await this.repository.delete(id);
-        if (!item) {
-            throw new AppError(`${this.tipo} no encontrado`, 404);
-        }
+    async delete(id: string, version?: string): Promise<void> {
+        const current = await this.getById(id);
+        if (version && new Date(version).getTime() !== new Date(current.updatedAt).getTime()) throw new AppError('El comprobante cambió. Recargá antes de eliminar', 409);
+        if ((current.monto_pagado || 0) > 0 || current.historial_pagos?.length || ['pagado', 'cobrado', 'pago_parcial'].includes(current.estado) || current.orden_pago_url) throw new AppError('No se puede eliminar un comprobante con cobros, pagos u órdenes emitidas', 409);
+        const item = await this.repository.delete(id, current.updatedAt);
+        if (!item) throw new AppError('El comprobante cambió. Recargá antes de eliminar', 409);
     }
 
     async count(): Promise<number> {
