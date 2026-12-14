@@ -1,4 +1,5 @@
 "use client";
+import CompanyProfileLink from "@/app/components/CompanyProfileLink";
 import { invoiceTypes, invoiceTypeLabel as getTipoComprobanteLabel } from "@/lib/invoice-types.mjs";
 import Title from "@/app/components/ui/Title/Title";
 import Button from "@/app/components/ui/Button/button";
@@ -1362,7 +1363,7 @@ export default function FacturacionTable({
                     {item.numero_comprobante || "-"}
                   </td>
                   <td className="px-4 py-3 text-sm text-foreground font-medium">
-                    {item.razon_social}
+                    <CompanyProfileLink invoice={item} direction={tipo === "pagos" ? "recibida" : "emitida"} />
                   </td>
                   <td className="px-4 py-3 text-sm text-foreground">
                     {item.cuit}

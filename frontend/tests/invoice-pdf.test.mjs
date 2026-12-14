@@ -51,6 +51,8 @@ test('AFIP layout uses customer CUIT, Comp. Nro. and only the service column reg
   pdf.text('2100000,00', 175, 135);
   pdf.text('viaje de bsas a san juan remito30734', 30, 135);
   pdf.text('segunda linea del servicio', 30, 140);
+  pdf.text('Importe Otros Tributos: $', 30, 155);
+  pdf.text('0,00', 175, 155);
   pdf.text('Importe total: ARS 2541000,00', 110, 170);
   pdf.addPage();
   pdf.text('DUPLICADO', 90, 10);

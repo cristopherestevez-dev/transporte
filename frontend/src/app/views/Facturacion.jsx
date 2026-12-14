@@ -1,4 +1,5 @@
 "use client";
+import { CompanyProfileLinksProvider } from "@/app/components/CompanyProfileLink";
 import ChoferProfile from "@/app/views/ChoferProfile";
 import PlanillasChofer from "@/app/components/ui/PlanillasChofer";
 import { Banknote, TrendingDown, TrendingUp } from "lucide-react";
@@ -192,7 +193,7 @@ export default function Facturacion({ notificationTab, notificationScope }) {
   ];
 
   return (
-    <div className="w-full min-w-0 bg-background min-h-screen transition-colors duration-300">
+    <CompanyProfileLinksProvider><div className="w-full min-w-0 bg-background min-h-screen transition-colors duration-300">
       {/* Header */}
       <div className="mb-6 flex justify-between items-start">
         <div>
@@ -262,6 +263,6 @@ export default function Facturacion({ notificationTab, notificationScope }) {
       </AppTabs>
       {perfil === "operador_administrativo" ? <PlanillasAdministracion onClosed={() => setPlanillasRevision(value => value + 1)} /> : null}
       {["operador_administrativo", "operador_logistico"].includes(perfil) && <PlanillasChofer revision={planillasRevision} />}
-</div>
+</div></CompanyProfileLinksProvider>
   );
 }

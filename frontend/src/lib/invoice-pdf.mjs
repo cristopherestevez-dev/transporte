@@ -102,7 +102,7 @@ export function invoicePageContent(items) {
     if (!product || !quantity || quantity.x <= product.x) continue;
     for (const body of rows.filter(body => body.y < row.y - 3)) {
       const line = body.words.map(word => word.str).join(' ');
-      if (/^(?:subtotal|importe\s+(?:neto|total)|total\b|otros\s+tributos|cae\b|pag(?:ina)?\b|original\b|duplicado\b|triplicado\b)/i.test(normalizeLabel(line))) break;
+      if (/^(?:subtotal|importe\s+(?:neto|total|otros\s+tributos)|total\b|otros\s+tributos|cae\b|pag(?:ina)?\b|original\b|duplicado\b|triplicado\b)/i.test(normalizeLabel(line))) break;
       const description = body.words.filter(word => word.x >= product.x - 3 && word.x < quantity.x - 3).map(word => word.str).join(' ').trim();
       if (description) details.push(description);
     }
