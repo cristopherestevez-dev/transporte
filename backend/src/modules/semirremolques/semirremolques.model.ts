@@ -8,6 +8,7 @@ export interface ISemirremolque extends Document {
     modelo: string;
     anio: number;
     seguro: string;
+    numero_poliza?: string;
     vencimiento_seguro?: string;
     numero_chasis?: string;
     numero_ejes?: number;
@@ -22,6 +23,7 @@ const SemirremolqueSchema: Schema = new Schema(
         modelo: { type: String, required: true },
         anio: { type: Number, required: true },
         seguro: { type: String },
+        numero_poliza: { type: String, trim: true },
         vencimiento_seguro: { type: String },
         numero_chasis: { type: String },
         numero_ejes: { type: Number },
