@@ -3,6 +3,23 @@ import { authMiddleware, AuthRequest, requirePermission, requireSecurityProfile 
 import { asyncHandler } from '../../shared/asyncHandler';
 import { AppError } from '../../shared/errors/AppError';
 import { EmpresaOperadora } from './empresas.model';
+import { z } from 'zod';
+import { validateBody } from '../../shared/middleware/validationMiddleware';
+
+const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
+    const parsed = new Date(value + 'T00:00:00Z');
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}, 'Ingresá una fecha válida');
+export const EmpresaPerfilSchema = z.object({
+    nombre: z.string().trim().min(1).max(200),
+    cuit: z.string().trim().max(30),
+    domicilio: z.string().trim().max(500),
+    numero_paut: z.string().trim().max(100),
+    permiso_internacional: z.string().trim().max(100),
+    vencimiento_permiso: z.union([fecha, z.literal('')]),
+    logo: z.string(),
+}).partial().strict().refine(value => Object.keys(value).length > 0, 'Ingresá los datos a actualizar');
+const profileFields = 'nombre codigo cuit domicilio numero_paut permiso_internacional vencimiento_permiso +logo';
 
 export function validarLogo(logo: unknown) {
     if (typeof logo !== 'string') throw new AppError('Elegí un logo PNG o JPG', 400);
@@ -17,14 +34,15 @@ export function validarLogo(logo: unknown) {
 export const empresaPerfilRoutes = Router();
 empresaPerfilRoutes.get('/empresa/perfil', authMiddleware, asyncHandler(async (req: AuthRequest, res: Response) => {
     if (!req.user?.empresaId) throw new AppError('Tu cuenta no tiene una empresa vinculada', 403);
-    const company = await EmpresaOperadora.findById(req.user.empresaId).select('nombre codigo +logo');
+    const company = await EmpresaOperadora.findById(req.user.empresaId).select(profileFields);
     if (!company) throw new AppError('Empresa no encontrada', 404);
     res.json({ status: 'success', data: company });
 }));
-empresaPerfilRoutes.patch('/empresa/perfil', authMiddleware, requirePermission('configuracion'), requireSecurityProfile, asyncHandler(async (req: AuthRequest, res: Response) => {
+empresaPerfilRoutes.patch('/empresa/perfil', authMiddleware, requirePermission('configuracion'), requireSecurityProfile, validateBody(EmpresaPerfilSchema), asyncHandler(async (req: AuthRequest, res: Response) => {
     if (!req.user?.empresaId) throw new AppError('Tu cuenta no tiene una empresa vinculada', 403);
-    const logo = validarLogo(req.body.logo);
-    const company = await EmpresaOperadora.findByIdAndUpdate(req.user.empresaId, { $set: { logo } }, { new: true, runValidators: true }).select('nombre codigo +logo');
+    const update = { ...req.body };
+    if (update.logo !== undefined) update.logo = validarLogo(update.logo);
+    const company = await EmpresaOperadora.findByIdAndUpdate(req.user.empresaId, { $set: update }, { new: true, runValidators: true }).select(profileFields);
     if (!company) throw new AppError('Empresa no encontrada', 404);
     res.json({ status: 'success', data: company });
 }));

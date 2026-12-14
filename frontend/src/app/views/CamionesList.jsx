@@ -68,6 +68,7 @@ const CamionesList = ({ notificationTab }) => {
       {label: "Camiones", content: (
         <CrudTable
         title="Camiones"
+        allowExport
         data={camiones}
         setData={setCamiones}
         key="camiones-list"
@@ -111,6 +112,7 @@ const CamionesList = ({ notificationTab }) => {
         {label:"Semirremolques", content: (
           <CrudTable
           title="Semirremolques"
+          allowExport
           key="semirremolques-list"
           data={semirremolques}
           setData={setSemirremolques}

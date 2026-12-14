@@ -6,6 +6,7 @@ import TabsWrapper from "../components/ui/TabsWrapper/TabsWrapper";
 import { useState , useEffect } from "react";
 import Link from "next/link";
 import api from "@/services/api";
+import { driverExport } from '@/lib/driverExport.mjs';
 
 
 // Helper para calcular dias restantes y color
@@ -145,6 +146,8 @@ export default function ChoferesList() {
             content: (
               <CrudTable
                 title="Choferes"
+                allowExport
+                prepareExport={async rows => driverExport(await api.get('/usuarios/empresa/perfil'), rows)}
                 key="choferes"
                 data={choferes}
                 setData={setChoferes}
@@ -161,7 +164,7 @@ export default function ChoferesList() {
                   },
                   { label: "DNI", key: "dni" },    
                   { label: "Teléfono", key: "telefono" },
-                  { label: "Camión", key: "camionId", filterOptions: camiones.map(({ _id, patente }) => ({ value: _id, label: patente })), render: value => camiones.find(camion => camion._id === value)?.patente || "Sin asignar" },
+                  { label: "Camión", key: "camionId", filterOptions: camiones.map(({ _id, patente }) => ({ value: _id, label: patente })), exportValue: value => camiones.find(camion => camion._id === value)?.patente || "Sin asignar", render: value => camiones.find(camion => camion._id === value)?.patente || "Sin asignar" },
                   { 
                     label: "Vencimiento Licencia", 
                     key: "licencia",
@@ -170,6 +173,10 @@ export default function ChoferesList() {
                   { 
                     label: "Viajes Realizados", 
                     key: "_id",
+                    exportValue: (value, row) => trips.filter(t =>
+                      (t.tipoAsignacion === 'chofer' && t.asignadoId?.toString() === row._id.toString()) ||
+                      (t.choferId && t.choferId.toString() === row._id.toString())
+                    ).length,
                     render: (value, row) => {
                         const count = trips.filter(t => 
                             (t.tipoAsignacion === 'chofer' && t.asignadoId?.toString() === row._id.toString()) ||
