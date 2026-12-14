@@ -46,7 +46,7 @@ export async function registerInvoiceFromTrip(
     const paymentId = new Types.ObjectId(createHash('sha256').update(key).digest('hex').slice(0, 24));
     try {
         const payment = await payments.create({
-            _id: paymentId, ...fields, ...identity, razon_social: issuer.nombre, cuit,
+            _id: paymentId, ...fields, ...identity, viajeId: id, razon_social: issuer.nombre, cuit,
             estado: 'pendiente', monto_pagado: 0, monto_restante: fields.monto, historial_pagos: [],
         });
         return { payment, created: true };

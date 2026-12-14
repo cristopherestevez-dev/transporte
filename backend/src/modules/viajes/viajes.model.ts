@@ -14,6 +14,7 @@ const cargaCombustibleFields = new Schema<CargaCombustible>({
 
 export interface IViaje extends Document {
     numeroOperativo?: number;
+    codigoViaje?: string;
     cargasCombustible?: CargaCombustible[];
     origen: string;
     destino: string;
@@ -114,7 +115,7 @@ const viajeFields = {
 const ViajeNacionalSchema: Schema = new Schema(viajeFields, { timestamps: true, collection: 'viajesNacionales' });
 const ViajeInternacionalSchema: Schema = new Schema(viajeFields, { timestamps: true, collection: 'viajesInternacionales' });
 
-numeroOperativo(ViajeNacionalSchema);
-numeroOperativo(ViajeInternacionalSchema);
+numeroOperativo(ViajeNacionalSchema, 'N');
+numeroOperativo(ViajeInternacionalSchema, 'I');
 export const ViajeNacionalModel = mongoose.model<IViaje>('ViajeNacional', ViajeNacionalSchema);
 export const ViajeInternacionalModel = mongoose.model<IViaje>('ViajeInternacional', ViajeInternacionalSchema);

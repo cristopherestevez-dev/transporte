@@ -41,7 +41,7 @@ const schema = new Schema({
 }, { collection: 'planillasChofer' });
 schema.index({ empresaId: 1, choferId: 1, mes: 1 }, { unique: true });
 export const Planilla = mongoose.model('PlanillaChofer', schema);
-const fields = 'numeroOperativo origen destino fecha_salida mesPlanilla carga tipoCarga camionPatente semirremolquePatente estado tarifaTotalAr tarifaChoferPorcentaje tarifaChoferAr tarifaTotalUsd tarifaChoferUsd tarifaChoferUsdAr totalChofer estadiaAr estadiaCh viaticoArgentino peajeAr devolAr restoAr viaticoChileno peajeCh devolCh restoCh adelantoMonto adelantoMoneda adelantoAr subtotal pago operadorLogisticoId';
+const fields = 'numeroOperativo codigoViaje origen destino fecha_salida mesPlanilla carga tipoCarga camionPatente semirremolquePatente estado tarifaTotalAr tarifaChoferPorcentaje tarifaChoferAr tarifaTotalUsd tarifaChoferUsd tarifaChoferUsdAr totalChofer estadiaAr estadiaCh viaticoArgentino peajeAr devolAr restoAr viaticoChileno peajeCh devolCh restoCh adelantoMonto adelantoMoneda adelantoAr subtotal pago operadorLogisticoId';
 
 async function alcance(req: AuthRequest) {
     const { empresaId, userId, role } = req.user ?? {};

@@ -23,6 +23,7 @@ export {
   Truck as IconTruck,
   Container as IconTrailer,
   Route as IconRoutes,
+  Waypoints as IconTrips,
   UsersRound as IconUsers,
   CloudSun as IconWeather,
   Calculator as IconCalculator,

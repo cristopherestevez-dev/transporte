@@ -1,10 +1,11 @@
 "use client";
+import { idViaje } from "@/lib/idViaje";
 import { invoiceTypes as types } from "@/lib/invoice-types.mjs";
 import { useEffect, useRef, useState } from 'react';
 import Button from './ui/Button/button';
 import api from '@/services/api';
 import { invoiceRegistration } from '@/lib/invoice-registration.mjs';
-import { FileUp } from 'lucide-react';
+import { FileUp, Route, ChevronDown } from 'lucide-react';
 import { useToast } from './ui/Toast/Toast';
 
 
@@ -20,8 +21,11 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
   const [pdfInfo, setPdfInfo] = useState(null);
   const [pdfReviewed, setPdfReviewed] = useState(false);
   const [attachmentPending, setAttachmentPending] = useState(false);
-  const [form, setForm] = useState(() => ({ direction: initialInvoice ? (initialInvoice.endpoint.startsWith('pagos') ? 'recibida' : 'emitida') : entityType === 'fletero' ? 'recibida' : 'emitida', scope: initialInvoice?.endpoint.split('/')[1] || (initialEntity?.ambito === 'INTERNACIONAL' ? 'internacionales' : 'nacionales'), entityId: initialEntity?._id || initialEntity?.id || '', fecha: initialInvoice?.fecha || '', numero_comprobante: initialInvoice?.numero_comprobante || '', tipo_comprobante: initialInvoice?.tipo_comprobante || 'factura_a', moneda: initialInvoice?.moneda || 'ARS', monto: initialInvoice?.monto ?? '', plazo: initialInvoice?.plazo ?? 30, detalle: initialInvoice?.detalle || '' }));
+  const [form, setForm] = useState(() => ({ direction: initialInvoice ? (initialInvoice.endpoint.startsWith('pagos') ? 'recibida' : 'emitida') : entityType === 'fletero' ? 'recibida' : 'emitida', scope: initialInvoice?.endpoint.split('/')[1] || (initialEntity?.ambito === 'INTERNACIONAL' ? 'internacionales' : 'nacionales'), entityId: initialEntity?._id || initialEntity?.id || '', fecha: initialInvoice?.fecha || '', numero_comprobante: initialInvoice?.numero_comprobante || '', tipo_comprobante: initialInvoice?.tipo_comprobante || 'factura_a', moneda: initialInvoice?.moneda || 'ARS', monto: initialInvoice?.monto ?? '', plazo: initialInvoice?.plazo ?? 30, detalle: initialInvoice?.detalle || '', viajeId: initialInvoice?.viajeId || '' }));
   const [entities, setEntities] = useState([]);
+  const [trips, setTrips] = useState([]);
+  const [tripsLoading, setTripsLoading] = useState(false);
+  const [tripsError, setTripsError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -44,7 +48,7 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
       const counterpartyTaxIds = invoiceCounterpartyTaxIds(result, form.direction);
       const entityId = initialEntity ? form.entityId : invoiceEntityMatch(counterpartyTaxIds, entities);
       const fields = result.fields;
-      setForm(previous => ({ ...previous, entityId, fecha: fields.fecha || '', numero_comprobante: fields.numero_comprobante || '', tipo_comprobante: fields.tipo_comprobante || '', monto: fields.monto ?? '', moneda: fields.moneda || '', detalle: fields.detalle || '', plazo: fields.plazo ?? 30 }));
+      setForm(previous => ({ ...previous, entityId, viajeId: entityId === previous.entityId ? previous.viajeId : '', fecha: fields.fecha || '', numero_comprobante: fields.numero_comprobante || '', tipo_comprobante: fields.tipo_comprobante || '', monto: fields.monto ?? '', moneda: fields.moneda || '', detalle: fields.detalle || '', plazo: fields.plazo ?? 30 }));
       setPdfFile(file); setPdfReviewed(false);
       const taxIdCheck = initialEntity ? invoiceTaxIdCheck(result, form.direction, initialEntity.cuil_cuit) : null;
       setPdfInfo({ name: file.name, count: Object.keys(fields).length, missingEntity: !entityId, taxIdCheck, issuerTaxId: result.issuerTaxId, customerTaxId: result.customerTaxId, taxIds: result.taxIds });
@@ -61,6 +65,19 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [form.direction, revision]);
+
+  useEffect(() => {
+    let active = true;
+    setTrips([]); setTripsError('');
+    if (!form.entityId) { setTripsLoading(false); return; }
+    setTripsLoading(true);
+    const catalog = initialEntity ? (entityType === 'fletero' ? 'fleteros' : 'proveedores') : form.direction === 'recibida' ? 'fleteros' : 'proveedores';
+    api.get(`/${catalog}/${form.entityId}/viajes?facturacion=1`).then(data => {
+      if (active) setTrips((data || []).filter(trip => trip.scope === form.scope && (!trip.facturado || String(trip._id || trip.id) === initialInvoice?.viajeId)));
+    }).catch(err => { if (active) setTripsError(err.message || 'No se pudieron cargar los viajes.'); })
+      .finally(() => { if (active) setTripsLoading(false); });
+    return () => { active = false; };
+  }, [form.entityId, form.direction, form.scope, initialEntity, entityType, revision]);
 
   async function save(event) {
     event.preventDefault();
@@ -92,7 +109,8 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
 
   return <form onSubmit={save} className="bg-content1 border border-divider rounded-xl p-4 space-y-4 mb-6">
     <h2 className="font-semibold">{initialInvoice ? 'Editar factura o comprobante' : 'Registrar factura o comprobante'}</h2>
-    {!initialInvoice && <div className="rounded-lg border border-divider bg-content2 p-3 space-y-2">
+    <fieldset disabled={saving || readingPdf || attachmentPending} className="grid min-w-0 gap-3 md:grid-cols-2 items-stretch">
+    {!initialInvoice && <div className="min-w-0 h-full rounded-lg border border-divider bg-content2 p-3 space-y-2">
       <input ref={pdfInput} type="file" accept="application/pdf,.pdf" className="hidden" onChange={importPdf} />
       <Button native type="button" disabled={saving || loading || readingPdf || attachmentPending} onClick={() => pdfInput.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-divider bg-content1 px-4 py-2 disabled:opacity-50"><FileUp size={18} />{readingPdf ? 'Leyendo PDF…' : 'Cargar PDF de factura'}</Button>
       <p className="text-xs text-default-500">PDF con texto, hasta 5 MB y 20 páginas. Se lee en tu navegador; se adjunta al comprobante al guardar.</p>
@@ -104,20 +122,30 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
         <label className="flex items-center gap-2"><input type="checkbox" required checked={pdfReviewed} disabled={saving || attachmentPending} onChange={event => setPdfReviewed(event.target.checked)} />Revisé los datos extraídos del PDF.</label>
       </div>}
     </div>}
+      <div className={`min-w-0 h-full rounded-lg border border-divider bg-content2 p-3 space-y-2 ${initialInvoice ? "md:col-span-2" : ""}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2"><label htmlFor="invoice-trip" className="font-medium flex items-center gap-2"><Route size={18} className="text-secondary" />Viaje relacionado</label><span className="rounded-full bg-secondary/10 text-secondary px-3 py-1 text-xs font-medium">Solo sin facturar · {trips.length}</span></div>
+        <div className="relative"><select id="invoice-trip" className={`${input} appearance-none pr-10 font-medium transition-colors hover:border-secondary/50 focus:outline-none focus:ring-2 focus:ring-secondary/40`} disabled={!form.entityId || tripsLoading || hasMovements || !!tripsError} value={form.viajeId} onChange={event => setForm({ ...form, viajeId: event.target.value })}>
+          <option value="">{!form.entityId ? 'Seleccioná primero la empresa o fletero' : tripsLoading ? 'Cargando viajes…' : 'Sin viaje relacionado'}</option>
+          {form.viajeId && !trips.some(trip => String(trip._id || trip.id) === form.viajeId) && <option value={form.viajeId}>Viaje asociado · {form.viajeId}</option>}
+          {trips.map(trip => <option key={trip._id || trip.id} value={trip._id || trip.id}>{idViaje(trip.numeroOperativo, trip.scope === "internacionales" ? "internacional" : "nacional", trip.codigoViaje)} · {trip.origen} → {trip.destino}{trip.fecha_salida ? ` · ${trip.fecha_salida}` : ''}</option>)}
+        </select><ChevronDown size={18} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-secondary" /></div>
+        {tripsError ? <p role="alert" className="text-xs text-danger">{tripsError} <Button native type="button" onClick={() => setRevision(value => value + 1)} className="underline">Reintentar</Button></p> : <p className="text-xs text-default-500">{form.entityId && !tripsLoading && !trips.length ? 'No hay viajes sin facturar para esta empresa en el ámbito seleccionado.' : 'Elegí el viaje al que corresponde la factura. Podés dejarlo sin relación.'}</p>}
+      </div>
+    </fieldset>
     {hasMovements && <p className="text-sm text-default-500">Este comprobante tiene movimientos registrados. Podés actualizar el detalle y el plazo.</p>}
     {error && <p role="alert" className="text-danger">{error} <Button native type="button" disabled={saving || loading} onClick={() => setRevision(value => value + 1)} className="underline">Reintentar carga</Button></p>}
     <fieldset disabled={saving || readingPdf || attachmentPending} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <label className="grid gap-1">Dirección<select className={input} value={form.direction} disabled={!!initialEntity || !!initialInvoice} onChange={event => setForm({ ...form, direction: event.target.value, entityId: '' })}><option value="emitida">Emitida — facturamos</option><option value="recibida">Recibida — nos facturan</option></select></label>
-      <label className="grid gap-1">Ámbito<select className={input} value={form.scope} disabled={!!initialInvoice} onChange={event => setForm({ ...form, scope: event.target.value })}><option value="nacionales">Nacional</option><option value="internacionales">Internacional</option></select></label>
+      <label className="grid gap-1">Dirección<select className={input} value={form.direction} disabled={!!initialEntity || !!initialInvoice} onChange={event => setForm({ ...form, direction: event.target.value, entityId: '', viajeId: '' })}><option value="emitida">Emitida — facturamos</option><option value="recibida">Recibida — nos facturan</option></select></label>
+      <label className="grid gap-1">Ámbito<select className={input} value={form.scope} disabled={!!initialInvoice} onChange={event => setForm({ ...form, scope: event.target.value, viajeId: '' })}><option value="nacionales">Nacional</option><option value="internacionales">Internacional</option></select></label>
       <label className="grid gap-1">Tipo<select required className={input} value={form.tipo_comprobante} disabled={hasMovements} onChange={event => setForm({ ...form, tipo_comprobante: event.target.value })}><option value="">Seleccionar tipo</option>{Object.entries(types).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label className="grid gap-1">Fecha<input required type="date" disabled={hasMovements} className={input} value={form.fecha} onChange={event => setForm({ ...form, fecha: event.target.value })} /></label>
-      <label className="grid gap-1">{form.direction === 'emitida' ? 'Empresa / Proveedor' : 'Fletero'}<select required disabled={loading || !!initialEntity} className={input} value={form.entityId} onChange={event => setForm({ ...form, entityId: event.target.value })}>
+      <label className="grid gap-1">{form.direction === 'emitida' ? 'Empresa / Proveedor' : 'Fletero'}<select required disabled={loading || !!initialEntity} className={input} value={form.entityId} onChange={event => setForm({ ...form, entityId: event.target.value, viajeId: '' })}>
         <option value="">{loading ? 'Cargando…' : 'Seleccionar…'}</option>
         {entities.map(entity => <option key={entity._id || entity.id} value={entity._id || entity.id}>{entity.nombre} · {entity.cuil_cuit || 'Sin CUIT'}</option>)}
       </select>{!loading && !error && !entities.length && <span className="text-xs text-default-500">No hay {form.direction === 'emitida' ? 'proveedores' : 'fleteros'} cargados.</span>}</label>
       <label className="grid gap-1">CUIT<input required readOnly className={input} value={selected?.cuil_cuit || ''} />{selected && !selected.cuil_cuit && <span className="text-xs text-danger">Completá el CUIT en la ficha antes de registrar el comprobante.</span>}</label>
       {[["Número", "numero_comprobante", "text"], ["Importe", "monto", "number"], ["Plazo de pago (días)", "plazo", "number"]].map(([label, key, type]) => <label key={key} className="grid gap-1">{label}<input required type={type} disabled={!!hasMovements && key !== 'plazo'} min={key === 'monto' ? '0.01' : key === 'plazo' ? '0' : undefined} step={key === 'monto' ? '0.01' : undefined} className={input} value={form[key]} onChange={event => setForm({ ...form, [key]: event.target.value })} /></label>)}
-      <label className="grid gap-1">Moneda<select required className={input} value={form.moneda} disabled={hasMovements} onChange={event => setForm({ ...form, moneda: event.target.value })}><option value="">Seleccionar moneda</option>{['ARS', 'USD', 'CLP'].map(value => <option key={value}>{value}</option>)}</select></label>
+      <label className="grid gap-1 min-w-0">Moneda<select required className={input} value={form.moneda} disabled={hasMovements} onChange={event => setForm({ ...form, moneda: event.target.value })}><option value="">Seleccionar moneda</option>{['ARS', 'USD', 'CLP'].map(value => <option key={value}>{value}</option>)}</select></label>
       <label className="grid gap-1 sm:col-span-2 lg:col-span-3">Detalle de la factura<textarea maxLength={2000} rows={3} className={input} value={form.detalle} onChange={event => setForm({ ...form, detalle: event.target.value })} /></label>
     </fieldset>
     <div className="flex flex-wrap justify-end gap-3">

@@ -56,7 +56,7 @@ function TripCards({ columns, rows, summary, offset }) {
         <details key={row._id} className="driver-trip-card rounded-2xl border border-divider bg-content1 shadow-sm">
           <summary className="min-h-11 cursor-pointer break-words p-5 text-base font-semibold">
             <span className="inline-flex max-w-full items-start gap-3 align-middle">
-              <TripNumber number={row.numeroOperativo ? idViaje(row.numeroOperativo, row.type) : offset + index + 1} />
+              <TripNumber number={row.numeroOperativo ? idViaje(row.numeroOperativo, row.type, row.codigoViaje) : offset + index + 1} />
               <span className="min-w-0 space-y-3">
                 <span className="block"><span className="block text-xs font-normal text-default-500 mb-1">Origen</span>{row.origen || '—'}</span>
                 <span className="block"><span className="block text-xs font-normal text-default-500 mb-1">Destino</span>{row.destino || '—'}</span>
@@ -90,7 +90,7 @@ function DriverTrips({ page, filters, onFiltersChange }) {
   if (!page.result) return <p className="p-4">Cargando…</p>;
   const { page: currentPage, pageSize } = page.result.pagination ?? page;
   const offset = (currentPage - 1) * pageSize;
-  const tripColumns = [["numeroOperativo", "ID", (value, row) => idViaje(value, row.type)], ['origen', 'Origen'], ['destino', 'Destino'], ['fecha_salida', 'Salida'], ['fecha_llegada', 'Llegada'], ['carga', 'Carga'], ['camionPatente', 'Patente camión'], ['semirremolquePatente', 'Patente semi'], ['estado', 'Estado', value => value?.replaceAll('_', ' ')], ['totalChofer', 'Total chofer (ARS)', currency], ['viaticoArgentino', 'Viático (ARS)', currency], ['peajeAr', 'Peajes (ARS)', currency], ['viaticoChileno', 'Viático (CLP)'], ['peajeCh', 'Peajes (CLP)'], ['adelantoAr', 'Adelanto (ARS)', currency], ['netoCobrar', 'Neto a cobrar (ARS)', value => value == null ? 'Pendiente de liquidar' : currency(value)]];
+  const tripColumns = [["numeroOperativo", "ID", (value, row) => idViaje(value, row.type, row.codigoViaje)], ['origen', 'Origen'], ['destino', 'Destino'], ['fecha_salida', 'Salida'], ['fecha_llegada', 'Llegada'], ['carga', 'Carga'], ['camionPatente', 'Patente camión'], ['semirremolquePatente', 'Patente semi'], ['estado', 'Estado', value => value?.replaceAll('_', ' ')], ['totalChofer', 'Total chofer (ARS)', currency], ['viaticoArgentino', 'Viático (ARS)', currency], ['peajeAr', 'Peajes (ARS)', currency], ['viaticoChileno', 'Viático (CLP)'], ['peajeCh', 'Peajes (CLP)'], ['adelantoAr', 'Adelanto (ARS)', currency], ['netoCobrar', 'Neto a cobrar (ARS)', value => value == null ? 'Pendiente de liquidar' : currency(value)]];
   return <div><div className="mb-3 flex flex-wrap items-center justify-end gap-2">
     <PageSizeSelect {...page} className="" />
     <ColumnFilters fields={tripColumns.slice(1, 9).map(([key, label]) => ({

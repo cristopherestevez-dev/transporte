@@ -487,7 +487,7 @@ const ViajesList = () => {
             }[key],
           }))}
           horizontalScroll
-          columns={visibleColumns.map(column => column.key === "numeroOperativo" ? { ...column, render: value => idViaje(value, type) } : column)}
+          columns={visibleColumns.map(column => column.key === "numeroOperativo" ? { ...column, render: (value, row) => idViaje(value, type, row.codigoViaje) } : column)}
           formFields={fields}
           defaultValues={{ direccion_facturacion: direccion }}
           extraActions={(trip) => (

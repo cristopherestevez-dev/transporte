@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { GroupPaymentSchema } from './facturacion.dto';
 import { IFacturacion } from './facturacion.model';
 import { AppError } from '../../shared/errors/AppError';
+import { validateInvoiceTrip } from './facturacion.viaje';
 
 type TipoFacturacion = 'cobranzas-nacionales' | 'cobranzas-internacionales' | 'pagos-nacionales' | 'pagos-internacionales';
 
@@ -42,6 +43,7 @@ export class FacturacionService {
     }
 
     async create(data: Partial<IFacturacion>): Promise<IFacturacion> {
+        await validateInvoiceTrip(data.viajeId, this.tipo, data.cuit || '');
         const existing = await this.repository.findAll();
         if (existing.some(item => item.cuit === data.cuit && item.tipo_comprobante === data.tipo_comprobante && item.numero_comprobante === data.numero_comprobante)) {
             throw new AppError('Este comprobante ya está registrado para la empresa', 409);
@@ -52,14 +54,15 @@ export class FacturacionService {
     async update(id: string, data: Partial<IFacturacion> & { version?: string }, session?: ClientSession): Promise<IFacturacion> {
         const current = await this.getById(id, session);
         if (data.version && new Date(data.version).getTime() !== new Date(current.updatedAt).getTime()) throw new AppError('El comprobante cambió. Recargá antes de editar', 409);
-        const changed = ['fecha', 'tipo_comprobante', 'numero_comprobante', 'monto', 'moneda'].filter(key => (data as any)[key] !== undefined && (data as any)[key] !== (current as any)[key]);
+        const changed = ['fecha', 'tipo_comprobante', 'numero_comprobante', 'monto', 'moneda', 'viajeId'].filter(key => (data as any)[key] !== undefined && (data as any)[key] !== (current as any)[key] && !(key === 'viajeId' && !(data as any)[key] && !(current as any)[key]));
         const hasMovements = (current.monto_pagado || 0) > 0 || !!current.historial_pagos?.length || ['pagado', 'cobrado', 'pago_parcial'].includes(current.estado) || !!current.orden_pago_url;
         if (hasMovements && changed.some(key => key !== 'moneda' || !!current.moneda)) throw new AppError('El comprobante tiene cobros, pagos u órdenes emitidas. Solo se pueden editar el detalle y el plazo', 409);
+        if (changed.includes('viajeId')) await validateInvoiceTrip(data.viajeId, this.tipo, current.cuit);
         if (changed.includes('tipo_comprobante') || changed.includes('numero_comprobante')) {
             const existing = await this.repository.findAll();
             if (existing.some(item => item._id.toString() !== id && item.cuit === current.cuit && item.tipo_comprobante === (data.tipo_comprobante ?? current.tipo_comprobante) && item.numero_comprobante === (data.numero_comprobante ?? current.numero_comprobante))) throw new AppError('Este comprobante ya está registrado para la empresa', 409);
         }
-        const allowed = ['fecha', 'tipo_comprobante', 'numero_comprobante', 'monto', 'detalle', 'moneda', 'estado', 'plazo', 'historial_pagos', 'metodos_pago', 'cheques', 'orden_pago_pdf', 'orden_pago_url'];
+        const allowed = ['fecha', 'tipo_comprobante', 'numero_comprobante', 'monto', 'detalle', 'viajeId', 'moneda', 'estado', 'plazo', 'historial_pagos', 'metodos_pago', 'cheques', 'orden_pago_pdf', 'orden_pago_url'];
         data = Object.fromEntries(Object.entries(data).filter(([key]) => allowed.includes(key))) as Partial<IFacturacion>;
         if (data.monto !== undefined) data.monto_restante = Math.round((data.monto - (current.monto_pagado || 0)) * 100) / 100;
         const isPayment = this.tipo.startsWith('pagos');

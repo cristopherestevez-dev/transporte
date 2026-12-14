@@ -129,6 +129,7 @@ export default function DriverTripTable({ trips = [] }) {
         soloLectura: Boolean(t.soloLectura),
         tipoViaje: t.tipoViaje || "nacional",
         numeroOperativo: t.numeroOperativo,
+        codigoViaje: t.codigoViaje,
         fecha: t.fecha_salida || "",
         viaje: `${t.origen} - ${t.destino}`,
         contenedor: t.carga || "",
@@ -443,7 +444,7 @@ export default function DriverTripTable({ trips = [] }) {
         <tbody>
           {filteredRows.map((row) => (
             <tr key={row.id} className="hover:bg-content2/50">
-              <td className="border px-2 py-1 text-center">{idViaje(row.numeroOperativo, row.tipoViaje)}</td>
+              <td className="border px-2 py-1 text-center">{idViaje(row.numeroOperativo, row.tipoViaje, row.codigoViaje)}</td>
               <td className="border px-2 py-1 text-center whitespace-nowrap">
                 {row.fecha}
               </td>

@@ -14,6 +14,7 @@ import {
   IconFleet,
   IconTrailer,
   IconRoutes,
+  IconTrips,
   IconDriver,
   IconWeather,
   IconCalculator,
@@ -61,7 +62,7 @@ export default function Sidebar({ driverPage }) {
     },
     {
       name: "Viajes",
-      icon: <IconRoutes />,
+      icon: <IconTrips />,
       href: "/viajes",
       permiso: "viajes",
     },

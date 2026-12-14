@@ -70,7 +70,7 @@ router.get('/viajes', requirePermission('mis-viajes'), paginationMiddleware, asy
         tipoAsignacion: 'chofer', asignadoId: choferId, ...viajesDelMes(mes),
         ...(cerrada ? { _id: null } : {}),
     };
-    const fields = 'numeroOperativo origen destino camionPatente semirremolquePatente fecha_salida fecha_llegada carga estado totalChofer pago viaticoArgentino peajeAr devolAr restoAr viaticoChileno peajeCh devolCh restoCh adelantoAr subtotal';
+    const fields = 'numeroOperativo codigoViaje origen destino camionPatente semirremolquePatente fecha_salida fecha_llegada carga estado totalChofer pago viaticoArgentino peajeAr devolAr restoAr viaticoChileno peajeCh devolCh restoCh adelantoAr subtotal';
     const result = await viajesPage(filter, fields);
     const context = listContext.getStore()!;
     const hasFilters = Object.keys(context.filters).some(key => key.startsWith('col_'));

@@ -22,3 +22,9 @@ test('a stale selection from another direction or an entity without CUIT cannot 
   assert.throws(() => invoiceRegistration(form, [{ ...entity, cuil_cuit: '' }]));
   assert.throws(() => invoiceRegistration({ ...form, direction: 'invalid' }, [entity]));
 });
+
+test('trip selection is persisted and can be cleared explicitly', () => {
+  const id = '111111111111111111111111';
+  assert.equal(invoiceRegistration({ ...form, viajeId: id }, [entity]).payload.viajeId, id);
+  assert.equal(invoiceRegistration({ ...form, viajeId: '' }, [entity]).payload.viajeId, null);
+});

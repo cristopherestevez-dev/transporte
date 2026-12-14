@@ -10,11 +10,19 @@ async function siguienteNumero(collection: string) {
     return counter.value!;
 }
 
-export function numeroOperativo(schema: Schema) {
+export function numeroOperativo(schema: Schema, prefijoViaje?: 'N' | 'I') {
     schema.add({ numeroOperativo: { type: Number, immutable: true } });
     schema.index({ numeroOperativo: 1 }, { unique: true, sparse: true });
+    if (prefijoViaje) {
+        schema.add({ codigoViaje: { type: String, immutable: true } });
+        schema.index({ codigoViaje: 1 }, { unique: true, sparse: true });
+    }
     schema.pre('save', async function () {
-        if (this.isNew) this.set('numeroOperativo', await siguienteNumero((this.constructor as mongoose.Model<unknown>).collection.name));
+        if (this.isNew) {
+            const numero = await siguienteNumero((this.constructor as mongoose.Model<unknown>).collection.name);
+            this.set('numeroOperativo', numero);
+            if (prefijoViaje) this.set('codigoViaje', `${prefijoViaje}${numero}`);
+        }
     });
 }
 
@@ -31,6 +39,15 @@ export async function numerarRegistrosExistentes() {
         for await (const item of pendientes) {
             const numeroOperativo = await siguienteNumero(name);
             await collection.updateOne({ _id: item._id, numeroOperativo: { $exists: false } }, { $set: { numeroOperativo } });
+        }
+        const prefijo = name === 'viajesNacionales' ? 'N' : name === 'viajesInternacionales' ? 'I' : null;
+        if (prefijo) {
+            // Idempotent backfill: keep existing numbers, codes and MongoDB IDs.
+            await collection.updateMany({
+                numeroOperativo: { $type: 'number' },
+                $or: [{ codigoViaje: { $exists: false } }, { codigoViaje: null }, { codigoViaje: '' }],
+            }, [{ $set: { codigoViaje: { $concat: [prefijo, { $toString: '$numeroOperativo' }] } } }]);
+            await collection.createIndex({ codigoViaje: 1 }, { unique: true, sparse: true });
         }
     }
 }

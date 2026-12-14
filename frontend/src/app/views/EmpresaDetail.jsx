@@ -1,4 +1,5 @@
 "use client";
+import { idViaje } from "@/lib/idViaje";
 import { invoiceTypeLabel as getTipoLabel } from "@/lib/invoice-types.mjs";
 import Title from "@/app/components/ui/Title/Title";
 import Button from "@/app/components/ui/Button/button";
@@ -14,6 +15,7 @@ import { AppDialog, DialogHeader, DialogBody, DialogFooter } from "@/app/compone
 import InvoiceRegistration from "@/app/components/InvoiceRegistration";
 import SelectSearch from "../components/ui/SelectSearch/Select";
 import Pagination, { PageSizeSelect } from '../components/ui/Pagination/Pagination';
+import { companyActivity, tripPerformer } from "@/lib/company-activity.mjs";
 import { amounts, summarize } from '@/lib/balance.mjs';
 import FacturaAdjunto from '@/app/components/ui/FacturaAdjunto/FacturaAdjunto';
 import ComprobanteOperacion from '@/app/components/ui/ComprobanteOperacion/ComprobanteOperacion';
@@ -86,6 +88,9 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
     finally { setDeleteBusy(false); }
   }
   const [facturas, setFacturas] = useState([]);
+  const [viajes, setViajes] = useState([]);
+  const [tripError, setTripError] = useState('');
+  const canViewTrips = tienePermiso("viajes") || tienePermiso("cotizador");
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [error, setError] = useState('');
@@ -93,13 +98,20 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
   const [pageSize, setPageSize] = useState(5);
 
   useEffect(() => {
+    let active = true;
     async function fetchData() {
       try {
-        setLoading(true);
+        setLoading(true); setError(''); setTripError(''); setViajes([]); setFacturas([]);
 
         // Fetch proveedor data
         const found = await api.get(`/${tipo === 'fletero' ? 'fleteros' : 'proveedores'}/${id}`);
+        if (!active) return;
         setEmpresa(found);
+        if (found) {
+          try { const trips = await api.get(`/${tipo === 'fletero' ? 'fleteros' : 'proveedores'}/${id}/viajes`); if (active) setViajes(trips); }
+          catch (err) { if (active) setTripError('No se pudieron cargar los viajes: ' + err.message); }
+          if (!active) return;
+        }
 
         if (found && canViewBilling) {
           // Fetch all facturacion data and filter by this empresa's razon_social/cuit
@@ -143,16 +155,17 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
               : Boolean(empresaNombre && fRazon === empresaNombre);
           });
 
-          setFacturas(filtered);
+          if (active) setFacturas(filtered);
         }
       } catch (err) {
-        setError(err.message);
+        if (active) setError(err.message);
         console.error("Error loading empresa detail:", err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
     fetchData();
+    return () => { active = false; };
   }, [id, tipo, canViewBilling]);
 
   useEffect(() => { setAddingInvoice(false); }, [id, tipo]);
@@ -175,20 +188,28 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
     }
   };
 
+  const activity = useMemo(() => companyActivity(facturas, viajes, tipo), [facturas, viajes, tipo]);
+  const tripLinks = trips => trips?.length ? <div className="flex flex-col gap-1">{trips.map(trip => {
+    const key = `${trip.scope}/${trip._id || trip.id}`;
+    const label = idViaje(trip.numeroOperativo, trip.scope === "internacionales" ? "internacional" : "nacional", trip.codigoViaje);
+    return canViewTrips ? <Link key={key} href={`/viajes/${trip.scope === 'internacionales' ? 'internacional' : 'nacional'}/${trip._id || trip.id}?desde=viajes`} className="text-primary hover:text-secondary hover:underline">{label}</Link> : <span key={key}>{label}</span>;
+  })}</div> : '—';
+
   // Search filter
   const filteredFacturas = useMemo(() => {
-    if (!searchTerm.trim()) return facturas;
+    if (!searchTerm.trim()) return activity;
     const term = searchTerm.toLowerCase();
-    return facturas.filter(
+    return activity.filter(
       (f) =>
         (f.numero_comprobante || "").toLowerCase().includes(term) ||
         (f.detalle || '').toLowerCase().includes(term) ||
         (f.fecha || "").includes(term) ||
         (f.tipo_comprobante || "").toLowerCase().includes(term) ||
         (f.transportista || "").toLowerCase().includes(term) ||
+        f.trips.some(trip => `${idViaje(trip.numeroOperativo, trip.scope === "internacionales" ? "internacional" : "nacional", trip.codigoViaje)} ${tripPerformer(trip)}`.toLowerCase().includes(term)) ||
         (f.origen || "").toLowerCase().includes(term),
     );
-  }, [facturas, searchTerm]);
+  }, [activity, searchTerm]);
 
   const balances = useMemo(() => {
     const groups = {};
@@ -245,7 +266,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                 </span>
               </h1>
               <p className="text-xs text-foreground/50">
-                {tipo === 'fletero' ? 'Fletero · Facturas y balance' : 'Proveedor · Facturas y balance'}
+                {tipo === 'fletero' ? 'Fletero · Viajes, facturas y balance' : 'Proveedor · Viajes, facturas y balance'}
               </p>
             </div>
           </div>
@@ -277,6 +298,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
           }} />}
         {!canViewBilling && <p className="text-default-500">Tu perfil no tiene permiso para consultar facturación.</p>}
         {canViewBilling && balances.map(balance => <section key={balance.moneda} className="mb-6 p-4 rounded-xl border border-divider bg-content1"><h2 className="font-semibold mb-3">Balance · {balance.moneda}</h2><dl className="grid grid-cols-2 md:grid-cols-4 gap-4">{[['emitted', 'Facturado emitido'], ['received', 'Facturado recibido'], ['collected', 'Cobrado'], ['paid', 'Pagado'], ['receivable', 'Pendiente de cobrar'], ['payable', 'Pendiente de pagar'], ['balance', 'Balance de facturación'], ['pending', 'Saldo pendiente neto']].map(([key, label]) => <div key={key}><dt className="text-xs text-default-500">{label}</dt><dd className={`font-semibold mt-1 ${balance[key] < 0 ? 'text-danger' : 'text-foreground'}`}>{money(balance[key], balance.moneda)}</dd></div>)}</dl></section>)}
+        {tripError && <p role="alert" className="text-danger mb-4">{tripError}</p>}
         {/* Search bar */}
         <div className="mb-6 flex items-center gap-3">
           <div className="relative flex-1 max-w-sm">
@@ -316,6 +338,9 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                     Fecha
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">
+                    ID Viaje
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">
                     Nº Factura
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">
@@ -325,7 +350,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                     Detalle
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">
-                    Realizó Viaje
+                    Realizado por
                   </th>
                   <th className="px-4 py-3 text-center text-xs font-semibold text-white uppercase tracking-wider">
                     Días Venc.
@@ -349,14 +374,30 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                 {filteredFacturas.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={13}
+                      colSpan={14}
                       className="px-4 py-12 text-center text-foreground/50"
                     >
-                      No se encontraron facturas para esta empresa.
+                      No se encontraron viajes ni facturas para esta empresa.
                     </td>
                   </tr>
                 ) : (
                   shownFacturas.map((item) => {
+                    if (item.isTrip) return <tr key={`${item.endpoint}/${item._id || item.id}`} className="bg-content1 hover:bg-content2 transition-colors border-b border-divider">
+                      <td className="px-4 py-3 text-sm">{item.fecha || '—'}</td>
+                      <td className="px-4 py-3 text-sm font-mono">{tripLinks(item.trips)}</td>
+                      <td className="px-4 py-3 text-sm font-mono">{item.numero_comprobante?.trim() || 'Sin facturar'}</td>
+                      <td className="px-4 py-3 text-sm whitespace-nowrap">{item.tipo_comprobante ? getTipoLabel(item.tipo_comprobante) : 'Sin facturar'}</td>
+                      <td className="px-4 py-3 text-sm"><span>{item.detalle}</span><span className="block text-[10px] text-foreground/40">{item.origen}</span></td>
+                      <td className="px-4 py-3 text-sm">{tripPerformer(item)}</td>
+                      <td className="px-4 py-3 text-center">—</td>
+                      <td className="px-4 py-3 text-center">—</td>
+                      <td className="px-4 py-3 text-right">—</td>
+                      <td className="px-4 py-3 text-center">—</td>
+                      <td className="px-4 py-3 text-right">—</td>
+                      <td className="px-4 py-3 text-right">—</td>
+                      <td className="px-4 py-3 text-sm">{({ pendiente: 'Pendiente', en_transito: 'En tránsito', finalizado: 'Finalizado', cancelado: 'Cancelado' })[item.estado] || '—'}</td>
+                      <td className="px-4 py-3">—</td>
+                    </tr>;
                     const plazo = item.plazo ?? 30;
                     const badge = getVencimientoBadge(item.fecha, plazo);
 
@@ -370,9 +411,10 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                           {item.fecha || "-"}
                         </td>
 
+                        <td className="px-4 py-3 text-sm font-mono">{tripLinks(item.trips)}</td>
                         {/* Número de factura */}
                         <td className="px-4 py-3 text-sm text-foreground font-mono">
-                          {item.numero_comprobante || "-"}
+                          {item.numero_comprobante?.trim() || 'Sin facturar'}
                         </td>
 
                         {/* Detalle */}
@@ -388,7 +430,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
 
                         {/* Realizó el viaje */}
                         <td className="px-4 py-3 text-sm text-foreground">
-                          {item.transportista || "-"}
+                          {item.trips.length ? <div className="flex flex-col gap-1">{item.trips.map(trip => <span key={`${trip.scope}/${trip._id || trip.id}`}>{tripPerformer(trip)}</span>)}</div> : item.transportista || '—'}
                         </td>
 
                         {/* Días de vencimiento (select) */}

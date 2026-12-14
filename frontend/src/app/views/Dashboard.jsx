@@ -12,7 +12,7 @@ import {
   IconTruck,
   IconTrailer,
   IconDriver,
-  IconRoutes,
+  IconTrips,
   IconUsers,
 } from "@/app/components/ui/Icons/Icons";
 import WeatherWidget from "@/app/components/ui/WeatherWidget/WeatherWidget";
@@ -98,7 +98,7 @@ export default function Dashboard() {
     {
       title: "Viajes",
       value: stats.viajes,
-      icon: <IconRoutes />,
+      icon: <IconTrips />,
       color: "bg-purple-500 text-purple-600",
       onClick: () => router.push("/viajes"),
     },
@@ -162,7 +162,7 @@ export default function Dashboard() {
               loading={tripsLoading}
             columns={columns}
             data={viajes.map((v) => [
-            idViaje(v.numeroOperativo, v.type),
+            idViaje(v.numeroOperativo, v.type, v.codigoViaje),
             v.origen,
             v.destino,
             <span
