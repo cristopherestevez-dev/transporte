@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { drawAtlasBranding } from '../pdfBranding.mjs';
 
 const ink = '#172033';
 const muted = '#52617a';
@@ -26,7 +27,21 @@ export function createPaymentOrder({ item, company, form, signature, remaining, 
     return cents > 0 ? [[label, money(cents / 100)]] : [];
   });
 
-  let y = 19;
+  function branding() {
+    drawAtlasBranding(doc, right - 52, 10);
+    if (company.logo) {
+      const { width, height, fileType } = doc.getImageProperties(company.logo);
+      const scale = Math.min(50 / width, 24 / height);
+      doc.addImage(company.logo, fileType, left, 13, width * scale, height * scale);
+    }
+  }
+  function nextPage() {
+    doc.addPage();
+    branding();
+    y = 64;
+  }
+  branding();
+  let y = 64;
   const style = (size, weight = 'normal', color = ink) => {
     doc.setFont('helvetica', weight);
     doc.setFontSize(size);
@@ -75,8 +90,7 @@ export function createPaymentOrder({ item, company, form, signature, remaining, 
       const height = Math.max(6, 2 + Math.max(...cells.map(lines => lines.length)) * 4);
       const afterRow = rowIndex === rows.length - 1 ? reserve : 0;
       if (y + height + afterRow > pageBottom) {
-        doc.addPage();
-        y = 19;
+        nextPage();
         start();
         style(9);
       }
@@ -96,13 +110,8 @@ export function createPaymentOrder({ item, company, form, signature, remaining, 
   style(23, 'bold');
   doc.text(invoices.length ? 'Orden de pago agrupada' : 'Orden de pago', left, y);
   style(10, 'normal', muted);
-  const companyLines = doc.splitTextToSize(company.nombre, 135);
+  const companyLines = doc.splitTextToSize(company.nombre, right - left);
   doc.text(companyLines, left, y + 7);
-  if (company.logo) {
-    const { width, height, fileType } = doc.getImageProperties(company.logo);
-    const scale = Math.min(32 / width, 20 / height);
-    doc.addImage(company.logo, fileType, right - width * scale, 13, width * scale, height * scale);
-  }
   y = Math.max(39, y + 9 + companyLines.length * 4);
   details([
     [['Beneficiario', item.razon_social], ['CUIT', item.cuit], ['Fecha de emisión', form.fecha]],
@@ -123,8 +132,7 @@ export function createPaymentOrder({ item, company, form, signature, remaining, 
   table('Formas de pago', ['Medio', amountHeader], [110, 68], paymentRows.length ? paymentRows : [['Sin pagos registrados', '—']], cheques.length ? 0 : signatureSpace);
   if (cheques.length) {
     if (y + 17 + signatureSpace > pageBottom) {
-      doc.addPage();
-      y = 19;
+      nextPage();
     }
     table('Detalle de cheques', ['Número', 'Vencimiento', amountHeader], [80, 48, 50],
       cheques.map(cheque => [cheque.numero, cheque.vencimiento || 'Sin registrar', money(cheque.monto)]),
