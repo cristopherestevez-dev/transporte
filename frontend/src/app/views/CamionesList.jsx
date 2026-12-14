@@ -87,6 +87,7 @@ const CamionesList = ({ notificationTab }) => {
             { label: "Modelo", key: "modelo" },
             { label: "Año", key: "anio" },
             { label:"Seguro", key: "seguro" },
+            { label: "Número de póliza", key: "numero_poliza" },
             { 
               label: "Vencimiento Seguro", 
               key: "vencimiento_seguro",
@@ -102,6 +103,7 @@ const CamionesList = ({ notificationTab }) => {
                 { label: "Modelo", key: "modelo", required: true },
                 { label: "Año", key: "anio", type: "number", required: true },
                 { label: "Seguro", key: "seguro", required: true },
+                { label: "Número de póliza", key: "numero_poliza" },
                 { label: "Vencimiento Seguro", key: "vencimiento_seguro", type: "date" },
                 { label: "N° de Chasis", key: "numero_chasis" },
                 { label: "N° de Motor", key: "numero_motor" },      
