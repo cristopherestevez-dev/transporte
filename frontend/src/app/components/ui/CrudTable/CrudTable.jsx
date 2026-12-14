@@ -1,10 +1,11 @@
 "use client";
 import Button from "@/app/components/ui/Button/button";
-import { Check, ChevronLeft, ChevronRight, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 
 import { useState, useMemo, useEffect } from "react";
 import api from '@/services/api';
 import ColumnFilters from "../ColumnFilters";
+import Pagination from "../Pagination/Pagination";
 import AppSelect from '../AppSelect/AppSelect';
 import SearchableSelect from "../SearchableSelect/SearchableSelect";
 
@@ -388,35 +389,14 @@ export default function CrudTable({
 
       {pageError && <p role="alert" className="text-danger mt-3">{pageError} <Button native onClick={() => setRevision(value => value + 1)} className="underline">Reintentar</Button></p>}
       {pageLoading && <p className="text-sm text-default-500 mt-3">Cargando resultados…</p>}
-      {/* Paginación */}
-      {(
-        <div className="flex items-center justify-between mt-4 px-2">
-          <span className="text-sm text-foreground/60">
-            Mostrando {totalResults ? (currentPage - 1) * pageSize + 1 : 0}-
-            {Math.min(currentPage * pageSize, totalResults)} de{" "}
-            {totalResults}
-          </span>
-          <div className="flex items-center gap-2">
-            <Button native
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1 || pageLoading}
-              className="p-2 rounded-md border border-divider hover:bg-content2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronLeft size={18} />
-            </Button>
-            <span className="text-sm font-medium px-3">
-              {currentPage} / {totalPages}
-            </span>
-            <Button native
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage >= totalPages || pageLoading}
-              className="p-2 rounded-md border border-divider hover:bg-content2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronRight size={18} />
-            </Button>
-          </div>
-        </div>
-      )}
+      <Pagination
+        page={currentPage}
+        total={totalResults}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        loading={pageLoading}
+        summary={`Mostrando ${totalResults ? (currentPage - 1) * pageSize + 1 : 0}-${Math.min(currentPage * pageSize, totalResults)} de ${totalResults}`}
+      />
 
       {/* Modal agregar/editar */}
       <ModalWrapper

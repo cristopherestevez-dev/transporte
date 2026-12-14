@@ -1,10 +1,10 @@
 "use client";
-import Button from "@/app/components/ui/Button/button";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown } from "lucide-react";
+import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 
 
 import { useState, useMemo } from "react";
 import ColumnFilters from "../ColumnFilters";
+import Pagination from "../Pagination/Pagination";
 import AppSelect from '../AppSelect/AppSelect';
 import { Card } from "@heroui/react";
 
@@ -123,27 +123,14 @@ export default function DataTable({ title, columns, data, pagination, onPageChan
         </table>
       </Card.Content>
 
-      <div className="flex justify-end items-center gap-2 p-4">
-        {loading && <span className="text-sm text-default-500">Cargando…</span>}
-        <Button native
-          onClick={() => onPageChange ? onPageChange(Math.max(shownPage - 1, 1)) : setCurrentPage((p) => Math.max(p - 1, 1))}
-          disabled={shownPage === 1 || loading}
-          className="px-3 py-1 rounded-md bg-blue-500 disabled:opacity-50 hover:bg-blue-300 transition"
-        >
-         <ChevronLeft size={20} className="text-white" />
-        </Button>
-
-        <span className="text-foreground font-medium">
-          Página {shownPage} de {pageCount}{pagination ? ` · ${pagination.total} resultados` : ''}
-        </span>
-
-        <Button native
-          onClick={() => onPageChange ? onPageChange(Math.min(shownPage + 1, pageCount)) : setCurrentPage((p) => Math.min(p + 1, pageCount))}
-          disabled={shownPage >= pageCount || loading}
-          className="px-3 py-1 rounded-md bg-blue-500 disabled:opacity-50 hover:bg-blue-300 transition"
-        >
-         <ChevronRight size={20} className="text-white" />
-        </Button>
+      <div className="px-4">
+        <Pagination
+          page={shownPage}
+          total={pagination?.total ?? sortedData.length}
+          totalPages={pageCount}
+          onPageChange={onPageChange ?? setCurrentPage}
+          loading={loading}
+        />
       </div>
     </Card>
   );
