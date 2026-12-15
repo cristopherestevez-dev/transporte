@@ -38,6 +38,8 @@ const schema = new Schema({
     operadores: [String],
     viajes: { type: [Schema.Types.Mixed], required: true },
     neto: { type: Number, required: true },
+    reabierta: { type: Boolean, default: false },
+    historialReaperturas: { type: [Schema.Types.Mixed], select: false, default: [] },
 }, { collection: 'planillasChofer' });
 schema.index({ empresaId: 1, choferId: 1, mes: 1 }, { unique: true });
 export const Planilla = mongoose.model('PlanillaChofer', schema);
@@ -64,7 +66,7 @@ planillasRoutes.get('/', asyncHandler(async (req: AuthRequest, res: Response) =>
     if (choferId !== undefined && (typeof choferId !== 'string' || !/^[a-f0-9]{24}$/i.test(choferId))) {
         throw new AppError('Chofer inválido', 400);
     }
-    const planillas = await Planilla.find({ ...(choferId ? { choferId } : {}), ...scope })
+    const planillas = await Planilla.find({ ...(choferId ? { choferId } : {}), ...scope, reabierta: { $ne: true } })
         .select('-viajes -operadores -cerradoPor').sort({ mes: -1, chofer: 1, _id: -1 }).lean();
     res.json({ data: planillas });
 }));
@@ -151,14 +153,34 @@ planillasRoutes.post('/', requirePermission('choferes', 'viajes', 'facturacion')
         b._id.toString().localeCompare(a._id.toString())).map(({ operadorLogisticoId, ...trip }) => trip);
     const neto = viajes.reduce((total, trip) => total + (trip.estado === 'cancelado' ? 0 : Math.round((trip.pago ?? 0) * 100)), 0) / 100;
     try {
-        const planilla = await Planilla.create({
-            ...key, chofer: chofer.nombre, cerradoPor: userId, cerradoEn: new Date(),
+        const closedData = {
+            chofer: chofer.nombre, cerradoPor: userId, cerradoEn: new Date(),
             operadores: [...new Set(trips.flatMap(trip => trip.operadorLogisticoId ? [trip.operadorLogisticoId] : []))],
-            viajes, neto,
+            viajes, neto, reabierta: false,
+        };
+        const recerrada = await Planilla.findOneAndUpdate({ ...key, reabierta: true }, { $set: closedData }, { new: true, runValidators: true });
+        if (recerrada) { res.status(201).json({ data: { _id: recerrada._id, mes } }); return; }
+        const planilla = await Planilla.create({
+            ...key, ...closedData,
         });
         res.status(201).json({ data: { _id: planilla._id, mes } });
     } catch (error) {
         if ((error as { code?: number }).code === 11000) throw new AppError('La planilla de ese mes ya está cerrada', 409);
         throw error;
     }
+}));
+
+planillasRoutes.post('/:id/reabrir', requirePermission('choferes', 'viajes', 'facturacion'), asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { empresaId, userId, role } = req.user ?? {};
+    if (!empresaId || !userId || !['operador_logistico', 'operador_administrativo'].includes(role || '')) throw new AppError('Solo logística y administración pueden reabrir planillas', 403);
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw new AppError('Planilla inválida', 400);
+    const filter = { _id: req.params.id, empresaId, reabierta: { $ne: true } };
+    const previous = await Planilla.findOne(filter).lean();
+    if (!previous) throw new AppError('La planilla no existe o ya está abierta', 404);
+    const reopened = await Planilla.findOneAndUpdate({ ...filter, cerradoEn: previous.cerradoEn }, {
+        $set: { reabierta: true },
+        $push: { historialReaperturas: { reabiertoPor: userId, reabiertoEn: new Date(), cerradoPor: previous.cerradoPor, cerradoEn: previous.cerradoEn, viajes: previous.viajes, neto: previous.neto } },
+    }, { new: true });
+    if (!reopened) throw new AppError('La planilla cambió. Recargá antes de reabrirla', 409);
+    res.json({ data: { _id: reopened._id, mes: reopened.mes, choferId: reopened.choferId } });
 }));

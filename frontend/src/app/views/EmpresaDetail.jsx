@@ -12,6 +12,7 @@ import Link from "next/link";
 
 import api from "@/services/api";
 import { AppDialog, DialogHeader, DialogBody, DialogFooter } from "@/app/components/ui/ModalWrapper/AppDialog";
+import TripEditDialog from "@/app/components/TripEditDialog";
 import InvoiceRegistration from "@/app/components/InvoiceRegistration";
 import SelectSearch from "../components/ui/SelectSearch/Select";
 import Pagination, { PageSizeSelect } from '../components/ui/Pagination/Pagination';
@@ -72,6 +73,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
   const [empresa, setEmpresa] = useState(null);
   const [addingInvoice, setAddingInvoice] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState(null);
+  const [editingTrip, setEditingTrip] = useState(null);
   const [deletingInvoice, setDeletingInvoice] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -91,6 +93,11 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
   const [viajes, setViajes] = useState([]);
   const [tripError, setTripError] = useState('');
   const canViewTrips = tienePermiso("viajes") || tienePermiso("cotizador");
+  function saveTripAttachment(trip, archivoPago) {
+    setViajes(previous => previous.map(row => row.scope === trip.scope && String(row._id || row.id) === String(trip._id || trip.id) ? { ...row, archivoPago } : row));
+  }
+  const editTripButton = trip => <Button native type="button" key={`${trip.scope}/${trip._id || trip.id}`} disabled={!canViewTrips} title={canViewTrips ? `Editar viaje ${trip.codigoViaje || trip.numeroOperativo || ''}` : 'Necesitás permiso de Viajes para editar'} onClick={() => setEditingTrip(trip)} className="grid size-10 place-items-center rounded-lg text-primary hover:bg-primary/10 disabled:opacity-40"><Pencil size={18} /></Button>;
+  const tripAttachment = trip => <FacturaAdjunto key={`${trip.scope}/${trip._id || trip.id}`} tipo="comprobante" item={trip} endpointOverride={`/facturacion/viajes/${trip.scope}/${trip._id || trip.id}/comprobante`} onChange={archivoPago => saveTripAttachment(trip, archivoPago)} />;
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [error, setError] = useState('');
@@ -275,6 +282,11 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
         </div>
       </div>
 
+      {editingTrip && <TripEditDialog key={`${editingTrip.scope}/${editingTrip._id}`} trip={editingTrip} onClose={() => setEditingTrip(null)} onSaved={saved => {
+        setViajes(previous => previous.map(row => row.scope === saved.scope && String(row._id || row.id) === String(saved._id || saved.id) ? { ...row, ...saved } : row));
+        setEditingTrip(null);
+        api.get(`/${tipo === 'fletero' ? 'fleteros' : 'proveedores'}/${id}/viajes`).then(setViajes).catch(err => setTripError(err.message));
+      }} />}
       <AppDialog isOpen={!!editingInvoice} onClose={() => setEditingInvoice(null)} size="5xl">
         <DialogHeader>Editar factura</DialogHeader>
         <DialogBody>{editingInvoice && <InvoiceRegistration key={editingInvoice.endpoint + editingInvoice._id} initialEntity={empresa} entityType={tipo} initialInvoice={editingInvoice}
@@ -393,11 +405,11 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                       <td className="px-4 py-3 text-center">—</td>
                       <td className="px-4 py-3 text-center">—</td>
                       <td className="px-4 py-3 text-right">—</td>
-                      <td className="px-4 py-3 text-center">—</td>
+                      <td className="px-4 py-3 text-center"><div className="flex items-center justify-center">{editTripButton(item)}</div></td>
                       <td className="px-4 py-3 text-right">—</td>
                       <td className="px-4 py-3 text-right">—</td>
                       <td className="px-4 py-3 text-sm">{({ pendiente: 'Pendiente', en_transito: 'En tránsito', finalizado: 'Finalizado', cancelado: 'Cancelado' })[item.estado] || '—'}</td>
-                      <td className="px-4 py-3">—</td>
+                      <td className="px-4 py-3">{tripAttachment(item)}</td>
                     </tr>;
                     const plazo = item.plazo ?? 30;
                     const badge = getVencimientoBadge(item.fecha, plazo);
@@ -474,6 +486,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                         {/* Acciones */}
                         <td className="px-4 py-3 text-center">
                           <div className="flex items-center justify-center gap-2">
+                          {item.trips.map(editTripButton)}
                           <Button native type="button" title="Editar factura" onClick={() => setEditingInvoice(item)} className="grid size-10 place-items-center rounded-lg text-primary hover:bg-primary/10"><Pencil size={18} /></Button>
                           <Button native type="button" title="Eliminar factura" onClick={() => { setDeletingInvoice(item); setDeleteError(''); }} className="grid size-10 place-items-center rounded-lg text-danger hover:bg-danger/10"><Trash2 size={18} /></Button>
                           <FacturaAdjunto item={item} onChange={archivoFactura => setFacturas(previous => previous.map(row => row._id === item._id && row.endpoint === item.endpoint ? { ...row, archivoFactura } : row))} />
@@ -489,7 +502,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                         <td className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).paid, item.moneda || 'Sin definir')}</td>
                         <td className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).pending, item.moneda || 'Sin definir')}</td>
                         <td className="px-4 py-3 text-sm"><ComprobanteOperacion item={item} onChange={saved => setFacturas(previous => previous.map(row => row._id === item._id && row.endpoint === item.endpoint ? { ...row, ...saved } : row))} /></td>
-                        <td className="px-4 py-3"><FacturaAdjunto tipo="comprobante" item={item} onChange={archivoPago => setFacturas(previous => previous.map(row => row._id === item._id && row.endpoint === item.endpoint ? { ...row, archivoPago } : row))} /></td>
+                        <td className="px-4 py-3">{item.trips.filter(trip => trip.archivoPago?.nombre).map(tripAttachment)}<FacturaAdjunto tipo="comprobante" item={item} onChange={archivoPago => setFacturas(previous => previous.map(row => row._id === item._id && row.endpoint === item.endpoint ? { ...row, archivoPago } : row))} /></td>
                       </tr>
                     );
                   })

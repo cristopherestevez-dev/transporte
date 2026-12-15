@@ -221,6 +221,7 @@ const ViajesList = () => {
       key: "mesPlanilla",
       render: ({ form, setForm, editingItem }) => (
         <MesPlanilla value={form.mesPlanilla} onChange={mesPlanilla => setForm({ ...form, mesPlanilla })}
+          fechaSalida={form.fecha_salida}
           fechaOriginal={editingItem ? editingItem.fecha_salida || "" : undefined} />
       ),
     },

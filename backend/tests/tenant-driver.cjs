@@ -99,7 +99,7 @@ test('driver HTTP endpoints use the logged-in driver and assigned truck, ignorin
     });
     let cerrada = false;
     mock(Planilla, 'exists', async filter => {
-      assert.deepEqual(filter, { empresaId: 'company-a', choferId: 'driver-a', mes: mesActual() });
+      assert.deepEqual(filter, { empresaId: 'company-a', choferId: 'driver-a', mes: mesActual(), reabierta: { $ne: true } });
       return cerrada ? { _id: 'closed-sheet' } : null;
     });
     for (const model of [ViajeNacionalModel, ViajeInternacionalModel]) mock(model, 'aggregate', async pipeline => {

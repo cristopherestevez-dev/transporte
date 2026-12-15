@@ -136,7 +136,7 @@ export default function ChoferProfile({ embeddedDriver, onClosed }) {
     if (id) {
       fetchData();
     }
-  }, [id, canClose, embeddedDriver]);
+  }, [id, canClose, embeddedDriver, revision]);
 
   if (loading) return <div className="p-8">Cargando perfil...</div>;
   if (!driver) return <div className="p-8">Chofer no encontrado.</div>;
@@ -190,7 +190,7 @@ export default function ChoferProfile({ embeddedDriver, onClosed }) {
           <Button color="primary" isLoading={closing} onPress={cerrar}>Confirmar cierre</Button>
         </DialogFooter>
       </AppDialog>
-      {canReadHistory && !embeddedDriver && <PlanillasChofer choferId={id} revision={revision} />}
+      {canReadHistory && !embeddedDriver && <PlanillasChofer choferId={id} revision={revision} onReopened={() => { setRevision(value => value + 1); onClosed?.(); }} />}
     </div>
   );
 }

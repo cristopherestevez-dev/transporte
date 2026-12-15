@@ -19,6 +19,7 @@ export interface IViaje extends Document {
     origen: string;
     destino: string;
     detalle?: string;
+    archivoPago?: { nombre: string; tipo: string; tamaño: number; data?: Buffer };
     km?: number;
     fecha_salida?: string;
     mesPlanilla?: string;
@@ -71,6 +72,10 @@ const viajeFields = {
     origen: { type: String, required: true },
     destino: { type: String, required: true },
     detalle: { type: String, trim: true, maxlength: 2000 },
+    archivoPago: {
+        nombre: { type: String }, tipo: { type: String }, tamaño: { type: Number },
+        data: { type: Buffer, select: false },
+    },
     km: { type: Number, min: 0 },
     fecha_salida: { type: String },
     mesPlanilla: { type: String },

@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { asyncHandler } from '../../shared/asyncHandler';
 import { AppError } from '../../shared/errors/AppError';
 import { CobranzaNacionalModel, CobranzaInternacionalModel, PagoNacionalModel, PagoInternacionalModel } from './facturacion.model';
+import { ViajeNacionalModel, ViajeInternacionalModel } from '../viajes/viajes.model';
 
 export function validarArchivo(body: any) {
     const { nombre, tipo, contenido } = body || {};
@@ -14,6 +15,22 @@ export function validarArchivo(body: any) {
 }
 
 export const archivosRoutes = Router();
+for (const [scope, model] of [['nacionales', ViajeNacionalModel], ['internacionales', ViajeInternacionalModel]] as const) {
+    archivosRoutes.post(`/viajes/${scope}/:id/comprobante`, asyncHandler(async (req: Request, res: Response) => {
+        if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw new AppError('Viaje inválido', 400);
+        const archivo = validarArchivo(req.body);
+        const trip = await model.findOneAndUpdate({ _id: req.params.id }, { $set: { archivoPago: archivo } }, { new: true, runValidators: true }).select('_id');
+        if (!trip) throw new AppError('Viaje no encontrado', 404);
+        res.json({ status: 'success', data: { nombre: archivo.nombre, tipo: archivo.tipo, tamaño: archivo.tamaño } });
+    }));
+    archivosRoutes.get(`/viajes/${scope}/:id/comprobante`, asyncHandler(async (req: Request, res: Response) => {
+        if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw new AppError('Viaje inválido', 400);
+        const trip = await model.findById(req.params.id).select('+archivoPago.data');
+        if (!trip?.archivoPago?.data) throw new AppError('Este viaje todavía no tiene un comprobante adjunto', 404);
+        res.set({ 'Content-Type': trip.archivoPago.tipo, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+        res.send(trip.archivoPago.data);
+    }));
+}
 for (const [path, model] of Object.entries({ 'cobranzas/nacionales': CobranzaNacionalModel, 'cobranzas/internacionales': CobranzaInternacionalModel, 'pagos/nacionales': PagoNacionalModel, 'pagos/internacionales': PagoInternacionalModel })) {
   for (const [route, field] of [['archivo', 'archivoFactura'], ['comprobante', 'archivoPago']]) {
     archivosRoutes.post(`/${path}/:id/${route}`, asyncHandler(async (req: Request, res: Response) => {

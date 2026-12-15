@@ -262,7 +262,7 @@ export default function Facturacion({ notificationTab, notificationScope }) {
         </AppTab>
       </AppTabs>
       {perfil === "operador_administrativo" ? <PlanillasAdministracion onClosed={() => setPlanillasRevision(value => value + 1)} /> : null}
-      {["operador_administrativo", "operador_logistico"].includes(perfil) && <PlanillasChofer revision={planillasRevision} />}
+      {["operador_administrativo", "operador_logistico"].includes(perfil) && <PlanillasChofer revision={planillasRevision} onReopened={() => setPlanillasRevision(value => value + 1)} />}
 </div></CompanyProfileLinksProvider>
   );
 }

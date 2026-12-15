@@ -11,7 +11,7 @@ export async function companyTrips(id: string, tipo: 'proveedor' | 'fletero', wi
     const entity = tipo === 'fletero' ? await FleteroModel.findById(id) : await ProveedorModel.findById(id);
     if (!entity) throw new AppError('Empresa no encontrada', 404);
     const criteria = tipo === 'fletero' ? { tipoAsignacion: 'fletero', asignadoId: id } : { proveedorId: id };
-    const fields = 'numeroOperativo codigoViaje origen destino carga fecha_salida fecha_llegada estado tipoAsignacion asignadoId tipo_comprobante numero_comprobante direccion_facturacion';
+    const fields = 'numeroOperativo codigoViaje origen destino detalle carga fecha_salida fecha_llegada estado tipoAsignacion asignadoId tipo_comprobante numero_comprobante direccion_facturacion archivoPago.nombre archivoPago.tipo archivoPago.tamaño';
     // The tenant plugin also applies the current logistics operator's trip scope.
     const [national, international] = await Promise.all([
         ViajeNacionalModel.find(criteria).select(fields).sort({ fecha_salida: -1, createdAt: -1 }).lean(),

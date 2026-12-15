@@ -65,7 +65,7 @@ router.get('/viajes', requirePermission('mis-viajes'), paginationMiddleware, asy
     const driver = await ownDriver(req);
     const choferId = driver._id.toString();
     const mes = mesActual();
-    const cerrada = await Planilla.exists({ empresaId: req.user!.empresaId, choferId, mes });
+    const cerrada = await Planilla.exists({ empresaId: req.user!.empresaId, choferId, mes, reabierta: { $ne: true } });
     const filter = {
         tipoAsignacion: 'chofer', asignadoId: choferId, ...viajesDelMes(mes),
         ...(cerrada ? { _id: null } : {}),

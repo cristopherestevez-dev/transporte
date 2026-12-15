@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Upload, Eye, Download, X, Loader2 } from 'lucide-react';
 import api from '@/services/api';
 
-export default function FacturaAdjunto({ item, onChange, tipo = 'factura' }) {
+export default function FacturaAdjunto({ item, onChange, tipo = 'factura', endpointOverride }) {
   const field = tipo === 'factura' ? 'archivoFactura' : 'archivoPago';
   const label = tipo === 'factura' ? 'factura' : 'comprobante de cobro o pago';
   const input = useRef(null);
@@ -12,7 +12,7 @@ export default function FacturaAdjunto({ item, onChange, tipo = 'factura' }) {
   const [attachment, setAttachment] = useState(item[field]);
   useEffect(() => { setAttachment(item[field]); }, [item, field]);
   useEffect(() => () => { if (preview?.url) URL.revokeObjectURL(preview.url); }, [preview]);
-  const endpoint = `/facturacion/${item.endpoint}/${item._id || item.id}/${tipo === 'factura' ? 'archivo' : 'comprobante'}`;
+  const endpoint = endpointOverride || `/facturacion/${item.endpoint}/${item._id || item.id}/${tipo === 'factura' ? 'archivo' : 'comprobante'}`;
   const upload = async event => {
     const file = event.target.files?.[0]; event.target.value = '';
     if (!file) return;

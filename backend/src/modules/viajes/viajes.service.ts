@@ -118,14 +118,14 @@ export class ViajesService {
     private async verificarPlanillaAbierta(tipo?: string, choferId?: string, mes?: string) {
         const empresaId = tenantContext.getStore()?.empresaId;
         if (empresaId && tipo === 'chofer' && choferId && mes
-            && await Planilla.exists({ empresaId, choferId, mes })) {
+            && await Planilla.exists({ empresaId, choferId, mes, reabierta: { $ne: true } })) {
             throw new AppError('La planilla de ese mes está cerrada. Elegí otro mes para el viaje.', 409);
         }
     }
 
     async create(data: Partial<IViaje>): Promise<IViaje> {
         if (data.operadorLogisticoId) await this.validateOperator(data.operadorLogisticoId);
-        const mesPlanilla = data.mesPlanilla ?? mesActual();
+        const mesPlanilla = data.mesPlanilla || data.fecha_salida?.slice(0, 7) || mesActual();
         await this.verificarPlanillaAbierta(data.tipoAsignacion, data.asignadoId, mesPlanilla);
         const viaje = await this.repository.create({ ...data, mesPlanilla, ...await this.vehicleAssignment(data) });
         if (data.tipoAsignacion === 'chofer' && data.asignadoId) await this.deliverNotifications();

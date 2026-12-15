@@ -2,7 +2,6 @@
 
 const timeZone = "America/Argentina/Buenos_Aires";
 const calendar = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" });
-const label = new Intl.DateTimeFormat("es-AR", { timeZone: "UTC", month: "long", year: "numeric" });
 
 export function mesesPlanilla() {
   const parts = calendar.formatToParts();
@@ -11,20 +10,16 @@ export function mesesPlanilla() {
   return [month - 1, month].map(index => new Date(Date.UTC(year, index, 1)).toISOString().slice(0, 7));
 }
 
-export default function MesPlanilla({ value, onChange, fechaOriginal }) {
+export default function MesPlanilla({ value, onChange, fechaOriginal, fechaSalida }) {
   const meses = mesesPlanilla();
-  const editing = fechaOriginal !== undefined;
-  const selected = value || (editing ? "" : meses[0]);
-  if (value && !meses.includes(value)) meses.unshift(value);
+  const selected = value || (fechaSalida || fechaOriginal)?.slice(0, 7) || meses[0];
 
   return (
     <label className="grid gap-1 text-sm">
       Mes de la planilla
-      <select className="rounded-[10px] border border-divider bg-content1 p-2"
-        value={selected} onChange={event => onChange(event.target.value)}>
-        {editing && !value && <option value="">Según fecha de salida</option>}
-        {meses.map(mes => <option key={mes} value={mes}>{label.format(new Date(mes + "-01T00:00:00Z"))}</option>)}
-      </select>
+      <input type="month" className="w-full rounded-[10px] border border-divider bg-content1 p-2 text-foreground focus:outline-none focus:ring-2 focus:ring-secondary/40"
+        value={selected} onChange={event => onChange(event.target.value)} />
+      <span className="text-xs text-default-500">Podés elegir meses y años anteriores. Por defecto se usa el mes de salida del viaje.</span>
     </label>
   );
 }

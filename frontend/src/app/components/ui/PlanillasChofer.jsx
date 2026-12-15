@@ -1,17 +1,23 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { Download, LockOpen } from "lucide-react";
 import { idViaje } from "@/lib/idViaje";
 import { useEffect, useState } from "react";
 import api from "@/services/api";
 import Button from "./Button/button";
+import { useAuth } from '@/app/contexts/AuthContext';
+import { AppDialog, DialogHeader, DialogBody, DialogFooter } from './ModalWrapper/AppDialog';
 
 const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
 const monthLabel = value => new Intl.DateTimeFormat("es-AR", {
   month: "long", year: "numeric", timeZone: "UTC",
 }).format(new Date(value + "-01T00:00:00Z"));
 
-export default function PlanillasChofer({ choferId, revision = 0, resumen = false }) {
+export default function PlanillasChofer({ choferId, revision = 0, resumen = false, onReopened }) {
+  const { perfil } = useAuth();
+  const canReopen = ['operador_logistico', 'operador_administrativo'].includes(perfil);
+  const [toReopen, setToReopen] = useState(null);
+  const [reopening, setReopening] = useState(false);
   const [planillas, setPlanillas] = useState([]);
   const [descargando, setDescargando] = useState(null);
   const [detalle, setDetalle] = useState(null);
@@ -53,6 +59,18 @@ export default function PlanillasChofer({ choferId, revision = 0, resumen = fals
     catch (error) { setError(error.message); }
   }
 
+  async function reabrir() {
+    if (!toReopen || reopening) return;
+    setReopening(true); setError('');
+    try {
+      await api.post('/planillas-chofer/' + encodeURIComponent(toReopen._id) + '/reabrir', {});
+      setPlanillas(previous => previous.filter(item => item._id !== toReopen._id));
+      setDetalle(null); setToReopen(null);
+      onReopened?.();
+    } catch (err) { setError(err.message); }
+    finally { setReopening(false); }
+  }
+
   return (
     <details className="rounded-[10px] border border-divider bg-content1 p-4">
       <summary className="cursor-pointer font-semibold">Planillas cerradas</summary>
@@ -64,6 +82,7 @@ export default function PlanillasChofer({ choferId, revision = 0, resumen = fals
               <Button native type="button" className="min-w-0 whitespace-normal break-words px-2 py-1 text-left text-primary hover:underline" onClick={() => abrir(planilla._id)}>
                 {monthLabel(planilla.mes)} · {planilla.chofer} · {money.format(planilla.neto)}
               </Button>
+              {canReopen && <Button native type="button" disabled={reopening} onClick={() => setToReopen(planilla)} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-divider px-3 py-2 text-primary hover:bg-primary/10"><LockOpen size={16} />Reabrir</Button>}
               {resumen && (
                 <Button type="button" isIconOnly variant="light" className="size-11 shrink-0" isLoading={descargando === planilla._id}
                   isDisabled={descargando !== null} onPress={() => descargar(planilla)}
@@ -96,6 +115,11 @@ export default function PlanillasChofer({ choferId, revision = 0, resumen = fals
           </div>}
         </div>
       )}
+      <AppDialog isOpen={!!toReopen} onClose={() => { if (!reopening) setToReopen(null); }} isDismissable={!reopening} isKeyboardDismissDisabled={reopening}>
+        <DialogHeader>Reabrir planilla</DialogHeader>
+        <DialogBody>{toReopen && <p>¿Reabrir la planilla de {toReopen.chofer} de {monthLabel(toReopen.mes)}? Podrás agregar o corregir viajes y volver a cerrarla. Se conservará una copia del cierre anterior.</p>}{error && <p role="alert" className="text-danger mt-2">{error}</p>}</DialogBody>
+        <DialogFooter><Button variant="light" isDisabled={reopening} onPress={() => setToReopen(null)}>Cancelar</Button><Button color="primary" isLoading={reopening} onPress={reabrir}>Reabrir planilla</Button></DialogFooter>
+      </AppDialog>
     </details>
   );
 }
