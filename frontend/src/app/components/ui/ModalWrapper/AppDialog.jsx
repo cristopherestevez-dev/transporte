@@ -5,7 +5,10 @@ import { Modal } from "@heroui/react";
 const widths = {
   md: "max-w-md",
   "2xl": "max-w-2xl",
+  "3xl": "max-w-3xl",
+  "4xl": "max-w-4xl",
   "5xl": "max-w-5xl",
+  "7xl": "w-[calc(100vw-2rem)] max-w-7xl",
 };
 
 export function AppDialog({ isOpen, onClose, onOpenChange, backdrop = "opaque", size = "md", isDismissable = true, isKeyboardDismissDisabled = false, children }) {

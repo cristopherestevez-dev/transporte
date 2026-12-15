@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
+.company-actions-cell { position: sticky; right: 0; min-width: 6rem; z-index: 2; box-shadow: -5px 0 8px -6px rgba(11, 31, 59, .5); }
+thead .company-actions-cell { z-index: 3; }
+
 td.app-copyable-cell { position: relative; padding-inline-end: 2.25rem; }
 .app-cell-copy { position: absolute; inset-inline-end: .25rem; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: .4rem; opacity: 0; transition: opacity .15s, background-color .15s; cursor: pointer; }
 .app-copyable-cell:hover .app-cell-copy, .app-copyable-cell:focus-within .app-cell-copy, .app-cell-copy:focus-visible { opacity: 1; }

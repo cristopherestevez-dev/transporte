@@ -1,10 +1,11 @@
 "use client";
+import RowActionsMenu from "@/app/components/ui/RowActionsMenu";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import { idViaje } from "@/lib/idViaje";
 import { invoiceTypeLabel as getTipoLabel } from "@/lib/invoice-types.mjs";
 import Title from "@/app/components/ui/Title/Title";
 import Button from "@/app/components/ui/Button/button";
-import { ArrowLeft, Eye, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowLeft, Eye, Pencil, Plus, ReceiptText, Search, Trash2, X } from "lucide-react";
 
 
 import { useState, useEffect, useMemo } from "react";
@@ -13,6 +14,7 @@ import Link from "next/link";
 
 import api from "@/services/api";
 import { AppDialog, DialogHeader, DialogBody, DialogFooter } from "@/app/components/ui/ModalWrapper/AppDialog";
+import TripDocuments from "@/app/components/TripDocuments";
 import TripEditDialog from "@/app/components/TripEditDialog";
 import InvoiceRegistration from "@/app/components/InvoiceRegistration";
 import SelectSearch from "../components/ui/SelectSearch/Select";
@@ -20,7 +22,6 @@ import Pagination, { PageSizeSelect } from '../components/ui/Pagination/Paginati
 import { companyActivity, tripPerformer } from "@/lib/company-activity.mjs";
 import { amounts, summarize } from '@/lib/balance.mjs';
 import FacturaAdjunto from '@/app/components/ui/FacturaAdjunto/FacturaAdjunto';
-import ComprobanteOperacion from '@/app/components/ui/ComprobanteOperacion/ComprobanteOperacion';
 
 import { useAuth } from "../contexts/AuthContext";
 
@@ -97,8 +98,8 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
   function saveTripAttachment(trip, archivoPago) {
     setViajes(previous => previous.map(row => row.scope === trip.scope && String(row._id || row.id) === String(trip._id || trip.id) ? { ...row, archivoPago } : row));
   }
-  const editTripButton = trip => <Button native type="button" key={`${trip.scope}/${trip._id || trip.id}`} disabled={!canViewTrips} title={canViewTrips ? `Editar viaje ${trip.codigoViaje || trip.numeroOperativo || ''}` : 'Necesitás permiso de Viajes para editar'} onClick={() => setEditingTrip(trip)} className="grid size-10 place-items-center rounded-lg text-primary hover:bg-primary/10 disabled:opacity-40"><Pencil size={18} /></Button>;
-  const tripAttachment = trip => <FacturaAdjunto key={`${trip.scope}/${trip._id || trip.id}`} tipo="comprobante" item={trip} endpointOverride={`/facturacion/viajes/${trip.scope}/${trip._id || trip.id}/comprobante`} onChange={archivoPago => saveTripAttachment(trip, archivoPago)} />;
+  const editTripButton = trip => <Button native type="button" key={`${trip.scope}/${trip._id || trip.id}`} disabled={!canViewTrips} title={canViewTrips ? `Editar viaje ${trip.codigoViaje || trip.numeroOperativo || ''}` : 'Necesitás permiso de Viajes para editar'} onClick={() => setEditingTrip(trip)} className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-primary hover:bg-primary/10 disabled:opacity-40"><Pencil size={18} />Editar viaje {trip.codigoViaje || trip.numeroOperativo || ""}</Button>;
+  const tripAttachment = trip => <FacturaAdjunto key={`${trip.scope}/${trip._id || trip.id}`} menuItem tipo="comprobante" item={trip} endpointOverride={`/facturacion/viajes/${trip.scope}/${trip._id || trip.id}/comprobante`} onChange={archivoPago => saveTripAttachment(trip, archivoPago)} />;
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [error, setError] = useState('');
@@ -375,20 +376,17 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                   <th className="px-4 py-3 text-right text-xs font-semibold text-white uppercase tracking-wider">
                     Monto
                   </th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold text-white uppercase tracking-wider">
-                    Acciones
-                  </th>
                   <th className="px-4 py-3 text-right text-xs font-semibold text-white uppercase">Pagado / Cobrado</th>
                   <th className="px-4 py-3 text-right text-xs font-semibold text-white uppercase">Saldo pendiente</th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-white uppercase">Estado</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-white uppercase">Comprobante de cobro / pago</th>
+                  <th className="company-actions-cell bg-brand-navy px-4 py-3 text-center text-xs font-semibold text-white uppercase">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredFacturas.length === 0 ? (
                   <tr>
                     <CopyableTableCell
-                      colSpan={14}
+                      colSpan={13}
                       className="px-4 py-12 text-center text-foreground/50"
                     >
                       No se encontraron viajes ni facturas para esta empresa.
@@ -406,11 +404,10 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                       <CopyableTableCell className="px-4 py-3 text-center">—</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-center">—</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-right">—</CopyableTableCell>
-                      <CopyableTableCell className="px-4 py-3 text-center"><div className="flex items-center justify-center">{editTripButton(item)}</div></CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-right">—</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-right">—</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-sm">{({ pendiente: 'Pendiente', en_transito: 'En tránsito', finalizado: 'Finalizado', cancelado: 'Cancelado' })[item.estado] || '—'}</CopyableTableCell>
-                      <CopyableTableCell className="px-4 py-3">{tripAttachment(item)}</CopyableTableCell>
+                      <CopyableTableCell className="company-actions-cell bg-content1 px-3 py-3 text-center"><RowActionsMenu label={`Acciones del viaje ${item.codigoViaje || item.numeroOperativo || ''}`}>{editTripButton(item)}<TripDocuments trip={item} menuItem /><div className="border-t border-divider pt-1">{tripAttachment(item)}</div></RowActionsMenu></CopyableTableCell>
                     </tr>;
                     const plazo = item.plazo ?? 30;
                     const badge = getVencimientoBadge(item.fecha, plazo);
@@ -484,26 +481,24 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                           {money(amounts(item).total, item.moneda || 'Sin definir')}
                         </CopyableTableCell>
 
-                        {/* Acciones */}
-                        <CopyableTableCell className="px-4 py-3 text-center">
-                          <div className="flex items-center justify-center gap-2">
-                          {item.trips.map(editTripButton)}
-                          <Button native type="button" title="Editar factura" onClick={() => setEditingInvoice(item)} className="grid size-10 place-items-center rounded-lg text-primary hover:bg-primary/10"><Pencil size={18} /></Button>
-                          <Button native type="button" title="Eliminar factura" onClick={() => { setDeletingInvoice(item); setDeleteError(''); }} className="grid size-10 place-items-center rounded-lg text-danger hover:bg-danger/10"><Trash2 size={18} /></Button>
-                          <FacturaAdjunto item={item} onChange={archivoFactura => setFacturas(previous => previous.map(row => row._id === item._id && row.endpoint === item.endpoint ? { ...row, archivoFactura } : row))} />
-                          {item.orden_pago_url && <Button native
-                            onClick={() => viewFactura(item)}
-                            className="p-2 text-blue-500 hover:text-blue-400 hover:bg-blue-500/10 rounded-lg transition-colors"
-                            title="Ver factura"
-                          >
-                            <Eye size={16} />
-                          </Button>}
-                          </div>
-                        </CopyableTableCell>
                         <CopyableTableCell className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).paid, item.moneda || 'Sin definir')}</CopyableTableCell>
                         <CopyableTableCell className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).pending, item.moneda || 'Sin definir')}</CopyableTableCell>
-                        <CopyableTableCell className="px-4 py-3 text-sm"><ComprobanteOperacion item={item} onChange={saved => setFacturas(previous => previous.map(row => row._id === item._id && row.endpoint === item.endpoint ? { ...row, ...saved } : row))} /></CopyableTableCell>
-                        <CopyableTableCell className="px-4 py-3">{item.trips.filter(trip => trip.archivoPago?.nombre).map(tripAttachment)}<FacturaAdjunto tipo="comprobante" item={item} onChange={archivoPago => setFacturas(previous => previous.map(row => row._id === item._id && row.endpoint === item.endpoint ? { ...row, archivoPago } : row))} /></CopyableTableCell>
+                        <CopyableTableCell className="px-4 py-3 text-sm whitespace-nowrap">{({ pendiente: 'Pendiente', vencido: 'Vencido', pago_parcial: item.endpoint.startsWith('pagos') ? 'Pago parcial' : 'Cobro parcial', pagado: 'Pagado', cobrado: 'Cobrado' })[item.estado] || '—'}</CopyableTableCell>
+                        <CopyableTableCell className="company-actions-cell bg-content1 px-3 py-3 text-center"><RowActionsMenu label="Acciones del viaje y la factura">
+                          {item.trips.map(editTripButton)}
+                          {item.trips.map(trip => <TripDocuments key={`docs/${trip.scope}/${trip._id || trip.id}`} trip={trip} menuItem />)}
+                          <Button native type="button" title="Editar factura" aria-label="Editar factura" onClick={() => setEditingInvoice(item)} className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-primary hover:bg-primary/10"><ReceiptText size={18} />Editar factura</Button>
+                          <Button native type="button" title="Eliminar factura" onClick={() => { setDeletingInvoice(item); setDeleteError(''); }} className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-danger hover:bg-danger/10"><Trash2 size={18} />Eliminar factura</Button>
+                          <FacturaAdjunto menuItem item={item} onChange={archivoFactura => setFacturas(previous => previous.map(row => row._id === item._id && row.endpoint === item.endpoint ? { ...row, archivoFactura } : row))} />
+                          {item.orden_pago_url && <Button native
+                            onClick={() => viewFactura(item)}
+                            className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-primary hover:bg-primary/10"
+                            title="Ver factura"
+                          >
+                            <Eye size={16} />Ver orden de pago
+                          </Button>}
+                          <div className="border-t border-divider pt-1">{item.trips.filter(trip => trip.archivoPago?.nombre).map(tripAttachment)}<FacturaAdjunto menuItem tipo="comprobante" item={item} onChange={archivoPago => setFacturas(previous => previous.map(row => row._id === item._id && row.endpoint === item.endpoint ? { ...row, archivoPago } : row))} /></div>
+                        </RowActionsMenu></CopyableTableCell>
                       </tr>
                     );
                   })

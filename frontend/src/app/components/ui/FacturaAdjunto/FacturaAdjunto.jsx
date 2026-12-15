@@ -1,10 +1,11 @@
 "use client";
+import { createPortal } from "react-dom";
 import Button from "@/app/components/ui/Button/button";
 import { useEffect, useRef, useState } from 'react';
 import { Upload, Eye, Download, X, Loader2 } from 'lucide-react';
 import api from '@/services/api';
 
-export default function FacturaAdjunto({ item, onChange, tipo = 'factura', endpointOverride }) {
+export default function FacturaAdjunto({ item, onChange, tipo = 'factura', endpointOverride, menuItem = false }) {
   const field = tipo === 'factura' ? 'archivoFactura' : 'archivoPago';
   const label = tipo === 'factura' ? 'factura' : 'comprobante de cobro o pago';
   const input = useRef(null);
@@ -36,14 +37,14 @@ export default function FacturaAdjunto({ item, onChange, tipo = 'factura', endpo
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   };
-  const button = 'p-2 rounded-[10px] text-primary hover:bg-primary/10 transition-colors disabled:opacity-40';
+  const button = menuItem ? 'flex w-full min-h-10 items-center gap-3 rounded-lg px-3 text-sm text-primary hover:bg-primary/10 disabled:opacity-40' : 'p-2 rounded-[10px] text-primary hover:bg-primary/10 transition-colors disabled:opacity-40';
   return <div>
-    <div className="flex items-center gap-1">
+    <div className={menuItem ? "grid gap-1" : "flex items-center gap-1"}>
       <input ref={input} type="file" accept="application/pdf,image/jpeg,.pdf,.jpg,.jpeg" onChange={upload} className="hidden" />
-      <Button native type="button" disabled={busy} onClick={() => input.current.click()} className={button} title={attachment?.nombre ? `Reemplazar ${attachment.nombre}` : `Cargar ${label} PDF o JPG`} aria-label={`Cargar ${label} PDF o JPG`}>{busy ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}</Button>
-      {attachment?.nombre && <><Button native type="button" disabled={busy} onClick={() => open(false)} className={button} title={`Ver ${attachment.nombre}`} aria-label={`Ver ${label} adjunto`}><Eye size={18} /></Button><Button native type="button" disabled={busy} onClick={() => open(true)} className={button} title={`Descargar ${attachment.nombre}`} aria-label={`Descargar ${label} adjunto`}><Download size={18} /></Button></>}
+      <Button native type="button" disabled={busy} onClick={() => input.current.click()} className={button} title={attachment?.nombre ? `Reemplazar ${attachment.nombre}` : `Cargar ${label} PDF o JPG`} aria-label={`Cargar ${label} PDF o JPG`}>{busy ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}{menuItem && `${attachment?.nombre ? "Reemplazar" : "Cargar"} ${label}`}</Button>
+      {attachment?.nombre && <><Button native type="button" disabled={busy} onClick={() => open(false)} className={button} title={`Ver ${attachment.nombre}`} aria-label={`Ver ${label} adjunto`}><Eye size={18} />{menuItem && `Ver ${label}`}</Button><Button native type="button" disabled={busy} onClick={() => open(true)} className={button} title={`Descargar ${attachment.nombre}`} aria-label={`Descargar ${label} adjunto`}><Download size={18} />{menuItem && `Descargar ${label}`}</Button></>}
     </div>
     {error && <p role="alert" className="text-xs text-danger max-w-56 whitespace-normal">{error}</p>}
-    {preview && <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4" onClick={() => setPreview(null)}><section role="dialog" aria-modal="true" aria-label="Factura adjunta" className="bg-content1 rounded-xl w-full max-w-5xl h-[85vh] flex flex-col shadow-xl" onClick={event => event.stopPropagation()} onKeyDown={event => { if (event.key === 'Escape') setPreview(null); }}><header className="flex items-center justify-between gap-3 p-4 border-b border-divider"><p className="font-semibold truncate">{preview.nombre}</p><Button native type="button" autoFocus className={button} aria-label="Cerrar factura" onClick={() => setPreview(null)}><X size={20} /></Button></header>{preview.tipo === 'application/pdf' ? <iframe title={preview.nombre} src={preview.url} className="w-full flex-1 rounded-b-xl" /> : <div className="flex-1 overflow-auto p-4"><img src={preview.url} alt={preview.nombre} className="max-w-full mx-auto" /></div>}</section></div>}
+    {preview && createPortal(<div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4" onClick={() => setPreview(null)}><section role="dialog" aria-modal="true" aria-label="Factura adjunta" className="bg-content1 rounded-xl w-full max-w-5xl h-[85vh] flex flex-col shadow-xl" onClick={event => event.stopPropagation()} onKeyDown={event => { if (event.key === 'Escape') setPreview(null); }}><header className="flex items-center justify-between gap-3 p-4 border-b border-divider"><p className="font-semibold truncate">{preview.nombre}</p><Button native type="button" autoFocus className={button} aria-label="Cerrar factura" onClick={() => setPreview(null)}><X size={20} /></Button></header>{preview.tipo === 'application/pdf' ? <iframe title={preview.nombre} src={preview.url} className="w-full flex-1 rounded-b-xl" /> : <div className="flex-1 overflow-auto p-4"><img src={preview.url} alt={preview.nombre} className="max-w-full mx-auto" /></div>}</section></div>, document.body)}
   </div>;
 }

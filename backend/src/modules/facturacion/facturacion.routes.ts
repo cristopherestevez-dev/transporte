@@ -11,6 +11,7 @@ import { asyncHandler } from '../../shared/asyncHandler';
 import { validateBody } from '../../shared/middleware/validationMiddleware';
 import { CreateFacturacionSchema, GroupPaymentSchema, UpdateFacturacionSchema } from './facturacion.dto';
 import { archivosRoutes } from './facturacion.archivos';
+import { documentosViajeRoutes } from '../viajes/viajes.documentos';
 
 import { pagosNacionalesService, pagosInternacionalesService } from './facturacion.service';
 
@@ -19,6 +20,7 @@ import { InvoiceFromTripSchema, registerInvoiceFromTrip } from './facturacion.de
 
 const router = Router();
 router.use(archivosRoutes);
+router.use(documentosViajeRoutes);
 
 // Cobranzas Nacionales
 router.get('/cobranzas/nacionales', paginationMiddleware, asyncHandler(cobranzasNacionalesController.getAll));
