@@ -1,9 +1,10 @@
 {
   "id": "/mis-viajes",
-  "name": "Atlas Ops Choferes",
-  "short_name": "Atlas Choferes",
+  "name": "Atlas Ops",
+  "short_name": "Atlas Ops",
   "lang": "es-AR",
-  "start_url": "/mis-viajes",
+  "start_url": "/login?source=pwa",
+  "description": "Control inteligente de flota y viajes",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f1f6ff",

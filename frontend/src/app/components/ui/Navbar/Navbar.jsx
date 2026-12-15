@@ -1,5 +1,6 @@
 "use client";
 import Button from "@/app/components/ui/Button/button";
+import InstallAppButton from '@/app/components/AppInstallation';
 import { Bell, LogOut, Menu, UserRound, Settings, ArrowLeft } from "lucide-react";
 
 
@@ -359,6 +360,7 @@ export default function Navbar({ onToggleSidebar, driverPage }) {
                   </div>
                 )}
                 <div className="p-2">
+                  <InstallAppButton onSelect={() => setOpenDropdown(false)} />
                   <Button native
                     onClick={handleLogoutClick}
                     className="w-full flex items-center gap-2 px-3 py-2.5 text-sm rounded-xl hover:bg-red-500/10 text-foreground/70 hover:text-red-500 transition-colors group"
