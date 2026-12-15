@@ -1,4 +1,5 @@
 "use client";
+import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import { idViaje } from "@/lib/idViaje";
 import { invoiceTypeLabel as getTipoLabel } from "@/lib/invoice-types.mjs";
 import Title from "@/app/components/ui/Title/Title";
@@ -386,30 +387,30 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
               <tbody>
                 {filteredFacturas.length === 0 ? (
                   <tr>
-                    <td
+                    <CopyableTableCell
                       colSpan={14}
                       className="px-4 py-12 text-center text-foreground/50"
                     >
                       No se encontraron viajes ni facturas para esta empresa.
-                    </td>
+                    </CopyableTableCell>
                   </tr>
                 ) : (
                   shownFacturas.map((item) => {
                     if (item.isTrip) return <tr key={`${item.endpoint}/${item._id || item.id}`} className="bg-content1 hover:bg-content2 transition-colors border-b border-divider">
-                      <td className="px-4 py-3 text-sm">{item.fecha || '—'}</td>
-                      <td className="px-4 py-3 text-sm font-mono">{tripLinks(item.trips)}</td>
-                      <td className="px-4 py-3 text-sm font-mono">{item.numero_comprobante?.trim() || 'Sin facturar'}</td>
-                      <td className="px-4 py-3 text-sm whitespace-nowrap">{item.tipo_comprobante ? getTipoLabel(item.tipo_comprobante) : 'Sin facturar'}</td>
-                      <td className="px-4 py-3 text-sm"><span>{item.detalle}</span><span className="block text-[10px] text-foreground/40">{item.origen}</span></td>
-                      <td className="px-4 py-3 text-sm">{tripPerformer(item)}</td>
-                      <td className="px-4 py-3 text-center">—</td>
-                      <td className="px-4 py-3 text-center">—</td>
-                      <td className="px-4 py-3 text-right">—</td>
-                      <td className="px-4 py-3 text-center"><div className="flex items-center justify-center">{editTripButton(item)}</div></td>
-                      <td className="px-4 py-3 text-right">—</td>
-                      <td className="px-4 py-3 text-right">—</td>
-                      <td className="px-4 py-3 text-sm">{({ pendiente: 'Pendiente', en_transito: 'En tránsito', finalizado: 'Finalizado', cancelado: 'Cancelado' })[item.estado] || '—'}</td>
-                      <td className="px-4 py-3">{tripAttachment(item)}</td>
+                      <CopyableTableCell className="px-4 py-3 text-sm">{item.fecha || '—'}</CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3 text-sm font-mono">{tripLinks(item.trips)}</CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3 text-sm font-mono">{item.numero_comprobante?.trim() || 'Sin facturar'}</CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3 text-sm whitespace-nowrap">{item.tipo_comprobante ? getTipoLabel(item.tipo_comprobante) : 'Sin facturar'}</CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3 text-sm"><span>{item.detalle}</span><span className="block text-[10px] text-foreground/40">{item.origen}</span></CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3 text-sm">{tripPerformer(item)}</CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3 text-center">—</CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3 text-center">—</CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3 text-right">—</CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3 text-center"><div className="flex items-center justify-center">{editTripButton(item)}</div></CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3 text-right">—</CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3 text-right">—</CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3 text-sm">{({ pendiente: 'Pendiente', en_transito: 'En tránsito', finalizado: 'Finalizado', cancelado: 'Cancelado' })[item.estado] || '—'}</CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3">{tripAttachment(item)}</CopyableTableCell>
                     </tr>;
                     const plazo = item.plazo ?? 30;
                     const badge = getVencimientoBadge(item.fecha, plazo);
@@ -420,34 +421,34 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                         className="bg-content1 hover:bg-content2 transition-colors border-b border-divider"
                       >
                         {/* Fecha */}
-                        <td className="px-4 py-3 text-sm text-foreground">
+                        <CopyableTableCell className="px-4 py-3 text-sm text-foreground">
                           {item.fecha || "-"}
-                        </td>
+                        </CopyableTableCell>
 
-                        <td className="px-4 py-3 text-sm font-mono">{tripLinks(item.trips)}</td>
+                        <CopyableTableCell className="px-4 py-3 text-sm font-mono">{tripLinks(item.trips)}</CopyableTableCell>
                         {/* Número de factura */}
-                        <td className="px-4 py-3 text-sm text-foreground font-mono">
+                        <CopyableTableCell className="px-4 py-3 text-sm text-foreground font-mono">
                           {item.numero_comprobante?.trim() || 'Sin facturar'}
-                        </td>
+                        </CopyableTableCell>
 
                         {/* Detalle */}
-                        <td className="px-4 py-3 text-sm text-foreground whitespace-nowrap">{getTipoLabel(item.tipo_comprobante)}</td>
-                        <td className="px-4 py-3 text-sm text-foreground">
+                        <CopyableTableCell className="px-4 py-3 text-sm text-foreground whitespace-nowrap">{getTipoLabel(item.tipo_comprobante)}</CopyableTableCell>
+                        <CopyableTableCell className="px-4 py-3 text-sm text-foreground">
                           <div className="flex flex-col">
                             <span className="text-sm whitespace-pre-wrap break-words">{item.detalle || '—'}</span>
                             <span className="text-[10px] text-foreground/40">
                               {item.origen}
                             </span>
                           </div>
-                        </td>
+                        </CopyableTableCell>
 
                         {/* Realizó el viaje */}
-                        <td className="px-4 py-3 text-sm text-foreground">
+                        <CopyableTableCell className="px-4 py-3 text-sm text-foreground">
                           {item.trips.length ? <div className="flex flex-col gap-1">{item.trips.map(trip => <span key={`${trip.scope}/${trip._id || trip.id}`}>{tripPerformer(trip)}</span>)}</div> : item.transportista || '—'}
-                        </td>
+                        </CopyableTableCell>
 
                         {/* Días de vencimiento (select) */}
-                        <td className="px-4 py-3 text-center flex justify-center">
+                        <CopyableTableCell className="px-4 py-3 text-center flex justify-center">
                           {(() => {
                             const options = PLAZO_OPTIONS.map((d) => ({
                               label: `${d} días`,
@@ -466,25 +467,25 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                               />
                             );
                           })()}
-                        </td>
+                        </CopyableTableCell>
 
                         {/* Fecha de vencimiento (pastilla color) */}
-                        <td className="px-4 py-3 text-center">
+                        <CopyableTableCell className="px-4 py-3 text-center">
                           <Title content={badge.tooltip}><span
                             className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${badge.color}`}
 
                           >
                             {badge.label}
                           </span></Title>
-                        </td>
+                        </CopyableTableCell>
 
                         {/* Monto */}
-                        <td className="px-4 py-3 text-sm text-foreground text-right font-mono font-medium">
+                        <CopyableTableCell className="px-4 py-3 text-sm text-foreground text-right font-mono font-medium">
                           {money(amounts(item).total, item.moneda || 'Sin definir')}
-                        </td>
+                        </CopyableTableCell>
 
                         {/* Acciones */}
-                        <td className="px-4 py-3 text-center">
+                        <CopyableTableCell className="px-4 py-3 text-center">
                           <div className="flex items-center justify-center gap-2">
                           {item.trips.map(editTripButton)}
                           <Button native type="button" title="Editar factura" onClick={() => setEditingInvoice(item)} className="grid size-10 place-items-center rounded-lg text-primary hover:bg-primary/10"><Pencil size={18} /></Button>
@@ -498,11 +499,11 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                             <Eye size={16} />
                           </Button>}
                           </div>
-                        </td>
-                        <td className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).paid, item.moneda || 'Sin definir')}</td>
-                        <td className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).pending, item.moneda || 'Sin definir')}</td>
-                        <td className="px-4 py-3 text-sm"><ComprobanteOperacion item={item} onChange={saved => setFacturas(previous => previous.map(row => row._id === item._id && row.endpoint === item.endpoint ? { ...row, ...saved } : row))} /></td>
-                        <td className="px-4 py-3">{item.trips.filter(trip => trip.archivoPago?.nombre).map(tripAttachment)}<FacturaAdjunto tipo="comprobante" item={item} onChange={archivoPago => setFacturas(previous => previous.map(row => row._id === item._id && row.endpoint === item.endpoint ? { ...row, archivoPago } : row))} /></td>
+                        </CopyableTableCell>
+                        <CopyableTableCell className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).paid, item.moneda || 'Sin definir')}</CopyableTableCell>
+                        <CopyableTableCell className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).pending, item.moneda || 'Sin definir')}</CopyableTableCell>
+                        <CopyableTableCell className="px-4 py-3 text-sm"><ComprobanteOperacion item={item} onChange={saved => setFacturas(previous => previous.map(row => row._id === item._id && row.endpoint === item.endpoint ? { ...row, ...saved } : row))} /></CopyableTableCell>
+                        <CopyableTableCell className="px-4 py-3">{item.trips.filter(trip => trip.archivoPago?.nombre).map(tripAttachment)}<FacturaAdjunto tipo="comprobante" item={item} onChange={archivoPago => setFacturas(previous => previous.map(row => row._id === item._id && row.endpoint === item.endpoint ? { ...row, archivoPago } : row))} /></CopyableTableCell>
                       </tr>
                     );
                   })

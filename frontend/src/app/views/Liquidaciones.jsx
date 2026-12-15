@@ -1,4 +1,5 @@
 "use client";
+import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 
 import Button from "@/app/components/ui/Button/button";
 import Link from "next/link";
@@ -79,18 +80,18 @@ function Detalle({ datos, seleccion, cambiarSeleccion, seleccionarTodos, ocupado
             {datos.viajes.map(viaje => (
               <tr key={viaje.clave} className="border-t border-divider">
                 {seleccion && (
-                  <td className="p-2">
+                  <CopyableTableCell className="p-2">
                     <input type="checkbox" disabled={ocupado} checked={seleccion.has(viaje.clave)} onChange={() => cambiarSeleccion(viaje.clave)}
                       aria-label={`Incluir viaje ${viaje.tipoViaje} de ${viaje.origen} a ${viaje.destino}, ${viaje.fechaSalida}, ${viaje.clave.split(":")[1]}`} />
-                  </td>
+                  </CopyableTableCell>
                 )}
-                <td className="p-2">{viaje.fechaSalida}</td>
-                <td className="p-2">{viaje.tipoViaje}</td>
-                <td className="p-2">{viaje.origen}</td>
-                <td className="p-2">{viaje.destino}</td>
-                <td className="p-2">{viaje.camionPatente || "—"}</td>
-                <td className="p-2">{viaje.semirremolquePatente || "—"}</td>
-                {monedas.map(moneda => <td className="p-2" key={moneda}>{importe.format(viaje.saldos[moneda] / 100)}</td>)}
+                <CopyableTableCell className="p-2">{viaje.fechaSalida}</CopyableTableCell>
+                <CopyableTableCell className="p-2">{viaje.tipoViaje}</CopyableTableCell>
+                <CopyableTableCell className="p-2">{viaje.origen}</CopyableTableCell>
+                <CopyableTableCell className="p-2">{viaje.destino}</CopyableTableCell>
+                <CopyableTableCell className="p-2">{viaje.camionPatente || "—"}</CopyableTableCell>
+                <CopyableTableCell className="p-2">{viaje.semirremolquePatente || "—"}</CopyableTableCell>
+                {monedas.map(moneda => <CopyableTableCell className="p-2" key={moneda}>{importe.format(viaje.saldos[moneda] / 100)}</CopyableTableCell>)}
               </tr>
             ))}
           </tbody>

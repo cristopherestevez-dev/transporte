@@ -1,4 +1,5 @@
 "use client";
+import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 
 import MesPlanilla, { mesesPlanilla } from "@/app/components/ui/MesPlanilla";
 import Button from "@/app/components/ui/Button/button";
@@ -340,31 +341,31 @@ export default function Cotizador() {
                         </thead>
                         <tbody>
                             <tr key="1">
-                                <td className="font-medium text-gray-500">Origen</td>
-                                <td>{origin || "-"}</td>
+                                <CopyableTableCell className="font-medium text-gray-500">Origen</CopyableTableCell>
+                                <CopyableTableCell>{origin || "-"}</CopyableTableCell>
                             </tr>
                             <tr key="2">
-                                <td className="font-medium text-gray-500">Destino</td>
-                                <td>{destination || "-"}</td>
+                                <CopyableTableCell className="font-medium text-gray-500">Destino</CopyableTableCell>
+                                <CopyableTableCell>{destination || "-"}</CopyableTableCell>
                             </tr>
                              <tr key="3">
-                                <td className="font-medium text-gray-500">Tipo</td>
-                                <td>
+                                <CopyableTableCell className="font-medium text-gray-500">Tipo</CopyableTableCell>
+                                <CopyableTableCell>
                                     <span className={`px-2 py-0.5 rounded text-xs text-white ${originCountry !== destCountry ? 'bg-purple-500' : 'bg-blue-500'}`}>
                                         {originCountry !== destCountry ? "INTERNACIONAL" : "NACIONAL"}
                                     </span>
-                                </td>
+                                </CopyableTableCell>
                             </tr>
                             <tr key="4">
-                                <td className="font-medium text-gray-500">Recurso</td>
-                                <td>
+                                <CopyableTableCell className="font-medium text-gray-500">Recurso</CopyableTableCell>
+                                <CopyableTableCell>
                                     {resourceDetails ? (
                                         <div className="flex flex-col">
                                             <span className="font-semibold">{resourceDetails.nombre || resourceDetails.marca}</span>
                                             <span className="text-xs text-gray-400">{resourceDetails.patente || resourceDetails.dni}</span>
                                         </div>
                                     ) : "-"}
-                                </td>
+                                </CopyableTableCell>
                             </tr>
                         </tbody>
                     </table>

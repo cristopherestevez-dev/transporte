@@ -1,4 +1,5 @@
 "use client";
+import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import { idViaje } from "@/lib/idViaje";
 import { useEffect, useState } from 'react';
 import PlanillasChofer from "@/app/components/ui/PlanillasChofer";
@@ -23,23 +24,23 @@ function Table({ columns, rows, summary, offset }) {
     <tbody>{rows.map((row, index) => (
       <tr key={row._id} className="border-t border-divider">
         {columns.map(([key, , render]) => (
-          <td key={key} className="p-3">
+          <CopyableTableCell key={key} className="p-3">
             {key === 'origen' ? (
               <span className="inline-flex items-center gap-2">
                 <TripNumber number={offset + index + 1} />
                 {row.origen || '—'}
               </span>
             ) : render ? render(row[key], row) : row[key] || '—'}
-          </td>
+          </CopyableTableCell>
         ))}
       </tr>
     ))}
-    {!rows.length && <tr><td colSpan={columns.length} className="p-6 text-default-500 text-center">Todavía no hay registros.</td></tr>}</tbody>
+    {!rows.length && <tr><CopyableTableCell colSpan={columns.length} className="p-6 text-default-500 text-center">Todavía no hay registros.</CopyableTableCell></tr>}</tbody>
     {summary && <tfoot className="bg-content2 font-semibold"><tr>{columns.map(([key], index) => {
       if (index === 0) return <th key={key} scope="row" className="p-3 text-left">TOTAL</th>;
       const totals = { totalChofer: summary.totalChofer, viaticoArgentino: summary.viaticoArgentino, peajeAr: summary.peajeAr, viaticoChileno: summary.viaticoChileno, peajeCh: summary.peajeCh, adelantoAr: summary.adelantos, netoCobrar: summary.neto };
       const format = ['viaticoChileno', 'peajeCh'].includes(key) ? chileanCurrency : currency;
-      return <td key={key} className="p-3 whitespace-nowrap">{key === 'netoCobrar' ? <div className={`rounded-[10px] px-4 py-3 ring-1 ${summary.neto < 0 ? 'bg-danger/10 text-danger ring-danger/20' : 'bg-primary/10 text-primary ring-primary/20'}`}><span className="block text-xs font-medium mb-1">Neto a cobrar · ARS</span><span className="text-xl md:text-2xl font-bold tabular-nums">{currency(summary.neto)}</span></div> : key in totals ? format(totals[key]) : ''}</td>;
+      return <CopyableTableCell key={key} className="p-3 whitespace-nowrap">{key === 'netoCobrar' ? <div className={`rounded-[10px] px-4 py-3 ring-1 ${summary.neto < 0 ? 'bg-danger/10 text-danger ring-danger/20' : 'bg-primary/10 text-primary ring-primary/20'}`}><span className="block text-xs font-medium mb-1">Neto a cobrar · ARS</span><span className="text-xl md:text-2xl font-bold tabular-nums">{currency(summary.neto)}</span></div> : key in totals ? format(totals[key]) : ''}</CopyableTableCell>;
     })}</tr></tfoot>}
   </table></div>;
 }

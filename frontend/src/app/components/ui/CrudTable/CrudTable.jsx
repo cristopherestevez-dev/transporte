@@ -1,4 +1,5 @@
 "use client";
+import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import Button from "@/app/components/ui/Button/button";
 import { Check, Download, Pencil, Plus, Trash2, X } from "lucide-react";
 
@@ -394,14 +395,14 @@ export default function CrudTable({
         <tbody>
           {paginatedData.length === 0 ? (
             <tr>
-              <td
+              <CopyableTableCell
                 colSpan={columns.length + 1 + (allowExport ? 1 : 0)}
                 className="px-6 py-8 text-center text-foreground/60"
               >
                 {hasFilters
                   ? "No se encontraron resultados"
                   : "No hay registros"}
-              </td>
+              </CopyableTableCell>
             </tr>
           ) : (
             paginatedData.map((item) => (
@@ -410,11 +411,11 @@ export default function CrudTable({
                 key={item._id || item.id}
                 className="bg-content1 hover:bg-content2 transition-colors border-b border-divider"
               >
-                {allowExport && <td className="w-12 min-w-12 px-3 py-4 text-center align-middle">
+                {allowExport && <CopyableTableCell className="w-12 min-w-12 px-3 py-4 text-center align-middle">
                   <input type="checkbox" aria-label={`Seleccionar ${item.nombre || item.patente || 'registro'}`}
                     checked={!!selectedRows[item._id || item.id]} disabled={!!exporting || pageLoading}
                     onChange={() => toggleRow(item)} className="mx-auto block size-4 accent-primary" />
-                </td>}
+                </CopyableTableCell>}
                 {columns.map((col) => {
                   // Columnas normales o personalizadas
                   if (col.render) {
@@ -444,27 +445,27 @@ export default function CrudTable({
                     };
 
                     return (
-                      <td
+                      <CopyableTableCell
                         key={`${item._id || item.id}-${col.key}`}
                         className="px-6 py-4"
                       >
                         {col.render(item[col.key], item, setRowData)}
-                      </td>
+                      </CopyableTableCell>
                     );
                   }
 
                   return (
-                    <td
+                    <CopyableTableCell
                       key={`${item._id || item.id}-${col.key}`}
                       className="px-6 py-4 text-foreground"
                     >
                       {item[col.key] || "-"}
-                    </td>
+                    </CopyableTableCell>
                   );
                 })}
 
                 {/* Acciones */}
-                <td className="px-6 py-4 whitespace-nowrap">
+                <CopyableTableCell className="px-6 py-4 whitespace-nowrap">
                   <div className="flex items-center justify-center gap-3">
                     {extraActions && extraActions(item)}
                     {allowExport && <DownloadMenu label={item.nombre || item.patente || 'registro'}
@@ -485,7 +486,7 @@ export default function CrudTable({
                       <Trash2 size={20} />
                     </Button>
                   </div>
-                </td>
+                </CopyableTableCell>
               </tr>
             ))
           )}

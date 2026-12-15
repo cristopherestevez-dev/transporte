@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
+td.app-copyable-cell { position: relative; padding-inline-end: 2.25rem; }
+.app-cell-copy { position: absolute; inset-inline-end: .25rem; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: .4rem; opacity: 0; transition: opacity .15s, background-color .15s; cursor: pointer; }
+.app-copyable-cell:hover .app-cell-copy, .app-copyable-cell:focus-within .app-cell-copy, .app-cell-copy:focus-visible { opacity: 1; }
+.app-cell-copy:hover, .app-cell-copy:focus-visible { background: var(--app-content2); }
+.app-cell-copy:focus-visible { outline: 2px solid var(--app-secondary); outline-offset: 1px; }
+@media (hover: none) { .app-cell-copy { opacity: 1; } }
+@media print { .app-cell-copy { display: none; } td.app-copyable-cell { padding-inline-end: inherit; } }
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {

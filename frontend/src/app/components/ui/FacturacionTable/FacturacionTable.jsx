@@ -1,4 +1,5 @@
 "use client";
+import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import CompanyProfileLink from "@/app/components/CompanyProfileLink";
 import { invoiceTypes, invoiceTypeLabel as getTipoComprobanteLabel } from "@/lib/invoice-types.mjs";
 import Title from "@/app/components/ui/Title/Title";
@@ -1330,12 +1331,12 @@ export default function FacturacionTable({
           <tbody>
             {filteredData.length === 0 ? (
               <tr>
-                <td
+                <CopyableTableCell
                   colSpan={tipo === 'pagos' ? 9 : 8}
                   className="px-4 py-8 text-center text-default-500"
                 >
                   No se encontraron registros
-                </td>
+                </CopyableTableCell>
               </tr>
             ) : (
               filteredData.map((item) => (
@@ -1343,7 +1344,7 @@ export default function FacturacionTable({
                   key={(item._id || item.id)}
                   className="bg-content1 hover:bg-content2 transition-colors border-b border-divider"
                 >
-                  {tipo === "pagos" && <td className="px-3">
+                  {tipo === "pagos" && <CopyableTableCell className="px-3">
                     <Title content="Para agrupar, seleccioná facturas pendientes con la misma razón social, CUIT y moneda"><input type="checkbox" aria-label={`Seleccionar factura ${item.numero_comprobante}`}
 
                       checked={selectedInvoices.includes(item._id)}
@@ -1352,23 +1353,23 @@ export default function FacturacionTable({
                         const checked = event.target.checked;
                         setSelectedInvoices(previous => checked ? [...previous, item._id] : previous.filter(id => id !== item._id));
                       }} /></Title>
-                  </td>}
-                  <td className="px-4 py-3 text-sm text-foreground">
+                  </CopyableTableCell>}
+                  <CopyableTableCell className="px-4 py-3 text-sm text-foreground">
                     {item.fecha}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-foreground">
+                  </CopyableTableCell>
+                  <CopyableTableCell className="px-4 py-3 text-sm text-foreground">
                     {getTipoComprobanteLabel(item.tipo_comprobante)}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-foreground font-mono">
+                  </CopyableTableCell>
+                  <CopyableTableCell className="px-4 py-3 text-sm text-foreground font-mono">
                     {item.numero_comprobante || "-"}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-foreground font-medium">
+                  </CopyableTableCell>
+                  <CopyableTableCell className="px-4 py-3 text-sm text-foreground font-medium">
                     <CompanyProfileLink invoice={item} direction={tipo === "pagos" ? "recibida" : "emitida"} />
-                  </td>
-                  <td className="px-4 py-3 text-sm text-foreground">
+                  </CopyableTableCell>
+                  <CopyableTableCell className="px-4 py-3 text-sm text-foreground">
                     {item.cuit}
-                  </td>
-                  <td className="px-4 py-3 text-center">
+                  </CopyableTableCell>
+                  <CopyableTableCell className="px-4 py-3 text-center">
                     <div className="mx-auto w-[264px]">
                     {(() => {
                       const options = [];
@@ -1433,8 +1434,8 @@ export default function FacturacionTable({
                       );
                     })()}
                     </div>
-                  </td>
-                  <td className="px-4 py-3 text-sm text-foreground text-right font-mono">
+                  </CopyableTableCell>
+                  <CopyableTableCell className="px-4 py-3 text-sm text-foreground text-right font-mono">
                     {item.estado === "pago_parcial" && item.monto_restante ? (
                       <div>
                         <span className="text-orange-600">
@@ -1447,13 +1448,13 @@ export default function FacturacionTable({
                     ) : (
                       `$${item.monto.toLocaleString()}`
                     )}
-                  </td>
-                  <td className="px-4 py-3 text-center">
+                  </CopyableTableCell>
+                  <CopyableTableCell className="px-4 py-3 text-center">
                     <div className="flex items-center justify-center gap-2">
                       <div><p className="text-[10px] text-default-500">Factura</p><FacturaAdjunto item={{ ...item, endpoint: apiUrl.split("/facturacion/")[1] }} onChange={archivoFactura => setData(data.map(row => (row._id || row.id) === (item._id || item.id) ? { ...row, archivoFactura } : row))} /></div>
                       <div><p className="text-[10px] text-default-500">Comprobante</p><FacturaAdjunto tipo="comprobante" item={{ ...item, endpoint: apiUrl.split("/facturacion/")[1] }} onChange={archivoPago => setData(data.map(row => (row._id || row.id) === (item._id || item.id) ? { ...row, archivoPago } : row))} /></div>
                     </div>
-                  </td>
+                  </CopyableTableCell>
                 </tr>
               ))
             )}

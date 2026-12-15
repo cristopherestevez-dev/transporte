@@ -1,4 +1,5 @@
 "use client";
+import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 
 import { Download, LockOpen } from "lucide-react";
 import { idViaje } from "@/lib/idViaje";
@@ -108,7 +109,7 @@ export default function PlanillasChofer({ choferId, revision = 0, resumen = fals
                 <tr key={viaje.tipo + ":" + viaje._id} className="border-t border-divider">
                   {[idViaje(viaje.numeroOperativo, viaje.tipo, viaje.codigoViaje), viaje.fecha_salida, viaje.tipo, viaje.origen, viaje.destino, viaje.carga, viaje.estado, viaje.camionPatente, viaje.semirremolquePatente,
                     ...[viaje.tarifaChoferAr, viaje.totalChofer, viaje.adelantoAr, viaje.estado === "cancelado" ? 0 : viaje.pago].map(value => value == null ? null : money.format(value)),
-                  ].map((value, index) => <td key={index} className="p-2">{value || "—"}</td>)}
+                  ].map((value, index) => <CopyableTableCell key={index} className="p-2">{value || "—"}</CopyableTableCell>)}
                 </tr>
               ))}</tbody>
             </table>

@@ -1,4 +1,5 @@
 "use client";
+import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 
 
@@ -101,9 +102,9 @@ export default function DataTable({ title, columns, data, pagination, onPageChan
           <tbody>
             {currentData.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="py-6 text-center text-default-500">
+                <CopyableTableCell colSpan={columns.length} className="py-6 text-center text-default-500">
                   No se encontraron datos
-                </td>
+                </CopyableTableCell>
               </tr>
             ) : (
               currentData.map((row, i) => (
@@ -112,9 +113,9 @@ export default function DataTable({ title, columns, data, pagination, onPageChan
                   className="border-b border-divider hover:bg-content2 transition-colors bg-content1 cursor-default"
                 >
                   {row.map((cell, j) => (
-                    <td key={j} className="py-4 px-6 whitespace-nowrap text-foreground">
+                    <CopyableTableCell key={j} className="py-4 px-6 whitespace-nowrap text-foreground">
                       {cell}
-                    </td>
+                    </CopyableTableCell>
                   ))}
                 </tr>
               ))
