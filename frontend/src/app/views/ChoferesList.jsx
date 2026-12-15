@@ -147,7 +147,10 @@ export default function ChoferesList() {
               <CrudTable
                 title="Choferes"
                 allowExport
-                prepareExport={async rows => driverExport(await api.get('/usuarios/empresa/perfil'), rows)}
+                prepareExport={async rows => {
+                  const [company, trucks] = await Promise.all([api.get('/usuarios/empresa/perfil'), rows.some(row => row.camionId) ? api.getCamiones() : Promise.resolve([])]);
+                  return driverExport(company, rows, trucks);
+                }}
                 key="choferes"
                 data={choferes}
                 setData={setChoferes}

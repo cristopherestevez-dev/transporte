@@ -122,3 +122,29 @@ test('company logo is embedded in both PDF layouts and repeated on continuation 
   const [csv] = await createIndividualFiles('Choferes', config.rows, config.columns, 'csv', config.layout, config.branding);
   assert.ok(!(await csv.blob.text()).includes('data:image'));
 });
+
+test('each driver PDF and CSV includes only their assigned truck, including policy and technical data', async () => {
+  const company = { nombre: 'Empresa de la sesión' };
+  const drivers = [{ _id: 'd1', nombre: 'Juan', dni: '123', camionId: 't1' }, { _id: 'd2', nombre: 'Ana', camionId: 't2' }, { _id: 'd3', nombre: 'Luis' }];
+  const trucks = [
+    { _id: 't1', patente: 'AA111BB', marca: 'Volvo', modelo: 'FH', anio: 2020, seguro: 'Seguro Uno', numero_poliza: 'POL-111', vencimiento_seguro: '2027-06-15', numero_chasis: 'CHASIS-111', numero_motor: 'MOTOR-111' },
+    { _id: 't2', patente: 'CC222DD', numero_poliza: 'POL-222' },
+  ];
+  const config = driverExport(company, drivers, trucks);
+  for (const format of ['pdf', 'csv']) {
+    const files = await createIndividualFiles('Choferes', config.rows, config.columns, format, config.layout, config.branding);
+    const first = await files[0].blob.text();
+    for (const value of ['AA111BB', 'Volvo', 'FH', '2020', 'Seguro Uno', 'POL-111', '15/06/2027', 'CHASIS-111', 'MOTOR-111']) assert.ok(first.includes(value), `${format}: ${value}`);
+    assert.ok(!first.includes('CC222DD'));
+    assert.ok(!first.includes('POL-222'));
+    if (format === 'csv') {
+      assert.ok(first.includes('"Camión";""\r\n"Patente";"AA111BB"'));
+      assert.ok(!first.includes('Camión · Seguro'));
+    }
+    assert.ok((await files[1].blob.text()).includes('CC222DD'));
+    const unassigned = await files[2].blob.text();
+    assert.ok(!unassigned.includes('AA111BB'));
+    assert.ok(!unassigned.includes('CC222DD'));
+    assert.equal(files[0].filename, `chofer-Juan.${format}`);
+  }
+});

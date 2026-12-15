@@ -96,15 +96,55 @@ async function createLinedPdf(row, columns, branding) {
   let y = margin + drawLogos(pdf, branding, margin, margin);
   const values = exportValues([row], columns)[0];
   pdf.setFont('helvetica', 'normal').setFontSize(11).setDrawColor('#d1d5db');
-  columns.forEach((column, index) => {
+  const nextPage = () => { pdf.addPage(); y = margin + drawLogos(pdf, branding, margin, margin); pdf.setDrawColor('#d1d5db'); };
+  for (let index = 0; index < columns.length; index++) {
+    const column = columns[index];
+    if (column.section) {
+      const group = [];
+      const section = column.section;
+      while (index < columns.length && columns[index].section === section) {
+        group.push({ label: pdf.splitTextToSize(columns[index].label, 56), value: pdf.splitTextToSize(values[index] || 'Sin especificar', width - 64) });
+        index++;
+      }
+      index--;
+      const groupHeight = 10 + group.reduce((sum, field) => sum + Math.max(9, Math.max(field.label.length, field.value.length) * 5 + 4), 0);
+      y += 5;
+      if (y + groupHeight > bottom && groupHeight < bottom - margin - 48) nextPage();
+      function sectionHeader(continued = false) {
+        if (y + 19 > bottom) nextPage();
+        pdf.rect(margin, y, width, 10);
+        pdf.setFont('helvetica', 'bold').setFontSize(12);
+        pdf.text(section + (continued ? ' (continuación)' : ''), margin + 3, y + 7);
+        y += 10;
+      }
+      sectionHeader();
+      for (const field of group) {
+        const lineCount = Math.max(field.label.length, field.value.length);
+        let start = 0;
+        while (start < lineCount) {
+          if (y + 9 > bottom) { nextPage(); sectionHeader(true); }
+          const count = Math.min(lineCount - start, Math.max(1, Math.floor((bottom - y - 4) / 5)));
+          const height = Math.max(9, count * 5 + 4);
+          pdf.rect(margin, y, width, height);
+          pdf.line(margin + 60, y, margin + 60, y + height);
+          pdf.setFont('helvetica', 'bold').setFontSize(11);
+          if (start < field.label.length) pdf.text(field.label.slice(start, start + count), margin + 2, y + 6);
+          pdf.setFont('helvetica', 'normal');
+          if (start < field.value.length) pdf.text(field.value.slice(start, start + count), margin + 62, y + 6);
+          y += height; start += count;
+        }
+      }
+      pdf.setFont('helvetica', 'normal').setFontSize(11);
+      continue;
+    }
     const lines = pdf.splitTextToSize(`${column.label}: ${values[index] || 'Sin especificar'}`, width - 4);
     for (const line of lines) {
-      if (y + 9 > bottom) { pdf.addPage(); y = margin + drawLogos(pdf, branding, margin, margin); }
+      if (y + 9 > bottom) nextPage();
       pdf.rect(margin, y, width, 9);
       pdf.text(line, margin + 2, y + 6);
       y += 9;
     }
-  });
+  }
   return pdf;
 }
 
@@ -117,6 +157,7 @@ export async function createIndividualFiles(title, rows, columns, format, layout
   if (!["csv", "pdf"].includes(format)) throw new Error("Formato de descarga inválido");
   const files = [];
   for (const [index, row] of rows.entries()) {
+    const recordColumns = columns.filter(column => !column.visibleWhen || column.visibleWhen(row));
     const identity = row.nombre || row.patente || "registro";
     const id = row._id || row.id || index + 1;
     const vehiclePrefix = title === 'Camiones' ? 'camion' : title === 'Semirremolques' ? 'semirremolque' : null;
@@ -125,12 +166,21 @@ export async function createIndividualFiles(title, rows, columns, format, layout
       : title === 'Choferes'
         ? `chofer-${safeName(identity)}.${format}`
         : `${safeName(title)}-${safeName(identity)}-${safeName(id)}.${format}`;
-    const csv = () => layout === 'lines'
-      ? '\uFEFF' + columns.map((column, i) => [column.label, exportValues([row], columns)[0][i]].map(csvCell).join(';')).join('\r\n')
-      : createCsv([row], columns);
+    const csv = () => {
+      if (layout !== 'lines') return createCsv([row], recordColumns);
+      const values = exportValues([row], recordColumns)[0];
+      let section;
+      const lines = [];
+      recordColumns.forEach((column, i) => {
+        if (column.section && column.section !== section) lines.push([column.section, ''].map(csvCell).join(';'));
+        section = column.section;
+        lines.push([column.label, values[i]].map(csvCell).join(';'));
+      });
+      return '\uFEFF' + lines.join('\r\n');
+    };
     const blob = format === "csv"
       ? new Blob([csv()], { type: "text/csv;charset=utf-8;" })
-      : (await createRecordPdf(title, row, columns, layout, branding)).output("blob");
+      : (await createRecordPdf(title, row, recordColumns, layout, branding)).output("blob");
     files.push({ filename, blob });
   }
   return files;
