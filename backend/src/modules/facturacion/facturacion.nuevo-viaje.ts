@@ -26,7 +26,7 @@ export async function createInvoiceAndTrip(data: Partial<IFacturacion>, input: z
     const tripId = new mongoose.Types.ObjectId(createHash('sha256').update('trip:' + key).digest('hex').slice(0, 24));
     const saveTransaction = () => mongoose.connection.transaction(async session => {
         const [trip] = await trips.create([{
-            _id: tripId, origen: input.origen, destino: input.destino, fecha_salida: input.fecha_salida,
+            _id: tripId, origen: input.origen, destino: input.destino, detalle: data.detalle, fecha_salida: input.fecha_salida,
             estado: 'pendiente', direccion_facturacion: tipo.startsWith('pagos') ? 'recibida' : 'emitida',
             numero_comprobante: data.numero_comprobante, tipo_comprobante: data.tipo_comprobante, carga: data.detalle,
             ...(input.tipoEntidad === 'fletero' ? { tipoAsignacion: 'fletero', asignadoId: input.entidadId } : { proveedorId: input.entidadId, proveedor: entity.nombre }),
@@ -50,7 +50,7 @@ export async function createInvoiceAndTrip(data: Partial<IFacturacion>, input: z
     if (!trip) {
         try {
             trip = await trips.create({
-                _id: tripId, origen: input.origen, destino: input.destino, fecha_salida: input.fecha_salida,
+                _id: tripId, origen: input.origen, destino: input.destino, detalle: data.detalle, fecha_salida: input.fecha_salida,
                 estado: 'pendiente', direccion_facturacion: tipo.startsWith('pagos') ? 'recibida' : 'emitida',
                 ...(input.tipoEntidad === 'fletero' ? { tipoAsignacion: 'fletero', asignadoId: input.entidadId } : { proveedorId: input.entidadId, proveedor: entity.nombre }),
             });

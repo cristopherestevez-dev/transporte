@@ -17,7 +17,7 @@ export class ViajesRepository {
         const filters = listContext.getStore()?.filters ?? {};
         const criteria: Record<string, unknown> = {};
 
-        for (const field of ['origen', 'destino', 'carga', 'numero_comprobante', 'proveedor', 'camionPatente', 'semirremolquePatente']) {
+        for (const field of ['origen', 'destino', 'detalle', 'carga', 'numero_comprobante', 'proveedor', 'camionPatente', 'semirremolquePatente']) {
             const value = filters[`viaje_${field}`];
             if (value) criteria[field] = { $regex: value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
         }

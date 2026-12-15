@@ -161,6 +161,7 @@ const ViajesList = () => {
     { label: "ID", key: "numeroOperativo" },
     { label: "Origen", key: "origen" },
     { label: "Destino", key: "destino" },
+    { label: "Detalle", key: "detalle", render: value => <span className="block min-w-48 max-w-md whitespace-pre-wrap break-words">{value || '—'}</span> },
     { label: "Fecha Salida", key: "fecha_salida" },
     { label: "Fecha Llegada", key: "fecha_llegada" },
     {
@@ -208,6 +209,10 @@ const ViajesList = () => {
   const formFields = [
     { label: "Origen", key: "origen", required: true },
     { label: "Destino", key: "destino", required: true },
+    {
+      label: "Detalle", key: "detalle",
+      render: ({ form, setForm }) => <label className="block space-y-1"><span className="font-medium">Detalle</span><textarea rows={3} maxLength={2000} value={form.detalle || ''} onChange={event => setForm({ ...form, detalle: event.target.value })} placeholder="Detalle del viaje" className="w-full rounded-lg border border-divider bg-content1 px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-secondary/40" /></label>,
+    },
     { label: "Número de factura", key: "numero_comprobante" },
     { label: "Tipo de factura", key: "tipo_comprobante", type: "select", options: tiposFactura },
     { label: "Fecha Salida", key: "fecha_salida", type: "date" },
