@@ -100,6 +100,19 @@ test('real MongoDB: application workflows and security boundaries', { timeout: 1
       await other('GET', attachment, undefined, 404);
       await admin('POST', endpoint, { ...file, contenido: Buffer.from('<script>invalid</script>').toString('base64') }, 400);
     });
+    await t.test('legacy international invoice documents remain available after linking a trip', async () => {
+      const international = await log('POST', '/viajes/internacionales', { origen: 'Mendoza', destino: 'Santiago', fecha_salida: '2026-01-25', proveedorId: provider._id }, 201);
+      const legacy = await admin('POST', '/facturacion/cobranzas/internacionales', { ...invoiceInput, numero_comprobante: 'INT-DOC', tipo_comprobante: 'factura_e' }, 201);
+      const endpoint = '/facturacion/cobranzas/internacionales/' + legacy._id + '/documentos';
+      const doc = await admin('POST', endpoint, file, 201);
+      assert.deepEqual(await admin('GET', endpoint + '/' + doc._id), pdf);
+      await other('GET', endpoint, undefined, 404);
+      await other('POST', endpoint, file, 404);
+      await other('GET', endpoint + '/' + doc._id, undefined, 404);
+      await admin('PATCH', '/facturacion/cobranzas/internacionales/' + legacy._id, { viajeId: international._id, version: legacy.updatedAt });
+      assert.equal((await admin('GET', endpoint)).length, 1);
+      assert.deepEqual(await admin('GET', endpoint + '/' + doc._id), pdf);
+    });
     await t.test('close, reopen and reclose historical sheet keep ID and audit trail', async () => {
       sheet = await log('POST', '/planillas-chofer', { choferId: String(driver._id), mes: '2026-01' }, 201);
       await other('GET', '/planillas-chofer/' + sheet._id, undefined, 404);
