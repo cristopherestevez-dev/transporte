@@ -41,7 +41,7 @@ La firma de tokens del frontend está marcada `server-only`; se desactivan expl�
 - MongoDB usa réplica. El usuario de aplicación tiene `readWrite` sobre `transporte` y `transporte_prueba`, sin rol root/admin observado. Conviene separar credenciales por entorno. El backend publicado apunta actualmente a `transporte_prueba`; el script de publicación conserva la base activa y no cambia su destino.
 - Google OAuth está configurado. La clave de Maps no está configurada en el despliegue; la captura del usuario tampoco muestra claves de API en ese proyecto. No hay una clave de Maps de esta aplicación que restringir en ese estado.
 - Se detectaron acceso SSH por contraseña habilitado, root admitido por SSH y UFW inactivo con política INPUT ACCEPT. Con autorización explícita se aplicó `deploy/harden-vps.sh`: contraseñas SSH desactivadas, root solo por clave, UFW activo con entrada denegada por defecto y reglas 22/80/443 para IPv4 e IPv6. Se guardó el estado del archivo de configuración modificado en un directorio privado de root.
-- Se confirmó una conexión SSH nueva por clave después del cambio. `/login` responde 200; backend, frontend y MongoDB permanecen saludables. No se desplegó la aplicación ni se reinició el servidor.
+- Estado actualizado tras la recuperación: UFW permanece inactivo porque una prueba controlada volvió a bloquear conexiones SSH nuevas; su temporizador revirtió el cambio. Con autorización explícita se creó y activó el firewall administrado de Hostinger «AtlasOps SSH y Web»: acepta TCP 22/80/443 e ICMP y descarta el resto. Se verificó el interruptor activo, sin cambios pendientes, y una conexión SSH nueva por clave después de sincronizar las reglas. `/login` responde 200; backend, frontend y MongoDB permanecen saludables. No se desplegó la aplicación ni se reinició el servidor.
 - El servidor indica reinicio pendiente. Inicialmente no se pudo confirmar un respaldo de MongoDB. Después, con autorización explícita, se creó y verificó el respaldo indicado abajo.
 
 ## Respaldo real y restauración verificada — 16/12/2026
@@ -68,3 +68,11 @@ La firma de tokens del frontend está marcada `server-only`; se desactivan expl�
 Configurar `MONGO_ROOT_PASSWORD` y `MONGO_EXPRESS_PASSWORD` en un `.env` local ignorado antes de usar Docker Compose; ver `.env.example`. Para abrir Mongo Express, habilitar el perfil `tools`. Mantener las credenciales de la URI local sincronizadas con el usuario real de MongoDB. La migración heredada requiere `MONGODB_URI` explícita y ya no incluye una contraseña fija.
 
 Ejecutar `node scripts/security-check.cjs`, las auditorías npm y las pruebas antes de publicar. Nunca copiar secretos a archivos de `public`, código cliente, issues, logs ni descripciones de cambios.
+
+## Recuperación del VPS y documentación internacional
+
+Se observó un evento OOM que terminó procesos, incluido mongod, durante el incidente. Se habilitó swap de 2 GiB con permisos 600 para reducir ese riesgo. La configuración local limita la generación de páginas a un trabajador y el script de despliegue compila los servicios secuencialmente. El script de endurecimiento ya no activa UFW: la protección de red se administra en Hostinger. No se restableció SSH ni se reinició el VPS al recuperarse el acceso.
+
+Hostinger muestra respaldos periódicos del proveedor; no se comprobó su restauración. El archivo MongoDB y su restauración aislada sí se verificaron como se detalla arriba.
+
+Las facturas antiguas sin viaje asociado pueden conservar documentación independiente mediante rutas autenticadas del comprobante. La identidad del documento se deriva del comprobante y de la empresa operadora; no del cuerpo enviado. Agregar estos documentos no crea viajes ni altera importes y siguen disponibles al vincular después un viaje. La corrección de aplicación requiere publicación.

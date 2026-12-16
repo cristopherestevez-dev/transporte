@@ -2,6 +2,8 @@ const nextConfig = (phase) => ({
   distDir: process.env.NEXT_BUILD_DIR || (phase === 'phase-development-server' ? '.next-dev' : '.next'),
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
+  // The production VPS has one CPU; avoid several prerender workers competing for RAM.
+  experimental: { cpus: 1 },
   async headers() {
     return [{ source: '/:path*', headers: [
       { key: 'X-Content-Type-Options', value: 'nosniff' },

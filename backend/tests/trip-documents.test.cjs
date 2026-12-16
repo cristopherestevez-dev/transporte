@@ -6,8 +6,8 @@ const { tenantContext } = require('../src/shared/tenant');
 const id = '111111111111111111111111', documentId = '222222222222222222222222';
 const bytes = Buffer.from('%PDF-1.4\nDocumento del viaje');
 const path = '/viajes/nacionales/:id/documentos';
-function invoke(method, body, download = false) {
-  const layer = documentosViajeRoutes.stack.find(layer => layer.route?.path === path + (download ? '/:documentId' : '') && layer.route.methods[method]);
+function invoke(method, body, download = false, endpoint = path) {
+  const layer = documentosViajeRoutes.stack.find(layer => layer.route?.path === endpoint + (download ? '/:documentId' : '') && layer.route.methods[method]);
   return tenantContext.run({ empresaId: 'operator' }, () => new Promise((resolve, reject) => {
     const res = { status: () => res, json: resolve, set() {}, send: resolve };
     layer.route.stack[0].handle({ params: { id, documentId }, body }, res, reject);
@@ -31,6 +31,25 @@ test('trip documentation supports multiple files without replacing receipts and 
     assert.equal(result.data.data, undefined);
   }
   assert.equal(created.length, 2);
+});
+
+test('legacy international invoices accept documents without a trip and enforce parent ownership', async t => {
+  const { CobranzaInternacionalModel } = require('../src/modules/facturacion/facturacion.model');
+  const endpoint = '/cobranzas/internacionales/:id/documentos';
+  t.mock.method(CobranzaInternacionalModel, 'findById', () => ({ select: async () => ({ _id: id }) }));
+  t.mock.method(DocumentoViaje, 'create', async doc => {
+    assert.deepEqual({ empresaId: doc.empresaId, facturaId: doc.facturaId, billingKind: doc.billingKind, scope: doc.scope, viajeId: doc.viajeId }, { empresaId: 'operator', facturaId: id, billingKind: 'cobranzas', scope: 'internacionales', viajeId: undefined });
+    assert.deepEqual(doc.data, bytes);
+    return { ...doc, _id: documentId };
+  });
+  await invoke('post', { nombre: 'crt.pdf', tipo: 'application/pdf', contenido: bytes.toString('base64'), facturaId: 'foreign', viajeId: 'foreign' }, false, endpoint);
+  t.mock.method(DocumentoViaje, 'findOne', filter => {
+    assert.deepEqual(filter, { empresaId: 'operator', facturaId: id, billingKind: 'cobranzas', scope: 'internacionales', _id: documentId });
+    return { select: async () => ({ data: bytes, tipo: 'application/pdf' }) };
+  });
+  assert.deepEqual(await invoke('get', null, true, endpoint), bytes);
+  t.mock.method(CobranzaInternacionalModel, 'findById', () => ({ select: async () => null }));
+  await assert.rejects(invoke('get', null, false, endpoint), error => error.statusCode === 404);
 });
 
 test('document download checks both trip access and document ownership', async t => {

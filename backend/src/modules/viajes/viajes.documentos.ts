@@ -5,25 +5,34 @@ import { tenantContext } from '../../shared/tenant';
 import { AppError } from '../../shared/errors/AppError';
 import { asyncHandler } from '../../shared/asyncHandler';
 import { validarArchivo } from '../facturacion/facturacion.archivos';
+import { CobranzaNacionalModel, CobranzaInternacionalModel, PagoNacionalModel, PagoInternacionalModel } from '../facturacion/facturacion.model';
 
 const schema = new Schema({
-    empresaId: { type: String, required: true }, viajeId: { type: String, required: true },
+    empresaId: { type: String, required: true }, viajeId: { type: String, required: function () { return !this.facturaId; } },
+    facturaId: { type: String }, billingKind: { type: String },
     scope: { type: String, required: true }, nombre: { type: String, required: true },
     tipo: { type: String, required: true }, tamaño: { type: Number, required: true },
     data: { type: Buffer, required: true, select: false },
 }, { collection: 'documentosViaje', timestamps: true });
 schema.index({ empresaId: 1, viajeId: 1, scope: 1 });
+schema.index({ empresaId: 1, facturaId: 1, billingKind: 1, scope: 1 });
 export const DocumentoViaje = mongoose.model('DocumentoViaje', schema);
 export const documentosViajeRoutes = Router();
 
-for (const [scope, trips] of [['nacionales', ViajeNacionalModel], ['internacionales', ViajeInternacionalModel]] as const) {
-    const path = `/viajes/${scope}/:id/documentos`;
+const parents = [
+    ['nacionales', ViajeNacionalModel, 'viajes'], ['internacionales', ViajeInternacionalModel, 'viajes'],
+    ['nacionales', CobranzaNacionalModel, 'cobranzas'], ['internacionales', CobranzaInternacionalModel, 'cobranzas'],
+    ['nacionales', PagoNacionalModel, 'pagos'], ['internacionales', PagoInternacionalModel, 'pagos'],
+] as const;
+for (const [scope, parent, kind] of parents) {
+    const path = `/${kind}/${scope}/:id/documentos`;
     async function owned(req: Request) {
         const empresaId = tenantContext.getStore()?.empresaId;
         if (!empresaId) throw new AppError('Empresa operadora requerida', 403);
         if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw new AppError('Viaje inválido', 400);
-        if (!await trips.findById(req.params.id).select('_id')) throw new AppError('Viaje no encontrado', 404);
-        return { empresaId, viajeId: req.params.id, scope };
+        if (!await (parent as mongoose.Model<any>).findById(req.params.id).select('_id')) throw new AppError('Registro no encontrado', 404);
+        return kind === 'viajes' ? { empresaId, viajeId: req.params.id, scope }
+            : { empresaId, facturaId: req.params.id, billingKind: kind, scope };
     }
     documentosViajeRoutes.get(path, asyncHandler(async (req: Request, res: Response) => {
         const filter = await owned(req);

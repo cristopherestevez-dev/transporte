@@ -44,7 +44,9 @@ done
 for service in backend frontend; do
   rsync -a --delete --exclude=".env*" --exclude=node_modules --exclude=.next "$release_dir/source/$service/" "/opt/atlasops/$service/"
 done
-"${compose[@]}" build backend frontend
+for service in backend frontend; do
+  "${compose[@]}" build "$service"
+done
 "${compose[@]}" up -d --no-deps --wait --wait-timeout 180 backend frontend
 "${compose[@]}" ps backend frontend
 curl --fail --silent --show-error --location --max-time 20 -o /dev/null https://atlasops.com.ar/landing

@@ -486,6 +486,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                         <CopyableTableCell className="px-4 py-3 text-sm whitespace-nowrap">{({ pendiente: 'Pendiente', vencido: 'Vencido', pago_parcial: item.endpoint.startsWith('pagos') ? 'Pago parcial' : 'Cobro parcial', pagado: 'Pagado', cobrado: 'Cobrado' })[item.estado] || '—'}</CopyableTableCell>
                         <CopyableTableCell className="company-actions-cell bg-content1 px-3 py-3 text-center"><RowActionsMenu label="Acciones del viaje y la factura">
                           {item.trips.map(editTripButton)}
+                          <TripDocuments invoice={item} menuItem />
                           {item.trips.map(trip => <TripDocuments key={`docs/${trip.scope}/${trip._id || trip.id}`} trip={trip} menuItem />)}
                           <Button native type="button" title="Editar factura" aria-label="Editar factura" onClick={() => setEditingInvoice(item)} className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-primary hover:bg-primary/10"><ReceiptText size={18} />Editar factura</Button>
                           <Button native type="button" title="Eliminar factura" onClick={() => { setDeletingInvoice(item); setDeleteError(''); }} className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-danger hover:bg-danger/10"><Trash2 size={18} />Eliminar factura</Button>
