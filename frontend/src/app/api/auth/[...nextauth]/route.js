@@ -3,18 +3,20 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 
 import { backendUrl, backendHeaders } from "@/lib/backend";
+import { allowLoginAttempt } from "@/lib/login-throttle.mjs";
 
 export const authOptions = {
   providers: [
     CredentialsProvider({
       name: "Usuario y contraseña",
       credentials: { email: { label: "Usuario o email", type: "text" }, password: { label: "Contraseña", type: "password" } },
-      async authorize(credentials) {
-        const email = credentials?.email?.trim().toLowerCase();
+      async authorize(credentials, request) {
+        if (!allowLoginAttempt(request?.headers)) throw new Error("Demasiados intentos. Intentá nuevamente en unos minutos");
+        const email = typeof credentials?.email === 'string' ? credentials.email.trim().toLowerCase() : '';
         const password = credentials?.password;
-        if (!email || typeof password !== "string" || password.length > 128) return null;
+        if (!email || email.length > 320 || typeof password !== "string" || password.length > 128) return null;
         const response = await fetch(`${backendUrl()}/usuarios/login`, {
-          method: "POST", headers: backendHeaders(email, "login"), body: JSON.stringify({ email, password }), cache: "no-store",
+          method: "POST", headers: backendHeaders(email, "login"), body: JSON.stringify({ email, password }), cache: "no-store", signal: AbortSignal.timeout(15_000),
         });
         if (response.status === 429) throw new Error("Demasiados intentos. Intentá nuevamente en unos minutos");
         if (!response.ok) return null;
@@ -113,6 +115,13 @@ export const authOptions = {
   },
 };
 
-const handler = NextAuth(authOptions);
+const nextAuthHandler = NextAuth(authOptions);
+async function handler(...args) {
+  if (process.env.NODE_ENV === 'production' && (!process.env.NEXTAUTH_SECRET || Buffer.byteLength(process.env.NEXTAUTH_SECRET) < 32)) {
+    console.error('NEXTAUTH_SECRET debe contener al menos 32 bytes aleatorios');
+    return Response.json({ message: 'Autenticación no configurada' }, { status: 503 });
+  }
+  return nextAuthHandler(...args);
+}
 
 export { handler as GET, handler as POST };

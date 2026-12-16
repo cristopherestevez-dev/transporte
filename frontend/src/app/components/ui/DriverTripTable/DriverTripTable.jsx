@@ -43,13 +43,6 @@ export default function DriverTripTable({ trips = [] }) {
     const dolarRate = parseFloat(savedDolar) || 1100;
     const clpRate = parseFloat(savedClp) || 1.2;
 
-    // Obtener viajes guardados localmente (legacy/fallback)
-    const storedNac = localStorage.getItem("viajesNacionales");
-    const storedInt = localStorage.getItem("viajesInternacionales");
-    const nac = storedNac ? JSON.parse(storedNac) : [];
-    const int = storedInt ? JSON.parse(storedInt) : [];
-    const localTrips = [...nac, ...int];
-
     // Mapear viajes a estructura de filas con calculos
     const orderedTrips = [...trips].sort((a, b) =>
       (b.fecha_salida || "").localeCompare(a.fecha_salida || "") ||
@@ -58,13 +51,9 @@ export default function DriverTripTable({ trips = [] }) {
     );
     const initialData = orderedTrips.map(t => {
       const tripId = t._id || t.id;
-      // Intentar encontrar si hay datos guardados localmente para este viaje
-      const localTrip = localTrips.find((lt) => lt.id === tripId || lt._id === tripId);
-
-      // Helper para priorizar base de datos del back (t) sobre cache local (localTrip)
+      // Only use tenant-authorized server data, never a previous account's cache.
       const getVal = (key, defaultValue) => {
         if (t[key] !== undefined && t[key] !== null) return t[key];
-        if (localTrip?.[key] !== undefined && localTrip?.[key] !== null) return localTrip[key];
         return defaultValue;
       };
 
@@ -247,43 +236,6 @@ export default function DriverTripTable({ trips = [] }) {
 
         return updatedRow;
       });
-
-      // Persistir en localStorage
-      // Necesitamos saber si es nacional o internacional.
-      // ESTRATEGIA: Buscar en ambas listas y actualizar si existe.
-      const updatedItem = newData.find((r) => r.id === id);
-      if (updatedItem) {
-        const storedNacionales = localStorage.getItem("viajesNacionales");
-        const storedInternacionales = localStorage.getItem(
-          "viajesInternacionales",
-        );
-
-        let nac = storedNacionales ? JSON.parse(storedNacionales) : [];
-        let int = storedInternacionales
-          ? JSON.parse(storedInternacionales)
-          : [];
-
-        let found = false;
-        const newNac = nac.map((t) => {
-          if (t.id === id || t._id === id) {
-            found = true;
-            return { ...t, ...updatedItem };
-          }
-          return t;
-        });
-
-        if (found) {
-          localStorage.setItem("viajesNacionales", JSON.stringify(newNac));
-        } else {
-          const newInt = int.map((t) => {
-            if (t.id === id || t._id === id) {
-              return { ...t, ...updatedItem };
-            }
-            return t;
-          });
-          localStorage.setItem("viajesInternacionales", JSON.stringify(newInt));
-        }
-      }
 
       return newData;
     });

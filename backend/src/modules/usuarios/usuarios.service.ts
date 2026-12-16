@@ -34,6 +34,7 @@ export class UsuariosService {
     async login(email: string, password: string) {
         const now = Date.now();
         for (const [key, value] of attempts) if (value.expires <= now) attempts.delete(key);
+        if (!attempts.has(email) && attempts.size >= 10000) throw new AppError('Demasiados intentos. Intentá nuevamente en unos minutos', 429);
         const attempt = attempts.get(email) || { count: 0, expires: now + 15 * 60 * 1000 };
         if (attempt.count >= 5) throw new AppError('Demasiados intentos. Intentá nuevamente en unos minutos', 429);
         attempt.count++;

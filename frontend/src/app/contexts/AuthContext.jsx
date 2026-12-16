@@ -9,6 +9,13 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const { data: session, status, update } = useSession();
   useEffect(() => {
+    // Remove obsolete, unscoped financial caches left by older app versions.
+    try {
+      localStorage.removeItem('viajesNacionales');
+      localStorage.removeItem('viajesInternacionales');
+    } catch { /* Storage may be disabled by the browser. */ }
+  }, []);
+  useEffect(() => {
     let refreshing = false;
     const suspended = async () => {
       if (refreshing) return;

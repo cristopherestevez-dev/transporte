@@ -36,7 +36,7 @@ function readToken(req: Request): JwtPayload {
 export const syncAuthMiddleware = (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
         const payload = readToken(req);
-        if (payload.purpose !== 'sync' || payload.email.toLowerCase() !== req.body.email?.toLowerCase()) {
+        if (payload.purpose !== 'sync' || typeof req.body.email !== 'string' || payload.email.toLowerCase() !== req.body.email.toLowerCase()) {
             throw new AppError('Operación no permitida', 403);
         }
         req.user = payload;
@@ -85,7 +85,7 @@ export const requireSecurityProfile = (req: AuthRequest, res: Response, next: Ne
 export const loginAuthMiddleware = (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
         const payload = readToken(req);
-        if (payload.purpose !== 'login' || payload.email.toLowerCase() !== req.body.email?.toLowerCase()) throw new AppError('Operación no permitida', 403);
+        if (payload.purpose !== 'login' || typeof req.body.email !== 'string' || payload.email.toLowerCase() !== req.body.email.toLowerCase()) throw new AppError('Operación no permitida', 403);
         next();
     } catch (error) { next(error); }
 };

@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import { globalErrorHandler } from './shared/errors/errorMiddleware';
 import { AppError } from './shared/errors/AppError';
+import { requestSecurity } from './shared/middleware/requestSecurity';
 
 // Import routes
 import { proveedoresRoutes } from './modules/proveedores/proveedores.routes';
@@ -28,8 +29,10 @@ const app = express();
 
 // Middlewares
 app.use(helmet());
-app.use(cors());
-app.use(express.json({ limit: '8mb' }));
+// Browsers use the authenticated same-origin Next.js proxy.
+app.use(cors({ origin: false }));
+app.use(express.json({ limit: '8mb', inflate: false }));
+app.use(requestSecurity);
 app.use(morgan('dev'));
 
 // Routes
@@ -54,7 +57,7 @@ app.get('/', (req, res) => {
 
 // 404 Handler
 app.all('*', (req, res, next) => {
-    next(new AppError(`Can't find ${req.originalUrl} on this server!`, 404));
+    next(new AppError('Recurso no encontrado', 404));
 });
 
 // Global Error Handler

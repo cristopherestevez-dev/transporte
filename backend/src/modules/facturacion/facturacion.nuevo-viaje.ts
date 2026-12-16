@@ -8,6 +8,7 @@ import { ProveedorModel } from '../proveedores/proveedores.model';
 import { FleteroModel } from '../fleteros/fleteros.model';
 import { tenantContext } from '../../shared/tenant';
 import { AppError } from '../../shared/errors/AppError';
+import { isStandaloneTransactionError } from '../../shared/mongoTransactions';
 
 export async function createInvoiceAndTrip(data: Partial<IFacturacion>, input: z.infer<typeof NewTripFromInvoiceSchema>, tipo: string) {
     const empresaId = tenantContext.getStore()?.empresaId;
@@ -36,8 +37,7 @@ export async function createInvoiceAndTrip(data: Partial<IFacturacion>, input: z
     });
     try { return await saveTransaction(); }
     catch (error) {
-        const mongoError = error as { code?: number; message?: string };
-        if (mongoError.code !== 20 || !/Transaction numbers are only allowed on a replica set member or mongos/i.test(mongoError.message || '')) throw error;
+        if (!isStandaloneTransactionError(error)) throw error;
     }
 
     // Standalone MongoDB has no transactions. Stable IDs let retries resume

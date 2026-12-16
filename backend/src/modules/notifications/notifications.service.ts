@@ -35,7 +35,7 @@ export class NotificationService {
         const [national, international] = await Promise.all(
             ([['nacional', ViajeNacionalModel], ['internacional', ViajeInternacionalModel]] as const).map(([kind, model]) =>
                 model.find({ _id: { $in: statusAlerts.filter(item => item.link?.startsWith('/viajes/' + kind + '/'))
-                    .map(item => item.resourceId).filter(id => id && /^[a-f0-9]{24}$/i.test(id)) } }).select('_id').lean(),
+                    .map(item => item.resourceId).filter((id): id is string => typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id)) } }).select('_id').lean(),
             ),
         );
         const links = new Set([...national.map(trip => '/viajes/nacional/' + trip._id), ...international.map(trip => '/viajes/internacional/' + trip._id)]);
@@ -201,7 +201,7 @@ export class NotificationService {
         for (const f of pagInt) await processFactura(f, 'Pago Int.', '/facturacion?tab=pagos&ambito=internacional');
 
         // 5. Borrar notificaciones que ya no expiran ni están vencidas (seguro renovado, factura cobrada, etc.)
-        const types = ['LICENCIA', 'SEGURO', 'COBRANZA', 'PAGO'];
+        const types: ('LICENCIA' | 'SEGURO' | 'COBRANZA' | 'PAGO')[] = ['LICENCIA', 'SEGURO', 'COBRANZA', 'PAGO'];
         await this.notificationRepo.deleteInactive(types, Array.from(activeResourceIds));
     }
 }

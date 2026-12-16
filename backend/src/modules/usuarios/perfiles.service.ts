@@ -45,7 +45,7 @@ function validate(perfil: string, permisos: unknown) {
     if (perfil === 'operador_seguridad' && !permisos.includes('configuracion')) throw new AppError('Seguridad debe conservar Configuración', 400);
     if (permisos.includes('asignar-viajes') && !permisos.includes('viajes')) throw new AppError('El permiso de operador logístico maestro requiere acceso a Viajes', 400);
     if (perfil === 'chofer' && permisos.some(value => !['mis-viajes', 'mi-camion', 'mi-perfil'].includes(value))) throw new AppError('Chofer solo puede acceder a sus viajes, su camión y su perfil', 400);
-    return [...new Set(permisos)] as string[];
+    return [...new Set(permisos)] as (typeof PERMISOS_DISPONIBLES)[number][];
 }
 export async function actualizarPermisosPerfil(perfil: string, permisos: unknown, email: string, nombre?: string) {
     const values = validate(perfil, permisos);

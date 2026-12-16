@@ -2,7 +2,8 @@ const { MongoClient } = require('mongodb');
 const fs = require('fs');
 const path = require('path');
 
-const MONGODB_URI = 'mongodb://admin:admin123@localhost:27017/transporte?authSource=admin';
+const MONGODB_URI = process.env.MONGODB_URI;
+if (!MONGODB_URI) throw new Error('Configurá MONGODB_URI antes de ejecutar la migración');
 const DB_JSON_PATH = path.join(__dirname, '../frontend/public/db.json');
 
 async function migrate() {

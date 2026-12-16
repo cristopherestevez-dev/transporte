@@ -8,3 +8,17 @@ node_modules
 .verify/
 
 .env.production
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.bak
+**/backups/
+*.archive
+*.archive.gz
+*.bson
+*.bson.gz

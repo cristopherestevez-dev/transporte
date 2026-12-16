@@ -19,7 +19,10 @@ export const globalErrorHandler = (
         message = 'El usuario, email o código ya está registrado';
     } else if (err.name === 'ValidationError' || err.name === 'CastError') {
         statusCode = 400;
-        message = 'Datos inválidos: ' + err.message;
+        message = 'Datos inválidos. Revisá los campos del formulario';
+    } else if (['entity.parse.failed', 'entity.too.large', 'encoding.unsupported'].includes((err as any).type)) {
+        statusCode = (err as any).status;
+        message = statusCode === 413 ? 'La solicitud supera el tamaño permitido' : 'Formato de solicitud no permitido';
     } else {
         console.error('=== UNEXPECTED ERROR ===');
         console.error(err);

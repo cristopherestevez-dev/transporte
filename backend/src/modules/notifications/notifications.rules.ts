@@ -52,7 +52,7 @@ export async function writeRule(id: string | undefined, data: any) {
     if (data.profiles.some((code: unknown) => !definitions.some(profile => profile.perfil === code && profile.activo))) {
         throw new AppError('Seleccioná perfiles activos de tu empresa', 400);
     }
-    const values = { name: data.name.trim(), type: option.type, profiles: [...new Set(data.profiles)], channels: [...new Set(data.channels)], active: data.active, allProfiles: data.allProfiles === true };
+    const values = { name: data.name.trim(), type: option.type, profiles: [...new Set<string>(data.profiles)], channels: [...new Set<'web' | 'mobile'>(data.channels)], active: data.active, allProfiles: data.allProfiles === true };
     if (id) {
         if (!mongoose.isValidObjectId(id)) throw new AppError('Regla inválida', 400);
         const result = await NotificationRule.findOneAndUpdate({ _id: id, empresaId }, { $set: values }, { new: true, runValidators: true });

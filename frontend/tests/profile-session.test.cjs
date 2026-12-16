@@ -16,6 +16,7 @@ function callbacks(data) {
       if (name === 'next-auth/providers/google') return { default: () => ({}) };
       if (name === 'next-auth/providers/credentials') return { default: () => ({}) };
       if (name === '@/lib/backend') return { backendUrl: () => 'http://mock/api', backendHeaders: () => ({}) };
+      if (name === '@/lib/login-throttle.mjs') return { allowLoginAttempt: () => true };
       throw new Error(`Unexpected dependency: ${name}`);
     },
     fetch: async () => ({ ok: true, json: async () => ({ data }) }),

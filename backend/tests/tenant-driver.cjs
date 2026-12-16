@@ -9,7 +9,7 @@ const { PerfilModel } = require('../src/modules/usuarios/perfiles.service');
 const { UsuariosService } = require('../src/modules/usuarios/usuarios.service');
 const { hashPassword, verifyPassword } = require('../src/modules/usuarios/password');
 const TenantModel = mongoose.model('TenantVerification', new mongoose.Schema({ nombre: String }, { collection: 'camiones' }));
-const pre = (operation, target) => new Promise((resolve, reject) => TenantModel.schema.s.hooks.execPre(operation, target, [], error => error ? reject(error) : resolve()));
+const pre = (operation, target) => TenantModel.schema.s.hooks.execPre(operation, target, []);
 
 test('tenant queries and aggregates cannot override the authenticated company', async () => {
   for (const empresaId of ['company-a', 'company-b']) {
@@ -206,9 +206,7 @@ test('driver HTTP endpoints use the logged-in driver and assigned truck, ignorin
 test('trip queries only expose trips assigned to the current logistics operator or unassigned', async () => {
   const { ViajeNacionalModel, ViajeInternacionalModel } = require('../src/modules/viajes/viajes.model');
   for (const model of [ViajeNacionalModel, ViajeInternacionalModel]) {
-    const runHook = (operation, target) => new Promise((resolve, reject) =>
-      model.schema.s.hooks.execPre(operation, target, [], error => error ? reject(error) : resolve()),
-    );
+    const runHook = (operation, target) => model.schema.s.hooks.execPre(operation, target, []);
     await tenantContext.run({ empresaId: 'company-a', role: 'operador_logistico', userId: 'operator-a' }, async () => {
       const scope = { empresaId: 'company-a', operadorLogisticoId: { $in: ['operator-a', '', null] } };
       for (const operation of ['find', 'findOne', 'countDocuments', 'findOneAndUpdate', 'findOneAndDelete']) {

@@ -20,6 +20,21 @@ esac
 
 compose=(docker compose --env-file .env.production -f compose.production.yml -f "$override")
 "${compose[@]}" config --quiet
+"${compose[@]}" config --format json | docker exec -i transporte-prod-backend-1 node -e '
+let input = "";
+process.stdin.on("data", chunk => input += chunk).on("end", () => {
+  try {
+    const config = JSON.parse(input);
+    const backend = config.services.backend.environment;
+    const frontend = config.services.frontend.environment;
+    const strong = value => typeof value === "string" && Buffer.byteLength(value) >= 32 && !/change.?me|example|admin123/i.test(value);
+    if (!strong(backend.JWT_SECRET) || !strong(frontend.NEXTAUTH_SECRET) || frontend.JWT_SECRET !== backend.JWT_SECRET || !backend.MONGODB_URI) throw new Error();
+    console.log("Configuración privada validada sin mostrar sus valores");
+  } catch {
+    console.error("Configuración insegura: revisá JWT_SECRET, NEXTAUTH_SECRET y MONGODB_URI antes de publicar");
+    process.exitCode = 1;
+  }
+});'
 command -v rsync >/dev/null
 mkdir "$release_dir/source"
 tar -xzf "$archive" --no-same-owner -C "$release_dir/source"

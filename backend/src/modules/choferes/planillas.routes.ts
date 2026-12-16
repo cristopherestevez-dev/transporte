@@ -72,7 +72,7 @@ planillasRoutes.get('/', asyncHandler(async (req: AuthRequest, res: Response) =>
 }));
 
 async function viajesDelChofer(empresaId: string, userId: string, choferId: string, mes?: string) {
-    const filter = { tipoAsignacion: 'chofer', asignadoId: choferId, ...(mes ? viajesDelMes(mes) : {}) };
+    const filter = { tipoAsignacion: 'chofer' as const, asignadoId: choferId, ...(mes ? viajesDelMes(mes) : {}) };
     return tenantContext.run({ empresaId, userId }, async () => {
         const [national, international] = await Promise.all([
             ViajeNacionalModel.find(filter).select(fields).lean(),

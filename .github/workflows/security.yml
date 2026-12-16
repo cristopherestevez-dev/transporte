@@ -1,0 +1,68 @@
+name: Seguridad y regresiones
+on:
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        mode: [replica, standalone]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci --prefix backend
+      - name: Iniciar MongoDB aislado
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          args=()
+          if [ "$MODE" = replica ]; then args=(--replSet security-rs); fi
+          docker run -d --rm --name security-mongo -p 127.0.0.1:27019:27017 mongo:7.0 "${args[@]}" --bind_ip_all
+          for attempt in $(seq 1 40); do
+            if docker exec security-mongo mongosh --quiet --eval 'quit(db.adminCommand("ping").ok ? 0 : 1)'; then break; fi
+            sleep 1
+          done
+          if [ "$MODE" = replica ]; then
+            docker exec security-mongo mongosh --quiet --eval 'rs.initiate({_id:"security-rs",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          fi
+      - run: npm run test:integration --prefix backend
+        env:
+          SECURITY_MONGODB_URI: mongodb://127.0.0.1:27019/?directConnection=true
+          SECURITY_EXPECT_REPLICA: ${{ matrix.mode == 'replica' }}
+      - name: Detener MongoDB temporal
+        if: always()
+        run: docker stop security-mongo || true
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Revisar archivos privados y claves
+        run: node scripts/security-check.cjs
+      - run: node --test scripts/tests/*.test.cjs
+      - run: npm ci
+      - run: npm ci --prefix backend
+      - run: npm ci --prefix frontend
+      - name: Revisar dependencias
+        run: |
+          npm audit --audit-level=high
+          npm audit --prefix backend --audit-level=high
+          npm audit --prefix frontend --audit-level=high
+      - run: npx tsc --noEmit
+        working-directory: backend
+      - run: npm test --prefix backend
+      - run: node --test frontend/tests/*.test.mjs frontend/tests/*.test.cjs
+      - run: npm run build --prefix frontend
