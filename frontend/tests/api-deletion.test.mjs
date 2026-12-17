@@ -19,3 +19,8 @@ test('delete requests display server restrictions instead of generic HTTP errors
   t.mock.method(globalThis, 'fetch', async () => new Response('Bad gateway', { status: 502 }));
   await assert.rejects(api.delete('/facturacion/pagos/nacionales/123'), /Error HTTP: 502/);
 });
+
+test('API validation errors identify the rejected field', async t => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ message: 'Error de validación', errors: [{ field: 'orden_pago_url', message: 'La orden de pago PDF supera el tamaño máximo permitido' }] }, { status: 400 }));
+  await assert.rejects(api.post('/facturacion/pagos/nacionales/orden-viajes', {}), /orden_pago_url: La orden de pago PDF supera/);
+});

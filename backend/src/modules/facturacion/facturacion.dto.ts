@@ -59,7 +59,7 @@ export const GroupPaymentSchema = z.object({
     })).min(2).max(50).refine(rows => new Set(rows.map(row => row.id)).size === rows.length, 'Hay facturas duplicadas'),
     pago: payment,
     orden_pago_pdf: z.string().min(1).max(255),
-    orden_pago_url: z.string().max(300000).regex(/^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/),
+    orden_pago_url: z.string().max(7 * 1024 * 1024, 'La orden de pago PDF supera el tamaño máximo permitido').regex(/^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/),
 });
 
 export const GroupTripPaymentSchema = GroupPaymentSchema.omit({ facturas: true }).extend({

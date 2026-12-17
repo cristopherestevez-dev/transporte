@@ -7,7 +7,8 @@ async function checkResponse(res) {
   if (!res.ok) {
     const error = await res.json().catch(() => ({}));
     if (error.code === 'SERVICE_SUSPENDED' && typeof window !== 'undefined') window.dispatchEvent(new Event('service-suspended'));
-    throw new Error(error.message || `Error HTTP: ${res.status}`);
+    const details = Array.isArray(error.errors) ? error.errors.filter(issue => typeof issue.message === 'string').map(issue => `${issue.field ? issue.field + ': ' : ''}${issue.message}`).join('; ') : '';
+    throw new Error([error.message || `Error HTTP: ${res.status}`, details].filter(Boolean).join(': '));
   }
 }
 
