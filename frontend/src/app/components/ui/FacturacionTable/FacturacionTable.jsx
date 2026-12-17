@@ -1194,7 +1194,7 @@ export default function FacturacionTable({
       {tipo === "pagos" && group.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 border-b border-divider px-4 py-3 text-sm">
           <span>{group.length} factura(s) de {beneficiary.razon_social}</span>
-          <Button native type="button" onClick={() => setSelectedInvoices([])} className="px-2 text-primary">Limpiar selección</Button>
+          <Button native type="button" onClick={() => setSelectedInvoices([])} className="inline-flex min-h-10 items-center justify-center rounded-lg px-4 py-2 font-medium text-primary hover:bg-primary/10">Limpiar selección</Button>
           {group.length > 1 && <ComprobanteOperacion item={groupedItem} invoices={groupedInvoices} onChange={saved => {
             const updates = new Map(saved.map(invoice => [invoice._id, invoice]));
             setData(data.map(invoice => updates.get(invoice._id) || invoice));

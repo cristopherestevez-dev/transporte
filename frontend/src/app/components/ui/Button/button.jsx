@@ -40,7 +40,9 @@ const Button = forwardRef(function Button(
   const primary = /(?:^|\s)bg-(?:primary|brand-navy)(?:\s|$)/.test(className || '')
     || (!native && !as && buttonVariant(color, variant) === 'primary')
     || (as && variant !== 'light');
-  const classes = "app-button" + (primary ? " app-button-primary" : "") + (className ? " " + className : "");
+  const fixedSize = isIconOnly || /(?:^|\s)size-\S+/.test(className || '')
+    || (/(?:^|\s)h-(?:\d|\[)\S*/.test(className || '') && /(?:^|\s)w-(?:\d|\[)\S*/.test(className || ''));
+  const classes = "app-button" + (native ? " app-button-native" + (fixedSize ? " app-button-sized" : "") : "") + (primary ? " app-button-primary" : "") + (className ? " " + className : "");
   const contents = (
     <>
       {isLoading ? <Spinner size="sm" aria-hidden="true" /> : startContent}

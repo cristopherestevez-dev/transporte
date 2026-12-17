@@ -360,7 +360,7 @@ export default function CrudTable({
 
       {allowExport && <div className="mb-3 flex flex-wrap items-center gap-3 text-sm text-default-500">
         <span aria-live="polite">{selectedCount} seleccionados · Un archivo por registro</span>
-        {!!selectedCount && <Button native type="button" disabled={!!exporting} onClick={() => setSelectedRows({})} className="text-primary underline">Limpiar selección</Button>}
+        {!!selectedCount && <Button native type="button" disabled={!!exporting} onClick={() => setSelectedRows({})} className="inline-flex min-h-10 items-center justify-center rounded-lg px-4 py-2 font-medium text-primary hover:bg-primary/10">Limpiar selección</Button>}
       </div>}
 
       <div className="mb-3 flex flex-wrap items-center justify-end gap-2">

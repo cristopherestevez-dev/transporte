@@ -281,11 +281,29 @@ html {
   :where(.app-button[data-app-button]) {
     color: var(--button-default-foreground);
   }
+  :where(.app-button-native[data-app-button]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    line-height: 1.5;
+    font-weight: 500;
+    vertical-align: middle;
+  }
+  /* Explicit utility sizes/padding retain control of compact icon buttons. */
+  :where(.app-button-native.app-button-sized[data-app-button]) {
+    padding: 0;
+  }
 }
 
 .app-button[data-app-button],
 button:not([data-app-button]) {
   border-radius: 10px;
+}
+
+.app-button[data-app-button] {
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 
 @media (hover: hover) {
@@ -304,7 +322,7 @@ button:not([data-app-button]) {
 }
 
 .app-button-primary[data-app-button] {
-  transition: background-color 150ms ease, box-shadow 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 
 .app-button[data-app-button]:focus-visible {
