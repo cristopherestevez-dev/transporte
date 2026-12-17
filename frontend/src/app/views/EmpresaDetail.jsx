@@ -15,12 +15,13 @@ import Link from "next/link";
 import api from "@/services/api";
 import { AppDialog, DialogHeader, DialogBody, DialogFooter } from "@/app/components/ui/ModalWrapper/AppDialog";
 import TripDocuments from "@/app/components/TripDocuments";
+import TripCarrierPayment from "@/app/components/TripCarrierPayment";
 import TripEditDialog from "@/app/components/TripEditDialog";
 import InvoiceRegistration from "@/app/components/InvoiceRegistration";
 import SelectSearch from "../components/ui/SelectSearch/Select";
 import Pagination, { PageSizeSelect } from '../components/ui/Pagination/Pagination';
 import { companyActivity, tripPerformer } from "@/lib/company-activity.mjs";
-import { amounts, summarize } from '@/lib/balance.mjs';
+import { amounts, summarize, balanceRows } from '@/lib/balance.mjs';
 import FacturaAdjunto from '@/app/components/ui/FacturaAdjunto/FacturaAdjunto';
 import ComprobanteOperacion from '@/app/components/ui/ComprobanteOperacion/ComprobanteOperacion';
 
@@ -93,6 +94,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
     finally { setDeleteBusy(false); }
   }
   const [facturas, setFacturas] = useState([]);
+  const [pendingCarrierPayment, setPendingCarrierPayment] = useState(null);
   const [viajes, setViajes] = useState([]);
   const [tripError, setTripError] = useState('');
   const canViewTrips = tienePermiso("viajes") || tienePermiso("cotizador");
@@ -224,7 +226,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
   const balances = useMemo(() => {
     const groups = {};
     for (const row of facturas) {
-      if (row.tipo_comprobante === 'recibo') continue;
+      if (!balanceRows([row]).length) continue;
       const moneda = row.moneda || 'Sin definir';
       (groups[moneda] ||= []).push({ ...row, direction: row.endpoint.startsWith('cobranzas') ? 'emitida' : 'recibida' });
     }
@@ -407,7 +409,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                       <CopyableTableCell className="px-4 py-3 text-right">—</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-right">—</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-right">—</CopyableTableCell>
-                      <CopyableTableCell className="px-4 py-3 text-sm">{({ pendiente: 'Pendiente', en_transito: 'En tránsito', finalizado: 'Finalizado', cancelado: 'Cancelado' })[item.estado] || '—'}</CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3 text-sm">{tipo === 'fletero' && canViewBilling ? <TripCarrierPayment trip={item} onRegistered={saved => { setPendingCarrierPayment(String(saved._id || saved.id)); setFacturas(previous => [...previous.filter(row => !(row.endpoint === saved.endpoint && String(row._id || row.id) === String(saved._id || saved.id))), saved]); }} /> : ({ pendiente: 'Pendiente', en_transito: 'En tránsito', finalizado: 'Finalizado', cancelado: 'Cancelado' })[item.estado] || '—'}</CopyableTableCell>
                       <CopyableTableCell className="company-actions-cell bg-content1 px-3 py-3 text-center"><RowActionsMenu label={`Acciones del viaje ${item.codigoViaje || item.numeroOperativo || ''}`}>{editTripButton(item)}<TripDocuments trip={item} menuItem /><div className="border-t border-divider pt-1">{tripAttachment(item)}</div></RowActionsMenu></CopyableTableCell>
                     </tr>;
                     const plazo = item.plazo ?? 30;
@@ -484,7 +486,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
 
                         <CopyableTableCell className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).paid, item.moneda || 'Sin definir')}</CopyableTableCell>
                         <CopyableTableCell className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).pending, item.moneda || 'Sin definir')}</CopyableTableCell>
-                        <CopyableTableCell className="px-4 py-3 text-sm whitespace-nowrap"><ComprobanteOperacion item={item} onChange={saved => setFacturas(previous => previous.map(row => row.endpoint === item.endpoint && String(row._id || row.id) === String(item._id || item.id) ? { ...row, ...saved } : row))} /></CopyableTableCell>
+                        <CopyableTableCell className="px-4 py-3 text-sm whitespace-nowrap"><ComprobanteOperacion item={item} initialAction={pendingCarrierPayment === String(item._id || item.id) ? "pagado" : undefined} onInitialActionConsumed={() => setPendingCarrierPayment(null)} onChange={saved => setFacturas(previous => previous.map(row => row.endpoint === item.endpoint && String(row._id || row.id) === String(item._id || item.id) ? { ...row, ...saved } : row))} /></CopyableTableCell>
                         <CopyableTableCell className="company-actions-cell bg-content1 px-3 py-3 text-center"><RowActionsMenu label="Acciones del viaje y la factura">
                           {item.trips.map(editTripButton)}
                           <TripDocuments invoice={item} menuItem />

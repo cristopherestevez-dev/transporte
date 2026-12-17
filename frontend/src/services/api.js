@@ -1,4 +1,7 @@
 const API_URL = "/api/backend";
+function notifyFinancialChange(endpoint) {
+  if (endpoint.startsWith('/facturacion/') && typeof window !== 'undefined') window.dispatchEvent(new Event('financial-data-changed'));
+}
 
 async function checkResponse(res) {
   if (!res.ok) {
@@ -43,6 +46,7 @@ class ApiService {
     });
     await checkResponse(res);
     const json = await res.json();
+    notifyFinancialChange(endpoint);
     return json.data;
   }
 
@@ -54,6 +58,7 @@ class ApiService {
     });
     await checkResponse(res);
     const json = await res.json();
+    notifyFinancialChange(endpoint);
     return json.data;
   }
 
@@ -65,6 +70,7 @@ class ApiService {
     });
     await checkResponse(res);
     const json = await res.json();
+    notifyFinancialChange(endpoint);
     return json.data;
   }
 
@@ -75,6 +81,7 @@ class ApiService {
     });
     if (!res.ok && res.status !== 204)
       throw new Error(`Error HTTP: ${res.status}`);
+    notifyFinancialChange(endpoint);
     return true;
   }
 

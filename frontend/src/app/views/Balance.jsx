@@ -6,14 +6,14 @@ import Title from "@/app/components/ui/Title/Title";
 
 import Button from "@/app/components/ui/Button/button";
 import InvoiceRegistration from "@/app/components/InvoiceRegistration";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { Scale, Plus, RefreshCw, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import api from "@/services/api";
 import FacturaAdjunto from "@/app/components/ui/FacturaAdjunto/FacturaAdjunto";
 import ComprobanteOperacion from "@/app/components/ui/ComprobanteOperacion/ComprobanteOperacion";
 import BalanceCard from '@/app/components/ui/BalanceCard/BalanceCard';
-import { amounts, summarize } from "@/lib/balance.mjs";
+import { amounts, summarize, balanceRows } from "@/lib/balance.mjs";
 
 
 const inputClass = "rounded-lg border border-divider bg-content1 text-foreground px-3 py-2";
@@ -30,18 +30,26 @@ function BalanceContent({ embedded = false, onManagePayments }) {
   const [filters, setFilters] = useState({ from: "", to: "", company: "", scope: "", direction: "" });
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
+  const request = useRef(0);
   const load = async () => {
+    const current = ++request.current;
     setLoading(true); setError("");
     try {
       const groups = await Promise.all([
         api.getCobranzasNacionales(), api.getCobranzasInternacionales(),
         api.getPagosNacionales(), api.getPagosInternacionales(),
       ]);
+      if (current !== request.current) return;
       setRows(groups.flatMap((items, index) => items.map((item) => ({ ...item, direction: index < 2 ? "emitida" : "recibida", scope: index % 2 ? "internacionales" : "nacionales", endpoint: `${index < 2 ? "cobranzas" : "pagos"}/${index % 2 ? "internacionales" : "nacionales"}` }))));
-    } catch (err) { setError(err.message); }
-    finally { setLoading(false); }
+    } catch (err) { if (current === request.current) setError(err.message); }
+    finally { if (current === request.current) setLoading(false); }
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    window.addEventListener('financial-data-changed', load);
+    window.addEventListener('focus', load);
+    return () => { request.current++; window.removeEventListener('financial-data-changed', load); window.removeEventListener('focus', load); };
+  }, []);
   const filtered = useMemo(() => rows.filter((row) =>
     (!filters.from || row.fecha >= filters.from) && (!filters.to || row.fecha <= filters.to) &&
     (!filters.scope || row.scope === filters.scope) && (!filters.direction || row.direction === filters.direction) &&
@@ -65,7 +73,7 @@ function BalanceContent({ embedded = false, onManagePayments }) {
         <Button native onClick={() => setForm(true)} className="flex items-center gap-2 bg-primary text-primary-foreground rounded-lg px-4 py-2"><Plus size={18} />Registrar comprobante</Button>
       </div>
     </div>
-    <p className="text-default-500">Facturación emitida contra recibida, con cobros, pagos y saldos pendientes. Los importes se comparan por moneda; las notas de crédito restan del total. Los recibos se muestran en el detalle, sin duplicar la facturación.</p>
+    <p className="text-default-500">Facturación emitida contra recibida, con cobros, pagos y saldos pendientes. Los importes se comparan por moneda; las notas de crédito restan del total. Los pagos de viajes sin factura se incluyen en el flujo y los saldos pendientes, sin sumar facturación.</p>
     {error && <p role="alert" className="text-danger">{error}</p>}
     {form && <InvoiceRegistration onCancel={() => setForm(null)} onSaved={() => { setForm(null); load(); }} />}
     <div className="flex flex-wrap gap-3">
@@ -77,7 +85,7 @@ function BalanceContent({ embedded = false, onManagePayments }) {
     </div>
     {loading ? <p>Cargando balance…</p> : !filtered.length ? <p>No hay comprobantes para los filtros seleccionados.</p> : currencies.map((currency) => {
       const entries = filtered.filter((row) => (row.moneda || 'Sin definir') === currency);
-      const invoices = entries.filter((row) => row.tipo_comprobante !== 'recibo');
+      const invoices = balanceRows(entries);
       const totals = summarize(invoices);
       const companies = [...new Set(invoices.map((row) => row.cuit || row.razon_social))];
       return <details key={currency} className="group bg-content1 rounded-xl border border-divider overflow-hidden">

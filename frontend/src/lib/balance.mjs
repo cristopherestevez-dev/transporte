@@ -6,16 +6,20 @@ export function amounts(item) {
   return { total: sign * total, paid: sign * paid, pending: sign * (total - paid) };
 }
 
+export function balanceRows(rows) {
+  return rows.filter(row => row.tipo_comprobante !== 'recibo' || row.sinFactura === true);
+}
+
 export function summarize(rows) {
   const result = { emitted: 0, received: 0, collected: 0, paid: 0, receivable: 0, payable: 0 };
   for (const row of rows) {
     const value = amounts(row);
     if (row.direction === "emitida") {
-      result.emitted += value.total;
+      if (row.tipo_comprobante !== 'recibo') result.emitted += value.total;
       result.collected += value.paid;
       result.receivable += value.pending;
     } else {
-      result.received += value.total;
+      if (row.tipo_comprobante !== 'recibo') result.received += value.total;
       result.paid += value.paid;
       result.payable += value.pending;
     }

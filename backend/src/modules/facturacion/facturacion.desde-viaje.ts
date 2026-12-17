@@ -11,7 +11,7 @@ import { CreateFacturacionSchema } from './facturacion.dto';
 
 export const InvoiceFromTripSchema = CreateFacturacionSchema.pick({
     fecha: true, moneda: true, monto: true, plazo: true,
-});
+}).extend({ sinFactura: z.boolean().optional() });
 
 export async function registerInvoiceFromTrip(
     scope: 'nacionales' | 'internacionales', id: string, fields: z.infer<typeof InvoiceFromTripSchema>,
@@ -22,9 +22,9 @@ export async function registerInvoiceFromTrip(
 
     const trips = scope === 'nacionales' ? ViajeNacionalModel : ViajeInternacionalModel;
     const payments = scope === 'nacionales' ? PagoNacionalModel : PagoInternacionalModel;
-    const trip = await trips.findOne({ _id: id, direccion_facturacion: 'recibida' });
+    const trip = await trips.findOne(fields.sinFactura ? { _id: id, tipoAsignacion: 'fletero' } : { _id: id, direccion_facturacion: 'recibida' });
     if (!trip) throw new AppError('No se encontró el viaje que nos facturan', 404);
-    if (!trip.tipo_comprobante || !trip.numero_comprobante?.trim()) {
+    if (!fields.sinFactura && (!trip.tipo_comprobante || !trip.numero_comprobante?.trim())) {
         throw new AppError('Completá el tipo y número de factura en el viaje', 400);
     }
 
@@ -36,17 +36,20 @@ export async function registerInvoiceFromTrip(
     const cuit = issuer?.cuil_cuit?.replace(/\D/g, '');
     if (!issuer || !cuit) throw new AppError('Completá el CUIT/CUIL del emisor', 400);
 
-    const number = trip.numero_comprobante.trim();
-    const identity = { tipo_comprobante: trip.tipo_comprobante, numero_comprobante: number };
+    const number = fields.sinFactura ? `VIAJE-${trip.codigoViaje || id}` : trip.numero_comprobante!.trim();
+    const identity = { tipo_comprobante: fields.sinFactura ? 'recibo' : trip.tipo_comprobante, numero_comprobante: number };
     const cuitPattern = new RegExp('^\\s*' + cuit.split('').join('[\\s-]*') + '\\s*$');
-    const existing = await payments.findOne({ ...identity, cuit: cuitPattern });
+    const existing = await payments.findOne(fields.sinFactura ? { viajeId: id, cuit: cuitPattern } : { ...identity, cuit: cuitPattern });
     if (existing) return { payment: existing, created: false };
 
-    const key = JSON.stringify([empresaId, scope, cuit, trip.tipo_comprobante, number]);
+    const key = JSON.stringify([empresaId, scope, cuit, identity.tipo_comprobante, number]);
     const paymentId = new Types.ObjectId(createHash('sha256').update(key).digest('hex').slice(0, 24));
     try {
+        const { sinFactura, ...values } = fields;
         const payment = await payments.create({
-            _id: paymentId, ...fields, ...identity, viajeId: id, razon_social: issuer.nombre, cuit,
+            _id: paymentId, ...values, ...identity, viajeId: id, razon_social: issuer.nombre, cuit,
+            sinFactura: !!fields.sinFactura,
+            detalle: trip.detalle || [trip.origen, trip.destino].filter(Boolean).join(' → '),
             estado: 'pendiente', monto_pagado: 0, monto_restante: fields.monto, historial_pagos: [],
         });
         return { payment, created: true };

@@ -37,6 +37,11 @@ router.patch('/cobranzas/internacionales/:id', validateBody(UpdateFacturacionSch
 router.delete('/cobranzas/internacionales/:id', asyncHandler(cobranzasInternacionalesController.delete));
 
 for (const [scope, service] of [['nacionales', pagosNacionalesService], ['internacionales', pagosInternacionalesService]] as const) {
+    router.post('/pagos/' + scope + '/recibo-viaje/:id', validateBody(InvoiceFromTripSchema.omit({ sinFactura: true })),
+        asyncHandler(async (req: Request, res: Response) => {
+            const data = await registerInvoiceFromTrip(scope, req.params.id, { ...req.body, sinFactura: true });
+            res.status(data.created ? 201 : 200).json({ status: 'success', data });
+        }));
     router.post('/pagos/' + scope + '/desde-viaje/:id', requirePermission('viajes'), validateBody(InvoiceFromTripSchema),
         asyncHandler(async (req: Request, res: Response) => {
             const data = await registerInvoiceFromTrip(scope, req.params.id, req.body);

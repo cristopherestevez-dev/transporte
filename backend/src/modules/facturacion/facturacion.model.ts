@@ -8,6 +8,7 @@ export interface IFacturacion extends Document {
     numero_comprobante: string;
     detalle?: string;
     viajeId?: string | null;
+    sinFactura?: boolean;
     estado: 'pendiente' | 'cobrado' | 'pagado' | 'vencido' | 'pago_parcial';
     moneda?: 'ARS' | 'USD' | 'CLP';
     monto: number;
@@ -31,6 +32,7 @@ const facturacionFields = {
     numero_comprobante: { type: String, required: true },
     detalle: { type: String, trim: true, maxlength: 2000 },
     viajeId: { type: String, default: null, index: true },
+    sinFactura: { type: Boolean, default: false },
     estado: { type: String, enum: ['pendiente', 'cobrado', 'pagado', 'vencido', 'pago_parcial'], default: 'pendiente' },
     moneda: { type: String, enum: ['ARS', 'USD', 'CLP'] },
     monto: { type: Number, required: true, min: 0 },

@@ -25,7 +25,7 @@ function Firma({ onChange }) {
   return <div><p className="text-sm font-medium mb-2">Firma del autorizante</p><canvas ref={canvas} width={600} height={180} aria-label="Dibujá tu firma con el mouse o el dedo" className="w-full h-44 bg-white border border-divider rounded-[10px] touch-none" onPointerDown={event => { const ctx = canvas.current.getContext('2d'); drawing.current = true; canvas.current.setPointerCapture(event.pointerId); ctx.strokeStyle = '#172033'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(...position(event)); }} onPointerMove={event => { if (!drawing.current) return; ink.current = true; const ctx = canvas.current.getContext('2d'); ctx.lineTo(...position(event)); ctx.stroke(); }} onPointerUp={end} onPointerCancel={end} /><Button native type="button" className="text-sm text-primary mt-2" onClick={() => { canvas.current.getContext('2d').clearRect(0, 0, 600, 180); ink.current = false; onChange(''); }}>Limpiar firma</Button></div>;
 }
 
-export default function ComprobanteOperacion({ item, onChange, invoices }) {
+export default function ComprobanteOperacion({ item, onChange, invoices, initialAction, onInitialActionConsumed }) {
   const chequeFieldId = useId();
   const grouped = Boolean(invoices);
   const payment = item.endpoint.startsWith('pagos');
@@ -61,6 +61,9 @@ export default function ComprobanteOperacion({ item, onChange, invoices }) {
     catch (err) { setError(err.message); }
     finally { setBusy(false); }
   };
+  useEffect(() => {
+    if (initialAction && !completed) { open('movimiento', initialAction); onInitialActionConsumed?.(); }
+  }, [initialAction]);
   const submit = async event => {
     event.preventDefault(); setBusy(true); setError('');
     try {

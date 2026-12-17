@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { amounts, summarize } from '../src/lib/balance.mjs';
+import { amounts, summarize, balanceRows } from '../src/lib/balance.mjs';
 
 test('partial and overdue payments retain only the unpaid remainder', () => {
   assert.deepEqual(amounts({ monto: 100.25, monto_pagado: 40, estado: 'vencido' }), { total: 10025, paid: 4000, pending: 6025 });
@@ -18,4 +18,19 @@ test('credit notes reduce billing and retain cent precision', () => {
   assert.equal(result.receivable, 5015);
   assert.equal(result.payable, 0);
   assert.equal(result.pending, 5015);
+});
+
+test('carrier payments without invoices affect cash and outstanding debt without inflating billing', () => {
+  const receipt = { direction: 'recibida', tipo_comprobante: 'recibo', sinFactura: true, monto: 1000, monto_pagado: 400, estado: 'pago_parcial' };
+  const rows = balanceRows([receipt, { tipo_comprobante: 'recibo', direction: 'recibida', monto: 1000, estado: 'pagado' }]);
+  assert.equal(rows.length, 1);
+  const partial = summarize(rows);
+  assert.equal(partial.received, 0);
+  assert.equal(partial.paid, 40000);
+  assert.equal(partial.payable, 60000);
+  assert.equal(partial.cash, -40000);
+  const full = summarize([{ ...receipt, monto_pagado: 1000, estado: 'pagado' }]);
+  assert.equal(full.paid, 100000);
+  assert.equal(full.payable, 0);
+  assert.equal(full.received, 0);
 });

@@ -113,6 +113,30 @@ test('real MongoDB: application workflows and security boundaries', { timeout: 1
       assert.equal((await admin('GET', endpoint)).length, 1);
       assert.deepEqual(await admin('GET', endpoint + '/' + doc._id), pdf);
     });
+    await t.test('carrier trips without invoices support partial and full payments without changing operation status', async () => {
+      const carrier = await log('POST', '/fleteros', { nombre: 'Fletero de prueba', cuil_cuit: '30123456789', tipo: 'EMPRESA' }, 201);
+      for (const scope of ['nacionales', 'internacionales']) {
+        const carrierTrip = await log('POST', '/viajes/' + scope, { origen: 'Mendoza', destino: 'Destino', fecha_salida: '2026-01-25', tipoAsignacion: 'fletero', asignadoId: carrier._id, proveedorId: provider._id }, 201);
+        const route = '/facturacion/pagos/' + scope + '/recibo-viaje/' + carrierTrip._id;
+        const fields = { monto: 1000, moneda: 'ARS', fecha: '2026-01-25', plazo: 0 };
+        await other('POST', route, fields, 404);
+        const registered = await admin('POST', route, fields, 201);
+        assert.equal(registered.payment.tipo_comprobante, 'recibo');
+        assert.equal(registered.payment.sinFactura, true);
+        assert.equal(registered.payment.viajeId, carrierTrip._id);
+        const retry = await admin('POST', route, fields);
+        assert.equal(retry.payment._id, registered.payment._id);
+        const endpoint = '/facturacion/pagos/' + scope + '/' + registered.payment._id;
+        const movement = { fecha: '2026-01-25', monto: 400, metodos_pago: { transferencia: { enabled: true, monto: 400 } } };
+        const partial = await admin('PATCH', endpoint, { historial_pagos: [movement] });
+        assert.equal(partial.estado, 'pago_parcial');
+        assert.equal(partial.monto_restante, 600);
+        const paid = await admin('PATCH', endpoint, { historial_pagos: [...partial.historial_pagos, { ...movement, monto: 600, metodos_pago: { efectivo: { enabled: true, monto: 600 } } }] });
+        assert.equal(paid.estado, 'pagado');
+        assert.equal(paid.monto_restante, 0);
+        assert.equal((await log('GET', '/viajes/' + scope + '/' + carrierTrip._id)).estado, carrierTrip.estado);
+      }
+    });
     await t.test('close, reopen and reclose historical sheet keep ID and audit trail', async () => {
       sheet = await log('POST', '/planillas-chofer', { choferId: String(driver._id), mes: '2026-01' }, 201);
       await other('GET', '/planillas-chofer/' + sheet._id, undefined, 404);
