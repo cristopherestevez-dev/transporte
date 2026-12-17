@@ -78,9 +78,9 @@ class ApiService {
   async delete(endpoint) {
     const res = await fetch(`${API_URL}${endpoint}`, {
       method: "DELETE",
+      headers: { "Content-Type": "application/json" },
     });
-    if (!res.ok && res.status !== 204)
-      throw new Error(`Error HTTP: ${res.status}`);
+    await checkResponse(res);
     notifyFinancialChange(endpoint);
     return true;
   }
