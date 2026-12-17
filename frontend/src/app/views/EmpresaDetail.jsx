@@ -22,6 +22,7 @@ import Pagination, { PageSizeSelect } from '../components/ui/Pagination/Paginati
 import { companyActivity, tripPerformer } from "@/lib/company-activity.mjs";
 import { amounts, summarize } from '@/lib/balance.mjs';
 import FacturaAdjunto from '@/app/components/ui/FacturaAdjunto/FacturaAdjunto';
+import ComprobanteOperacion from '@/app/components/ui/ComprobanteOperacion/ComprobanteOperacion';
 
 import { useAuth } from "../contexts/AuthContext";
 
@@ -483,7 +484,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
 
                         <CopyableTableCell className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).paid, item.moneda || 'Sin definir')}</CopyableTableCell>
                         <CopyableTableCell className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).pending, item.moneda || 'Sin definir')}</CopyableTableCell>
-                        <CopyableTableCell className="px-4 py-3 text-sm whitespace-nowrap">{({ pendiente: 'Pendiente', vencido: 'Vencido', pago_parcial: item.endpoint.startsWith('pagos') ? 'Pago parcial' : 'Cobro parcial', pagado: 'Pagado', cobrado: 'Cobrado' })[item.estado] || '—'}</CopyableTableCell>
+                        <CopyableTableCell className="px-4 py-3 text-sm whitespace-nowrap"><ComprobanteOperacion item={item} onChange={saved => setFacturas(previous => previous.map(row => row.endpoint === item.endpoint && String(row._id || row.id) === String(item._id || item.id) ? { ...row, ...saved } : row))} /></CopyableTableCell>
                         <CopyableTableCell className="company-actions-cell bg-content1 px-3 py-3 text-center"><RowActionsMenu label="Acciones del viaje y la factura">
                           {item.trips.map(editTripButton)}
                           <TripDocuments invoice={item} menuItem />
