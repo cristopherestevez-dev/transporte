@@ -15,7 +15,7 @@ export default function TripGroupPayment({ trips, carrier, onSaved }) {
     setPrepared(invoices); setOpen(false);
   }
   return <><Button native type="button" onClick={() => { setPrepared(null); setOpen(true); }} className="rounded-lg bg-primary px-3 py-2 text-primary-foreground">Pagar {trips.length} viajes en una orden</Button>
-    <AppDialog isOpen={open} onClose={() => setOpen(false)}><form onSubmit={prepare}><DialogHeader>Importes de los viajes seleccionados</DialogHeader><DialogBody>
+    <AppDialog isOpen={open} onClose={() => setOpen(false)}><form onSubmit={prepare} className="flex min-h-0 flex-1 flex-col overflow-hidden [&>.modal__header]:shrink-0 [&>.modal__footer]:shrink-0"><DialogHeader>Importes de los viajes seleccionados</DialogHeader><DialogBody>
       <p className="text-sm text-default-500">Los pagos se registrarán juntos únicamente al confirmar la orden firmada.</p>
       <label>Moneda<select className={field} value={selectedCurrency} disabled={trips.some(row => !row.isTrip)} onChange={e => setCurrency(e.target.value)}>{['ARS','USD','CLP'].map(value => <option key={value}>{value}</option>)}</select></label>
       {trips.map(trip => trip.isTrip ? <label key={trip._id || trip.id} className="grid gap-1">Viaje {trip.codigoViaje || trip.numeroOperativo} · {trip.origen} → {trip.destino}<input required type="number" min="0.01" step="0.01" className={field} value={amounts[trip._id || trip.id] || ''} onChange={e => setAmounts({ ...amounts, [trip._id || trip.id]: e.target.value })} /></label> : <p key={trip._id}>Comprobante {trip.numero_comprobante} · Saldo pendiente: {pendingPayment(trip).toLocaleString('es-AR')} {selectedCurrency}</p>)}

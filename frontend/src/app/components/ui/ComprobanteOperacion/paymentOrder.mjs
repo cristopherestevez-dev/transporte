@@ -119,7 +119,7 @@ export function createPaymentOrder({ item, company, form, signature, remaining, 
   ]);
   details([
     [['Importe de la factura', money(item.monto)], ['Saldo pendiente', money(remaining)]],
-    [['Pagado acumulado', money(item.monto_pagado)]],
+    [['Pagado acumulado', money(item.monto_pagado)], ...(item.ajuste_saldo ? [['Diferencia cancelada', money(item.ajuste_saldo)]] : [])],
   ]);
   y += 2;
 

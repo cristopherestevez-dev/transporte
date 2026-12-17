@@ -3,7 +3,7 @@ export function amounts(item) {
   const settled = item.estado === "pagado" || item.estado === "cobrado";
   const paid = item.monto_pagado == null ? (settled ? total : 0) : Math.max(0, Math.round(Number(item.monto_pagado) * 100));
   const sign = item.tipo_comprobante === "nota_credito" ? -1 : 1;
-  return { total: sign * total, paid: sign * paid, pending: sign * (total - paid) };
+  return { total: sign * total, paid: sign * paid, pending: sign * (total - paid - Math.round(Number(item.ajuste_saldo || 0) * 100)) };
 }
 
 export function balanceRows(rows) {

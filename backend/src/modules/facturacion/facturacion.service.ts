@@ -57,7 +57,7 @@ export class FacturacionService {
         return this.repository.create({ ...data, estado: 'pendiente', monto_pagado: 0, monto_restante: data.monto, historial_pagos: [] });
     }
 
-    async update(id: string, data: Partial<IFacturacion> & { version?: string; confirmar_diferencia?: boolean }, session?: ClientSession): Promise<IFacturacion> {
+    async update(id: string, data: Partial<IFacturacion> & { version?: string; confirmar_diferencia?: boolean; cancelar_saldo?: boolean }, session?: ClientSession): Promise<IFacturacion> {
         const current = await this.getById(id, session);
         if (data.version && new Date(data.version).getTime() !== new Date(current.updatedAt).getTime()) throw new AppError('El comprobante cambió. Recargá antes de editar', 409);
         const changed = ['fecha', 'tipo_comprobante', 'numero_comprobante', 'monto', 'moneda', 'viajeId'].filter(key => (data as any)[key] !== undefined && (data as any)[key] !== (current as any)[key] && !(key === 'viajeId' && !(data as any)[key] && !(current as any)[key]));
@@ -69,6 +69,7 @@ export class FacturacionService {
             if (existing.some(item => item._id.toString() !== id && item.cuit === current.cuit && item.tipo_comprobante === (data.tipo_comprobante ?? current.tipo_comprobante) && item.numero_comprobante === (data.numero_comprobante ?? current.numero_comprobante))) throw new AppError('Este comprobante ya está registrado para la empresa', 409);
         }
         const allowed = ['fecha', 'tipo_comprobante', 'numero_comprobante', 'monto', 'detalle', 'viajeId', 'moneda', 'estado', 'plazo', 'historial_pagos', 'metodos_pago', 'cheques', 'orden_pago_pdf', 'orden_pago_url'];
+        const cancelRemaining = data.cancelar_saldo === true;
         const confirmedDifference = data.confirmar_diferencia === true;
         data = Object.fromEntries(Object.entries(data).filter(([key]) => allowed.includes(key))) as Partial<IFacturacion>;
         if (data.monto !== undefined) data.monto_restante = Math.round((data.monto - (current.monto_pagado || 0)) * 100) / 100;
@@ -90,7 +91,7 @@ export class FacturacionService {
             }
             const payment = history[history.length - 1];
             const amount = payment?.monto;
-            const remaining = Math.round((current.monto - (current.monto_pagado || 0)) * 100) / 100;
+            const remaining = Math.round((current.monto - (current.monto_pagado || 0) - (current.ajuste_saldo || 0)) * 100) / 100;
             if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0 || (!isPayment && amount > remaining)) throw new AppError('Monto de pago inválido', 400);
             if (isPayment && amount > remaining && !confirmedDifference) throw new AppError('Confirmá la advertencia por el importe excedente', 400);
             const methods = payment.metodos_pago || {};
@@ -116,7 +117,7 @@ export class FacturacionService {
             }
             if (Math.abs(total - amount) > 0.005) throw new AppError('Los métodos no coinciden con el monto', 400);
             data.monto_pagado = Math.round(((current.monto_pagado || 0) + amount) * 100) / 100;
-            data.monto_restante = Math.round((current.monto - data.monto_pagado) * 100) / 100;
+            data.monto_restante = Math.round((current.monto - data.monto_pagado - (current.ajuste_saldo || 0)) * 100) / 100;
             data.estado = data.monto_restante <= 0 ? finalState : 'pago_parcial';
             data.metodos_pago = methods;
             data.cheques = payment.cheques || [];
@@ -125,6 +126,13 @@ export class FacturacionService {
         } else if (data.estado === 'cobrado') {
             data.monto_pagado = current.monto;
             data.monto_restante = 0;
+        }
+        if (cancelRemaining) {
+            const unpaid = data.monto_restante ?? Math.round((current.monto - (current.monto_pagado || 0) - (current.ajuste_saldo || 0)) * 100) / 100;
+            if (!isPayment || !confirmedDifference || unpaid <= 0) throw new AppError('Confirmá la cancelación del saldo pendiente de pago', 400);
+            data.ajuste_saldo = Math.round(((current.ajuste_saldo || 0) + unpaid) * 100) / 100;
+            data.monto_restante = 0;
+            data.estado = finalState;
         }
         const item = await this.repository.update(id, data, current.updatedAt, session);
         if (!item) throw new AppError('El comprobante cambió. Recargá e intentá nuevamente', 409);
@@ -139,7 +147,7 @@ export class FacturacionService {
                 for (const row of data.facturas) invoices.push(await this.getById(row.id, session));
                 const first = invoices[0];
                 const cents = (value: number | string) => Math.round(Number(value) * 100);
-                const balance = (invoice: IFacturacion) => cents(invoice.monto - (invoice.monto_pagado || 0));
+                const balance = (invoice: IFacturacion) => cents(invoice.monto - (invoice.monto_pagado || 0) - (invoice.ajuste_saldo || 0));
                 const name = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
                 const taxId = (value: string) => value.replace(/\D/g, '');
                 for (const [index, invoice] of invoices.entries()) {
@@ -174,6 +182,7 @@ export class FacturacionService {
                     throw new AppError('Las formas de pago deben coincidir con el importe de la orden', 400);
                 }
 
+                if (data.cancelar_saldo && cents(movement.monto) >= total) throw new AppError('La cancelación de saldo solo corresponde a pagos menores', 400);
                 if (cents(movement.monto) !== total && !data.confirmar_diferencia) throw new AppError('Confirmá la advertencia por la diferencia con el saldo pendiente', 400);
                 const saved: IFacturacion[] = [];
                 let index = 0;
@@ -181,7 +190,10 @@ export class FacturacionService {
                 for (const [position, invoice] of invoices.entries()) {
                     const allocated = position === invoices.length - 1 ? available : Math.min(balance(invoice), available);
                     available -= allocated;
-                    if (!allocated) { saved.push(invoice); continue; }
+                    if (!allocated) {
+                        saved.push(data.cancelar_saldo ? await this.update(String(invoice._id), { confirmar_diferencia: data.confirmar_diferencia, cancelar_saldo: true, orden_pago_pdf: data.orden_pago_pdf, orden_pago_url: data.orden_pago_url }, session) : invoice);
+                        continue;
+                    }
                     let pending = allocated;
                     const applied: typeof methods = {};
                     const appliedCheques: typeof cheques = [];
@@ -196,6 +208,7 @@ export class FacturacionService {
                     }
                     const payment = { ...movement, monto: allocated / 100, metodos_pago: applied, cheques: appliedCheques };
                     saved.push(await this.update(String(invoice._id), {
+                        cancelar_saldo: data.cancelar_saldo && allocated < balance(invoice),
                         confirmar_diferencia: data.confirmar_diferencia,
                         historial_pagos: [...(invoice.historial_pagos || []), payment],
                         orden_pago_pdf: data.orden_pago_pdf,

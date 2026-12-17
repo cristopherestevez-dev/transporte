@@ -34,6 +34,7 @@ export const CreateFacturacionSchema = z.object({
 
 export const UpdateFacturacionSchema = z.object({
     confirmar_diferencia: z.boolean().optional(),
+    cancelar_saldo: z.boolean().optional(),
     viajeId: CreateFacturacionSchema.shape.viajeId,
     fecha: CreateFacturacionSchema.shape.fecha.optional(),
     tipo_comprobante: CreateFacturacionSchema.shape.tipo_comprobante.optional(),
@@ -51,6 +52,7 @@ export const UpdateFacturacionSchema = z.object({
 
 export const GroupPaymentSchema = z.object({
     confirmar_diferencia: z.boolean().optional(),
+    cancelar_saldo: z.boolean().optional(),
     facturas: z.array(z.object({
         id: z.string().regex(/^[0-9a-f]{24}$/i).transform(id => id.toLowerCase()),
         version: z.string().datetime(),

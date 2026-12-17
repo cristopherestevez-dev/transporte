@@ -41,3 +41,10 @@ test('excess payments preserve actual cash and the credit balance', () => {
   assert.equal(result.payable, -500);
   assert.equal(result.cash, -100500);
 });
+
+test('cancelled differences clear debt without changing the cash actually paid', () => {
+  const result = summarize([{ direction: 'recibida', monto: 1000, monto_pagado: 990, ajuste_saldo: 10, estado: 'pagado' }]);
+  assert.equal(result.paid, 99000);
+  assert.equal(result.payable, 0);
+  assert.equal(result.cash, -99000);
+});

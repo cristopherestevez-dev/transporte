@@ -205,6 +205,23 @@ test('real MongoDB: application workflows and security boundaries', { timeout: 1
         }
       }
     });
+    await t.test('users can cancel an unpaid difference without recording fictitious funds', async () => {
+      const invoice = await admin('POST', '/facturacion/pagos/nacionales', { fecha: '2026-01-25', razon_social: 'Cancelacion', cuit: '30123456003', tipo_comprobante: 'factura_a', numero_comprobante: 'CANCEL-1', moneda: 'ARS', monto: 1000, plazo: 30 }, 201);
+      const endpoint = '/facturacion/pagos/nacionales/' + invoice._id;
+      const body = { cancelar_saldo: true, historial_pagos: [{ fecha: '2026-01-25', monto: 990, metodos_pago: { efectivo: { enabled: true, monto: 990 } } }] };
+      await admin('PATCH', endpoint, body, 400);
+      const saved = await admin('PATCH', endpoint, { ...body, confirmar_diferencia: true });
+      assert.equal(saved.estado, 'pagado'); assert.equal(saved.monto_pagado, 990); assert.equal(saved.monto_restante, 0); assert.equal(saved.ajuste_saldo, 10);
+    });
+    await t.test('partial grouped orders can cancel the remaining debt including unpaid rows', { skip: !replica }, async () => {
+      const rows = [];
+      for (let i = 0; i < 2; i++) rows.push(await admin('POST', '/facturacion/pagos/nacionales', { fecha: '2026-01-25', razon_social: 'Cancelacion grupo', cuit: '30123456004', tipo_comprobante: 'factura_a', numero_comprobante: `CANCEL-G-${i}`, moneda: 'ARS', monto: 100, plazo: 30 }, 201));
+      const body = { facturas: rows.map(row => ({ id: row._id, version: row.updatedAt })), confirmar_diferencia: true, cancelar_saldo: true, pago: { fecha: '2026-01-25', monto: 50, metodos_pago: { efectivo: { enabled: true, monto: 50 } } }, orden_pago_pdf: 'cancelacion.pdf', orden_pago_url: 'data:application/pdf;base64,' + pdf.toString('base64') };
+      const saved = await admin('POST', '/facturacion/pagos/nacionales/orden-agrupada', body, 201);
+      assert.ok(saved.every(row => row.estado === 'pagado' && row.monto_restante === 0));
+      assert.equal(saved.reduce((sum, row) => sum + (row.monto_pagado || 0), 0), 50);
+      assert.equal(saved.reduce((sum, row) => sum + row.ajuste_saldo, 0), 150);
+    });
     await t.test('close, reopen and reclose historical sheet keep ID and audit trail', async () => {
       sheet = await log('POST', '/planillas-chofer', { choferId: String(driver._id), mes: '2026-01' }, 201);
       await other('GET', '/planillas-chofer/' + sheet._id, undefined, 404);

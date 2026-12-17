@@ -1,6 +1,6 @@
 export const paymentKey = row => `${row.endpoint}/${row._id || row.id}`;
 export const paymentScope = row => row.isTrip ? row.scope : row.endpoint?.split('/')[1];
-export const pendingPayment = row => Math.round((Number(row.monto || 0) - Number(row.monto_pagado || 0)) * 100) / 100;
+export const pendingPayment = row => Math.round((Number(row.monto || 0) - Number(row.monto_pagado || 0) - Number(row.ajuste_saldo || 0)) * 100) / 100;
 export function canGroupPayment(row, selected = []) {
   if (row.isTrip) return !!row._id && ['nacionales', 'internacionales'].includes(row.scope) && selected.length < 50 && selected.every(item => paymentScope(item) === row.scope);
   if (row.isTrip || !row._id || !row.updatedAt || !row.endpoint?.startsWith('pagos/') || !row.moneda || ['pagado', 'cobrado'].includes(row.estado) || pendingPayment(row) <= 0 || row.tipo_comprobante === 'nota_credito') return false;

@@ -15,6 +15,7 @@ export interface IFacturacion extends Document {
     plazo: number;
     monto_pagado?: number;
     monto_restante?: number;
+    ajuste_saldo?: number;
     historial_pagos?: any[];
     metodos_pago?: any;
     cheques?: any[];
@@ -39,6 +40,7 @@ const facturacionFields = {
     plazo: { type: Number, default: 30, min: 0 },
     monto_pagado: { type: Number, min: 0 },
     monto_restante: { type: Number },
+    ajuste_saldo: { type: Number, min: 0, default: 0 },
     historial_pagos: { type: [Schema.Types.Mixed], default: [] },
     metodos_pago: { type: Schema.Types.Mixed },
     cheques: { type: [Schema.Types.Mixed], default: [] },
