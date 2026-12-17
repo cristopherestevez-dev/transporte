@@ -129,10 +129,10 @@ export class FacturacionService {
         return item;
     }
 
-    async settleGroup(data: z.infer<typeof GroupPaymentSchema>): Promise<IFacturacion[]> {
-        const session = await mongoose.startSession();
+    async settleGroup(data: z.infer<typeof GroupPaymentSchema>, providedSession?: ClientSession): Promise<IFacturacion[]> {
+        const session = providedSession || await mongoose.startSession();
         try {
-            return await session.withTransaction(async () => {
+            const settle = async () => {
                 const invoices: IFacturacion[] = [];
                 for (const row of data.facturas) invoices.push(await this.getById(row.id, session));
                 const first = invoices[0];
@@ -195,14 +195,15 @@ export class FacturacionService {
                     }, session));
                 }
                 return saved;
-            });
+            };
+            return providedSession ? await settle() : await session.withTransaction(settle);
         } catch (error) {
             if ((error as { code?: number })?.code === 20) {
                 throw new AppError('El pago agrupado requiere MongoDB con transacciones habilitadas', 503);
             }
             throw error;
         } finally {
-            await session.endSession();
+            if (!providedSession) await session.endSession();
         }
     }
 

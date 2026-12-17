@@ -25,7 +25,7 @@ function Firma({ onChange }) {
   return <div><p className="text-sm font-medium mb-2">Firma del autorizante</p><canvas ref={canvas} width={600} height={180} aria-label="Dibujá tu firma con el mouse o el dedo" className="w-full h-44 bg-white border border-divider rounded-[10px] touch-none" onPointerDown={event => { const ctx = canvas.current.getContext('2d'); drawing.current = true; canvas.current.setPointerCapture(event.pointerId); ctx.strokeStyle = '#172033'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(...position(event)); }} onPointerMove={event => { if (!drawing.current) return; ink.current = true; const ctx = canvas.current.getContext('2d'); ctx.lineTo(...position(event)); ctx.stroke(); }} onPointerUp={end} onPointerCancel={end} /><Button native type="button" className="text-sm text-primary mt-2" onClick={() => { canvas.current.getContext('2d').clearRect(0, 0, 600, 180); ink.current = false; onChange(''); }}>Limpiar firma</Button></div>;
 }
 
-export default function ComprobanteOperacion({ item, onChange, invoices, initialAction, onInitialActionConsumed }) {
+export default function ComprobanteOperacion({ item, onChange, invoices, initialAction, onInitialActionConsumed, unregisteredTrips = false }) {
   const chequeFieldId = useId();
   const grouped = Boolean(invoices);
   const payment = item.endpoint.startsWith('pagos');
@@ -62,7 +62,7 @@ export default function ComprobanteOperacion({ item, onChange, invoices, initial
     finally { setBusy(false); }
   };
   useEffect(() => {
-    if (initialAction && !completed) { open('movimiento', initialAction); onInitialActionConsumed?.(); }
+    if (initialAction && !completed) { open(grouped ? 'grupo' : 'movimiento', initialAction); onInitialActionConsumed?.(); }
   }, [initialAction]);
   const submit = async event => {
     event.preventDefault(); setBusy(true); setError('');
@@ -96,8 +96,8 @@ export default function ComprobanteOperacion({ item, onChange, invoices, initial
             company, form, signature, remaining: 0, methods: paymentMethods, invoices,
           });
           const orden_pago_pdf = 'orden_pago_agrupada_' + form.fecha + '.pdf';
-          const saved = await api.post('/facturacion/' + item.endpoint + '/orden-agrupada', {
-            facturas: invoices.map(invoice => ({ id: invoice._id, version: invoice.updatedAt })),
+          const saved = await api.post('/facturacion/' + item.endpoint + (unregisteredTrips ? '/orden-viajes' : '/orden-agrupada'), {
+            ...(unregisteredTrips ? { viajes: invoices.map(invoice => ({ id: invoice._id, monto: invoice.monto })), moneda: item.moneda } : { facturas: invoices.map(invoice => ({ id: invoice._id, version: invoice.updatedAt })) }),
             pago: movement, orden_pago_pdf, orden_pago_url: doc.output('datauristring').replace(/;filename=[^;]+/, ''),
           });
           onChange(saved);

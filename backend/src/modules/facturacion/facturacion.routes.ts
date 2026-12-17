@@ -9,7 +9,10 @@ import {
 import { asyncHandler } from '../../shared/asyncHandler';
 
 import { validateBody } from '../../shared/middleware/validationMiddleware';
-import { CreateFacturacionSchema, GroupPaymentSchema, UpdateFacturacionSchema } from './facturacion.dto';
+import { CreateFacturacionSchema, GroupPaymentSchema, GroupTripPaymentSchema, UpdateFacturacionSchema } from './facturacion.dto';
+import mongoose from 'mongoose';
+import { AppError } from '../../shared/errors/AppError';
+import { isStandaloneTransactionError } from '../../shared/mongoTransactions';
 import { archivosRoutes } from './facturacion.archivos';
 import { documentosViajeRoutes } from '../viajes/viajes.documentos';
 
@@ -37,6 +40,24 @@ router.patch('/cobranzas/internacionales/:id', validateBody(UpdateFacturacionSch
 router.delete('/cobranzas/internacionales/:id', asyncHandler(cobranzasInternacionalesController.delete));
 
 for (const [scope, service] of [['nacionales', pagosNacionalesService], ['internacionales', pagosInternacionalesService]] as const) {
+    router.post('/pagos/' + scope + '/orden-viajes', validateBody(GroupTripPaymentSchema), asyncHandler(async (req: Request, res: Response) => {
+        const session = await mongoose.startSession();
+        try {
+            const data = await session.withTransaction(async () => {
+                const invoices = [];
+                for (const trip of req.body.viajes) {
+                    const result = await registerInvoiceFromTrip(scope, trip.id, { monto: trip.monto, moneda: req.body.moneda, fecha: req.body.pago.fecha, plazo: 0, sinFactura: true }, session);
+                    if (!result.created) throw new AppError('Un viaje ya tiene un pago registrado. Actualizá la lista y seleccioná su comprobante', 409);
+                    invoices.push({ id: String(result.payment._id), version: result.payment.updatedAt.toISOString() });
+                }
+                return service.settleGroup({ facturas: invoices, pago: req.body.pago, orden_pago_pdf: req.body.orden_pago_pdf, orden_pago_url: req.body.orden_pago_url }, session);
+            });
+            res.status(201).json({ status: 'success', data });
+        } catch (error) {
+            if (isStandaloneTransactionError(error)) throw new AppError('Para pagar varios viajes juntos, MongoDB debe tener transacciones habilitadas', 503);
+            throw error;
+        } finally { await session.endSession(); }
+    }));
     router.post('/pagos/' + scope + '/recibo-viaje/:id', validateBody(InvoiceFromTripSchema.omit({ sinFactura: true })),
         asyncHandler(async (req: Request, res: Response) => {
             const data = await registerInvoiceFromTrip(scope, req.params.id, { ...req.body, sinFactura: true });

@@ -16,11 +16,13 @@ import api from "@/services/api";
 import { AppDialog, DialogHeader, DialogBody, DialogFooter } from "@/app/components/ui/ModalWrapper/AppDialog";
 import TripDocuments from "@/app/components/TripDocuments";
 import TripCarrierPayment from "@/app/components/TripCarrierPayment";
+import TripGroupPayment from "@/app/components/TripGroupPayment";
 import TripEditDialog from "@/app/components/TripEditDialog";
 import InvoiceRegistration from "@/app/components/InvoiceRegistration";
 import SelectSearch from "../components/ui/SelectSearch/Select";
 import Pagination, { PageSizeSelect } from '../components/ui/Pagination/Pagination';
 import { companyActivity, tripPerformer } from "@/lib/company-activity.mjs";
+import { paymentKey, pendingPayment, canGroupPayment, groupedPayment } from '@/lib/company-payment-group.mjs';
 import { amounts, summarize, balanceRows } from '@/lib/balance.mjs';
 import FacturaAdjunto from '@/app/components/ui/FacturaAdjunto/FacturaAdjunto';
 import ComprobanteOperacion from '@/app/components/ui/ComprobanteOperacion/ComprobanteOperacion';
@@ -94,8 +96,17 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
     finally { setDeleteBusy(false); }
   }
   const [facturas, setFacturas] = useState([]);
-  const [pendingCarrierPayment, setPendingCarrierPayment] = useState(null);
   const [viajes, setViajes] = useState([]);
+  const [selectedPayments, setSelectedPayments] = useState([]);
+  const canGroup = tipo === 'fletero' && canViewBilling;
+  const paymentGroup = companyActivity(facturas, viajes, tipo).filter(row => selectedPayments.includes(paymentKey(row)) && canGroupPayment(row));
+  const groupItem = paymentGroup[0]?.isTrip ? null : groupedPayment(paymentGroup);
+  useEffect(() => { setSelectedPayments([]); }, [id, tipo]);
+  const paymentCheckbox = item => {
+    const key = paymentKey(item), checked = selectedPayments.includes(key);
+    return <td className="w-12 px-4 py-3 text-center align-middle"><input type="checkbox" className="size-4 align-middle accent-primary" aria-label={`Seleccionar pago ${item.numero_comprobante || item.codigoViaje || ''}`} checked={checked} disabled={!checked && !canGroupPayment(item, paymentGroup)} onChange={() => setSelectedPayments(previous => checked ? previous.filter(value => value !== key) : [...previous, key])} /></td>;
+  };
+  const [pendingCarrierPayment, setPendingCarrierPayment] = useState(null);
   const [tripError, setTripError] = useState('');
   const canViewTrips = tienePermiso("viajes") || tienePermiso("cotizador");
   function saveTripAttachment(trip, archivoPago) {
@@ -346,12 +357,23 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
           <PageSizeSelect {...pageControls} />
         </div>
 
+        {canGroup && <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-divider bg-content1 p-4 text-sm">
+          <span>Seleccioná dos o más pagos del mismo ámbito y moneda para emitir una sola orden.</span>
+          {paymentGroup.length > 0 && <><strong>{paymentGroup.length} {paymentGroup[0].isTrip ? "viajes seleccionados" : `pagos seleccionados · ${paymentGroup.reduce((sum, row) => sum + Math.round(pendingPayment(row) * 100), 0) / 100} ${groupItem.moneda}`}</strong><Button native type="button" onClick={() => setSelectedPayments([])} className="text-primary">Limpiar selección</Button></>}
+          {paymentGroup.length > 1 && paymentGroup[0].isTrip && <TripGroupPayment key={paymentGroup.map(paymentKey).join('|')} trips={paymentGroup} carrier={empresa} onSaved={saved => { setFacturas(previous => [...previous, ...saved.map(row => ({ ...row, endpoint: `pagos/${paymentGroup[0].scope}` }))]); setSelectedPayments([]); }} />}
+          {paymentGroup.length > 1 && !paymentGroup[0].isTrip && <ComprobanteOperacion key={paymentGroup.map(paymentKey).join('|')} item={groupItem} invoices={paymentGroup.map(row => ({ ...row, importeOrden: pendingPayment(row) }))} onChange={saved => {
+            const updates = new Map(saved.map(row => [paymentKey({ ...row, endpoint: groupItem.endpoint }), row]));
+            setFacturas(previous => previous.map(row => updates.has(paymentKey(row)) ? { ...row, ...updates.get(paymentKey(row)) } : row));
+            setSelectedPayments([]);
+          }} />}
+        </div>}
         {/* Table */}
         <div className="min-w-0 bg-content1 rounded-xl">
           <div className="table-frame">
             <table className="w-full border-collapse">
               <thead className="bg-brand-navy">
                 <tr>
+                  {canGroup && <th className="w-12 px-4 py-3 text-center text-xs text-white">Seleccionar</th>}
                   <th className="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">
                     Fecha
                   </th>
@@ -389,7 +411,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                 {filteredFacturas.length === 0 ? (
                   <tr>
                     <CopyableTableCell
-                      colSpan={13}
+                      colSpan={canGroup ? 14 : 13}
                       className="px-4 py-12 text-center text-foreground/50"
                     >
                       No se encontraron viajes ni facturas para esta empresa.
@@ -398,6 +420,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                 ) : (
                   shownFacturas.map((item) => {
                     if (item.isTrip) return <tr key={`${item.endpoint}/${item._id || item.id}`} className="bg-content1 hover:bg-content2 transition-colors border-b border-divider">
+                      {canGroup && paymentCheckbox(item)}
                       <CopyableTableCell className="px-4 py-3 text-sm">{item.fecha || '—'}</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-sm font-mono">{tripLinks(item.trips)}</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-sm font-mono">{item.numero_comprobante?.trim() || 'Sin facturar'}</CopyableTableCell>
@@ -421,6 +444,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                         className="bg-content1 hover:bg-content2 transition-colors border-b border-divider"
                       >
                         {/* Fecha */}
+                        {canGroup && paymentCheckbox(item)}
                         <CopyableTableCell className="px-4 py-3 text-sm text-foreground">
                           {item.fecha || "-"}
                         </CopyableTableCell>

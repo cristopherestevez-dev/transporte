@@ -137,6 +137,26 @@ test('real MongoDB: application workflows and security boundaries', { timeout: 1
         assert.equal((await log('GET', '/viajes/' + scope + '/' + carrierTrip._id)).estado, carrierTrip.estado);
       }
     });
+    await t.test('one order creates and pays multiple unregistered carrier trips atomically', async () => {
+      const carrier = await log('POST', '/fleteros', { nombre: 'Fletero agrupado', cuil_cuit: '30987654321', tipo: 'EMPRESA' }, 201);
+      for (const scope of ['nacionales', 'internacionales']) {
+        const trips = [];
+        for (let i = 0; i < 3; i++) trips.push(await log('POST', '/viajes/' + scope, { origen: 'Origen', destino: 'Destino', fecha_salida: '2026-01-25', tipoAsignacion: 'fletero', asignadoId: carrier._id }, 201));
+        const endpoint = '/facturacion/pagos/' + scope + '/orden-viajes';
+        const body = { viajes: trips.map((trip, index) => ({ id: trip._id, monto: index ? 200 : 100 })), moneda: 'ARS', pago: { fecha: '2026-01-25', monto: 500, metodos_pago: { transferencia: { enabled: true, monto: 500 } } }, orden_pago_pdf: 'orden.pdf', orden_pago_url: 'data:application/pdf;base64,' + pdf.toString('base64') };
+        await other('POST', endpoint, body, replica ? 404 : 503);
+        if (!replica) { await admin('POST', endpoint, body, 503); }
+        else {
+          await admin('POST', endpoint, { ...body, pago: { ...body.pago, monto: 299 } }, 400);
+          const recordsAfterFailure = await admin('GET', '/facturacion/pagos/' + scope);
+          assert.equal(recordsAfterFailure.filter(row => trips.some(trip => trip._id === row.viajeId)).length, 0);
+          const saved = await admin('POST', endpoint, body, 201);
+          assert.equal(saved.length, 3);
+          assert.ok(saved.every(row => row.estado === 'pagado' && row.monto_restante === 0 && row.orden_pago_url === body.orden_pago_url));
+          await admin('POST', endpoint, body, 409);
+        }
+      }
+    });
     await t.test('close, reopen and reclose historical sheet keep ID and audit trail', async () => {
       sheet = await log('POST', '/planillas-chofer', { choferId: String(driver._id), mes: '2026-01' }, 201);
       await other('GET', '/planillas-chofer/' + sheet._id, undefined, 404);
