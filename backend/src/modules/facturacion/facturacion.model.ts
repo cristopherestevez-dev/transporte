@@ -38,7 +38,7 @@ const facturacionFields = {
     monto: { type: Number, required: true, min: 0 },
     plazo: { type: Number, default: 30, min: 0 },
     monto_pagado: { type: Number, min: 0 },
-    monto_restante: { type: Number, min: 0 },
+    monto_restante: { type: Number },
     historial_pagos: { type: [Schema.Types.Mixed], default: [] },
     metodos_pago: { type: Schema.Types.Mixed },
     cheques: { type: [Schema.Types.Mixed], default: [] },

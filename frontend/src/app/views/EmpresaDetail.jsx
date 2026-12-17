@@ -22,7 +22,7 @@ import InvoiceRegistration from "@/app/components/InvoiceRegistration";
 import SelectSearch from "../components/ui/SelectSearch/Select";
 import Pagination, { PageSizeSelect } from '../components/ui/Pagination/Pagination';
 import { companyActivity, tripPerformer } from "@/lib/company-activity.mjs";
-import { paymentKey, pendingPayment, canGroupPayment, groupedPayment } from '@/lib/company-payment-group.mjs';
+import { paymentKey, paymentScope, pendingPayment, canGroupPayment, groupedPayment } from '@/lib/company-payment-group.mjs';
 import { amounts, summarize, balanceRows } from '@/lib/balance.mjs';
 import FacturaAdjunto from '@/app/components/ui/FacturaAdjunto/FacturaAdjunto';
 import ComprobanteOperacion from '@/app/components/ui/ComprobanteOperacion/ComprobanteOperacion';
@@ -100,7 +100,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
   const [selectedPayments, setSelectedPayments] = useState([]);
   const canGroup = tipo === 'fletero' && canViewBilling;
   const paymentGroup = companyActivity(facturas, viajes, tipo).filter(row => selectedPayments.includes(paymentKey(row)) && canGroupPayment(row));
-  const groupItem = paymentGroup[0]?.isTrip ? null : groupedPayment(paymentGroup);
+  const groupItem = paymentGroup.some(row => row.isTrip) ? null : groupedPayment(paymentGroup);
   useEffect(() => { setSelectedPayments([]); }, [id, tipo]);
   const paymentCheckbox = item => {
     const key = paymentKey(item), checked = selectedPayments.includes(key);
@@ -359,9 +359,9 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
 
         {canGroup && <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-divider bg-content1 p-4 text-sm">
           <span>Seleccioná dos o más pagos del mismo ámbito y moneda para emitir una sola orden.</span>
-          {paymentGroup.length > 0 && <><strong>{paymentGroup.length} {paymentGroup[0].isTrip ? "viajes seleccionados" : `pagos seleccionados · ${paymentGroup.reduce((sum, row) => sum + Math.round(pendingPayment(row) * 100), 0) / 100} ${groupItem.moneda}`}</strong><Button native type="button" onClick={() => setSelectedPayments([])} className="inline-flex min-h-10 items-center justify-center rounded-lg px-4 py-2 font-medium text-primary hover:bg-primary/10">Limpiar selección</Button></>}
-          {paymentGroup.length > 1 && paymentGroup[0].isTrip && <TripGroupPayment key={paymentGroup.map(paymentKey).join('|')} trips={paymentGroup} carrier={empresa} onSaved={saved => { setFacturas(previous => [...previous, ...saved.map(row => ({ ...row, endpoint: `pagos/${paymentGroup[0].scope}` }))]); setSelectedPayments([]); }} />}
-          {paymentGroup.length > 1 && !paymentGroup[0].isTrip && <ComprobanteOperacion key={paymentGroup.map(paymentKey).join('|')} item={groupItem} invoices={paymentGroup.map(row => ({ ...row, importeOrden: pendingPayment(row) }))} onChange={saved => {
+          {paymentGroup.length > 0 && <><strong>{paymentGroup.length} {paymentGroup.some(row => row.isTrip) ? "viajes seleccionados" : `pagos seleccionados · ${paymentGroup.reduce((sum, row) => sum + Math.round(pendingPayment(row) * 100), 0) / 100} ${groupItem.moneda}`}</strong><Button native type="button" onClick={() => setSelectedPayments([])} className="inline-flex min-h-10 items-center justify-center rounded-lg px-4 py-2 font-medium text-primary hover:bg-primary/10">Limpiar selección</Button></>}
+          {paymentGroup.length > 1 && paymentGroup.some(row => row.isTrip) && <TripGroupPayment key={paymentGroup.map(paymentKey).join('|')} trips={paymentGroup} carrier={empresa} onSaved={saved => { setFacturas(previous => { const endpoint = `pagos/${paymentScope(paymentGroup[0])}`; const updates = new Map(saved.map(row => [paymentKey({ ...row, endpoint }), { ...row, endpoint }])); return [...previous.filter(row => !updates.has(paymentKey(row))), ...updates.values()]; }); setSelectedPayments([]); }} />}
+          {paymentGroup.length > 1 && !paymentGroup.some(row => row.isTrip) && <ComprobanteOperacion key={paymentGroup.map(paymentKey).join('|')} item={groupItem} invoices={paymentGroup.map(row => ({ ...row, importeOrden: pendingPayment(row) }))} onChange={saved => {
             const updates = new Map(saved.map(row => [paymentKey({ ...row, endpoint: groupItem.endpoint }), row]));
             setFacturas(previous => previous.map(row => updates.has(paymentKey(row)) ? { ...row, ...updates.get(paymentKey(row)) } : row));
             setSelectedPayments([]);

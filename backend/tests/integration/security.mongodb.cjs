@@ -157,6 +157,54 @@ test('real MongoDB: application workflows and security boundaries', { timeout: 1
         }
       }
     });
+    await t.test('mixed order preserves an existing receipt and creates only the missing trip payment', { skip: !replica }, async () => {
+      const carrier = await log('POST', '/fleteros', { nombre: 'Fletero mixto', cuil_cuit: '30777777777', tipo: 'EMPRESA' }, 201);
+      const trips = [];
+      for (let i = 0; i < 2; i++) trips.push(await log('POST', '/viajes/nacionales', { origen: 'Origen', destino: 'Destino', fecha_salida: '2026-01-25', tipoAsignacion: 'fletero', asignadoId: carrier._id }, 201));
+      const first = await admin('POST', '/facturacion/pagos/nacionales/recibo-viaje/' + trips[0]._id, { monto: 1000, moneda: 'ARS', fecha: '2026-01-25', plazo: 0 }, 201);
+      const partial = await admin('PATCH', '/facturacion/pagos/nacionales/' + first.payment._id, { historial_pagos: [{ fecha: '2026-01-25', monto: 400, metodos_pago: { efectivo: { enabled: true, monto: 400 } } }] });
+      const body = { facturas: [{ id: partial._id, version: partial.updatedAt }], viajes: [{ id: trips[1]._id, monto: 2000 }], moneda: 'ARS', pago: { fecha: '2026-01-25', monto: 2600, metodos_pago: { transferencia: { enabled: true, monto: 2600 } } }, orden_pago_pdf: 'mixta.pdf', orden_pago_url: 'data:application/pdf;base64,' + pdf.toString('base64') };
+      const endpoint = '/facturacion/pagos/nacionales/orden-viajes';
+      await other('POST', endpoint, body, 404);
+      await admin('POST', endpoint, { ...body, pago: { ...body.pago, monto: 2500 } }, 400);
+      const afterFailure = await admin('GET', '/facturacion/pagos/nacionales');
+      assert.equal(afterFailure.filter(row => row.viajeId === trips[1]._id).length, 0);
+      assert.equal(afterFailure.find(row => row._id === partial._id).monto_pagado, 400);
+      const saved = await admin('POST', endpoint, body, 201);
+      assert.equal(saved.length, 2);
+      assert.ok(saved.every(row => row.estado === 'pagado' && row.monto_restante === 0));
+      const existing = saved.find(row => row._id === partial._id);
+      assert.equal(existing.historial_pagos.length, 2);
+      assert.equal(existing.historial_pagos[1].monto, 600);
+      await admin('POST', endpoint, body, 409);
+    });
+    await t.test('payment differences require excess confirmation and preserve partial and credit balances', async () => {
+      const invoice = await admin('POST', '/facturacion/pagos/nacionales', { fecha: '2026-01-25', razon_social: 'Diferencias', cuit: '30123456001', tipo_comprobante: 'factura_a', numero_comprobante: 'DIF-1', moneda: 'ARS', monto: 1000, plazo: 30 }, 201);
+      const endpoint = '/facturacion/pagos/nacionales/' + invoice._id;
+      const movement = amount => ({ fecha: '2026-01-25', monto: amount, metodos_pago: { efectivo: { enabled: true, monto: amount } } });
+      const partial = await admin('PATCH', endpoint, { historial_pagos: [movement(990)] });
+      assert.equal(partial.estado, 'pago_parcial'); assert.equal(partial.monto_restante, 10);
+      const body = { historial_pagos: [...partial.historial_pagos, movement(15)] };
+      await admin('PATCH', endpoint, body, 400);
+      const paid = await admin('PATCH', endpoint, { ...body, confirmar_diferencia: true });
+      assert.equal(paid.estado, 'pagado'); assert.equal(paid.monto_restante, -5); assert.equal(paid.monto_pagado, 1005);
+    });
+    await t.test('group orders distribute partial and excess amounts without losing funds', { skip: !replica }, async () => {
+      for (const scope of ['nacionales', 'internacionales']) {
+        for (const amount of [50, 199, 205]) {
+          const rows = [];
+          for (let i = 0; i < 2; i++) rows.push(await admin('POST', '/facturacion/pagos/' + scope, { fecha: '2026-01-25', razon_social: 'Diferencias grupo', cuit: '30123456002', tipo_comprobante: 'factura_a', numero_comprobante: `DIF-${amount}-${i}`, moneda: 'ARS', monto: 100, plazo: 30 }, 201));
+          const body = { facturas: rows.map(row => ({ id: row._id, version: row.updatedAt })), pago: { fecha: '2026-01-25', monto: amount, metodos_pago: { efectivo: { enabled: true, monto: amount } } }, orden_pago_pdf: 'diferencia.pdf', orden_pago_url: 'data:application/pdf;base64,' + pdf.toString('base64') };
+          const endpoint = '/facturacion/pagos/' + scope + '/orden-agrupada';
+          await admin('POST', endpoint, body, 400);
+          const saved = await admin('POST', endpoint, { ...body, confirmar_diferencia: true }, 201);
+          assert.equal(saved.reduce((sum, row) => sum + row.monto_pagado, 0), amount);
+          assert.equal(saved.reduce((sum, row) => sum + row.monto_restante, 0), 200 - amount);
+          assert.equal(saved[0].estado, amount < 100 ? 'pago_parcial' : 'pagado');
+          assert.equal(saved[1].estado, amount >= 200 ? 'pagado' : amount > 100 ? 'pago_parcial' : 'pendiente');
+        }
+      }
+    });
     await t.test('close, reopen and reclose historical sheet keep ID and audit trail', async () => {
       sheet = await log('POST', '/planillas-chofer', { choferId: String(driver._id), mes: '2026-01' }, 201);
       await other('GET', '/planillas-chofer/' + sheet._id, undefined, 404);

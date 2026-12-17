@@ -31,7 +31,7 @@ export default function FacturaAdjunto({ item, onChange, tipo = 'factura', endpo
     try {
       const response = await fetch(`/api/backend${endpoint}`, { cache: 'no-store' });
       if (!response.ok) { const result = await response.json(); throw new Error(result.message || 'No se pudo abrir la factura.'); }
-      const url = URL.createObjectURL(await response.blob());
+      const url = !download && attachment.tipo === 'application/pdf' ? `/api/backend${endpoint}` : URL.createObjectURL(await response.blob());
       if (download) { const link = document.createElement('a'); link.href = url; link.download = attachment.nombre; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
       else setPreview({ url, tipo: attachment.tipo, nombre: attachment.nombre });
     } catch (err) { setError(err.message); }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canGroupPayment, groupedPayment, pendingPayment, paymentKey } from '../src/lib/company-payment-group.mjs';
+import { canGroupPayment, groupedPayment, pendingPayment, paymentKey, allocatePayment } from '../src/lib/company-payment-group.mjs';
 const payment = { _id: 'one', updatedAt: '2026-12-17T10:00:00Z', endpoint: 'pagos/nacionales', razon_social: 'Transportes Sur', cuit: '30-12345678-9', moneda: 'ARS', monto: 1000.25, monto_pagado: 400, estado: 'pago_parcial' };
 
 test('one order pays only outstanding amounts across invoices and unbilled trip receipts', () => {
@@ -26,6 +26,14 @@ test('two or more unregistered trips can be selected together without creating p
   assert.equal(canGroupPayment(trip), true);
   assert.equal(canGroupPayment({ ...trip, _id: 'trip2' }, [trip]), true);
   assert.equal(canGroupPayment({ ...trip, scope: 'internacionales' }, [trip]), false);
-  assert.equal(canGroupPayment(payment, [trip]), false);
-  assert.equal(canGroupPayment(trip, [payment]), false);
+  assert.equal(canGroupPayment(payment, [trip]), true);
+  assert.equal(canGroupPayment(trip, [payment]), true);
+  assert.equal(canGroupPayment({ ...payment, moneda: 'USD' }, [trip, payment]), false);
+});
+
+test('partial and excess orders retain exact cents and apply in sequence', () => {
+  const rows = [{ monto: 100.25 }, { monto: 200 }];
+  assert.deepEqual(allocatePayment(rows, 99.99).map(row => row.importeOrden), [99.99, 0]);
+  assert.deepEqual(allocatePayment(rows, 250).map(row => row.importeOrden), [100.25, 149.75]);
+  assert.deepEqual(allocatePayment(rows, 301).map(row => row.importeOrden), [100.25, 200.75]);
 });

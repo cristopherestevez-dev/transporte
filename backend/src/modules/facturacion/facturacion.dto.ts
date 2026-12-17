@@ -33,6 +33,7 @@ export const CreateFacturacionSchema = z.object({
 });
 
 export const UpdateFacturacionSchema = z.object({
+    confirmar_diferencia: z.boolean().optional(),
     viajeId: CreateFacturacionSchema.shape.viajeId,
     fecha: CreateFacturacionSchema.shape.fecha.optional(),
     tipo_comprobante: CreateFacturacionSchema.shape.tipo_comprobante.optional(),
@@ -49,6 +50,7 @@ export const UpdateFacturacionSchema = z.object({
 });
 
 export const GroupPaymentSchema = z.object({
+    confirmar_diferencia: z.boolean().optional(),
     facturas: z.array(z.object({
         id: z.string().regex(/^[0-9a-f]{24}$/i).transform(id => id.toLowerCase()),
         version: z.string().datetime(),
@@ -60,7 +62,8 @@ export const GroupPaymentSchema = z.object({
 
 export const GroupTripPaymentSchema = GroupPaymentSchema.omit({ facturas: true }).extend({
     pago: GroupPaymentSchema.shape.pago.extend({ fecha: CreateFacturacionSchema.shape.fecha }),
-    viajes: z.array(z.object({ id: z.string().regex(/^[a-f\d]{24}$/i), monto: z.number().positive().finite() })).min(2).max(50)
+    viajes: z.array(z.object({ id: z.string().regex(/^[a-f\d]{24}$/i), monto: z.number().positive().finite() })).min(1).max(50)
         .refine(rows => new Set(rows.map(row => row.id)).size === rows.length, 'Hay viajes duplicados'),
+    facturas: z.array(z.object({ id: z.string().regex(/^[a-f\d]{24}$/i), version: z.string().datetime() })).max(49).default([]),
     moneda: z.enum(['ARS', 'USD', 'CLP']),
-});
+}).refine(data => data.viajes.length + data.facturas.length >= 2 && data.viajes.length + data.facturas.length <= 50 && new Set(data.facturas.map(row => row.id)).size === data.facturas.length, 'Seleccioná entre 2 y 50 registros sin repetir');

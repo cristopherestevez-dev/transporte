@@ -27,7 +27,7 @@ async function forwardRequest(request, { params }) {
     });
     return new Response(response.status === 204 ? null : await response.arrayBuffer(), {
       status: response.status,
-      headers: { "Content-Type": response.headers.get("content-type") || "application/json", "Cache-Control": "no-store" },
+      headers: { "Content-Type": response.headers.get("content-type") || "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...(response.headers.get("content-disposition") ? { "Content-Disposition": response.headers.get("content-disposition") } : {}) },
     });
   } catch (error) {
     if (error.status === 413) return Response.json({ message: error.message }, { status: 413 });

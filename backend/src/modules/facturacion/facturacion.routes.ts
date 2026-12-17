@@ -44,13 +44,17 @@ for (const [scope, service] of [['nacionales', pagosNacionalesService], ['intern
         const session = await mongoose.startSession();
         try {
             const data = await session.withTransaction(async () => {
-                const invoices = [];
+                const invoices = [...req.body.facturas];
+                for (const row of invoices) {
+                    const existing = await service.getById(row.id, session);
+                    if (existing.moneda !== req.body.moneda) throw new AppError('Los pagos deben tener la misma moneda', 400);
+                }
                 for (const trip of req.body.viajes) {
                     const result = await registerInvoiceFromTrip(scope, trip.id, { monto: trip.monto, moneda: req.body.moneda, fecha: req.body.pago.fecha, plazo: 0, sinFactura: true }, session);
                     if (!result.created) throw new AppError('Un viaje ya tiene un pago registrado. Actualizá la lista y seleccioná su comprobante', 409);
                     invoices.push({ id: String(result.payment._id), version: result.payment.updatedAt.toISOString() });
                 }
-                return service.settleGroup({ facturas: invoices, pago: req.body.pago, orden_pago_pdf: req.body.orden_pago_pdf, orden_pago_url: req.body.orden_pago_url }, session);
+                return service.settleGroup({ confirmar_diferencia: req.body.confirmar_diferencia, facturas: invoices, pago: req.body.pago, orden_pago_pdf: req.body.orden_pago_pdf, orden_pago_url: req.body.orden_pago_url }, session);
             });
             res.status(201).json({ status: 'success', data });
         } catch (error) {

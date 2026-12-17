@@ -1,3 +1,4 @@
+import { inlineFileDisposition } from '../../shared/fileDisposition';
 import mongoose, { Schema } from 'mongoose';
 import { Request, Response, Router } from 'express';
 import { ViajeNacionalModel, ViajeInternacionalModel } from './viajes.model';
@@ -50,7 +51,7 @@ for (const [scope, parent, kind] of parents) {
         if (!/^[a-f\d]{24}$/i.test(req.params.documentId)) throw new AppError('Documento inválido', 400);
         const doc = await DocumentoViaje.findOne({ ...filter, _id: req.params.documentId }).select('+data');
         if (!doc) throw new AppError('Documento no encontrado', 404);
-        res.set({ 'Content-Type': doc.tipo, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+        res.set({ 'Content-Disposition': inlineFileDisposition(doc.nombre), 'Content-Type': doc.tipo, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
         res.send(doc.data);
     }));
 }

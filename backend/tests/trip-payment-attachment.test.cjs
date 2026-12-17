@@ -28,6 +28,7 @@ test('unbilled trips accept payment receipts and download the original bytes wit
   const downloaded = await invoke('get');
   assert.deepEqual(downloaded.bytes, bytes);
   assert.equal(downloaded.headers['Cache-Control'], 'private, no-store');
+  assert.equal(downloaded.headers['Content-Disposition'], `inline; filename="transferencia.pdf"; filename*=UTF-8''transferencia.pdf`);
 });
 
 test('invalid files, invalid trip IDs and unavailable trips are rejected', async t => {
@@ -35,4 +36,12 @@ test('invalid files, invalid trip IDs and unavailable trips are rejected', async
   await assert.rejects(invoke('post', { nombre: 'fake.pdf', tipo: 'application/pdf', contenido: Buffer.from('Not PDF').toString('base64') }), error => error.statusCode === 400);
   t.mock.method(ViajeNacionalModel, 'findOneAndUpdate', () => ({ select: async () => null }));
   await assert.rejects(invoke('post', { nombre: 'receipt.pdf', tipo: 'application/pdf', contenido: Buffer.from('%PDF-1.4').toString('base64') }), error => error.statusCode === 404);
+});
+
+test('inline filenames preserve accents safely without allowing header injection', () => {
+  const { inlineFileDisposition } = require('../src/shared/fileDisposition');
+  const value = inlineFileDisposition('Comprobante José 123.pdf');
+  assert.ok(value.includes("filename*=UTF-8''Comprobante%20Jos%C3%A9%20123.pdf"));
+  assert.ok(!inlineFileDisposition('pago\r\nX-Test: value.pdf').includes('\r'));
+  assert.ok(!inlineFileDisposition('pago\r\nX-Test: value.pdf').includes('\n'));
 });

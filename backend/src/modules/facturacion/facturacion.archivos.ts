@@ -1,3 +1,4 @@
+import { inlineFileDisposition } from '../../shared/fileDisposition';
 import { Router, Request, Response } from 'express';
 import { asyncHandler } from '../../shared/asyncHandler';
 import { AppError } from '../../shared/errors/AppError';
@@ -27,7 +28,7 @@ for (const [scope, model] of [['nacionales', ViajeNacionalModel], ['internaciona
         if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw new AppError('Viaje inválido', 400);
         const trip = await model.findById(req.params.id).select('+archivoPago.data');
         if (!trip?.archivoPago?.data) throw new AppError('Este viaje todavía no tiene un comprobante adjunto', 404);
-        res.set({ 'Content-Type': trip.archivoPago.tipo, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+        res.set({ 'Content-Disposition': inlineFileDisposition(trip.archivoPago.nombre), 'Content-Type': trip.archivoPago.tipo, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
         res.send(trip.archivoPago.data);
     }));
 }
@@ -42,7 +43,7 @@ for (const [path, model] of Object.entries({ 'cobranzas/nacionales': CobranzaNac
     archivosRoutes.get(`/${path}/:id/${route}`, asyncHandler(async (req: Request, res: Response) => {
         const item: any = await model.findById(req.params.id).select(`+${field}.data`);
         if (!item?.[field]?.data) throw new AppError('Este comprobante todavía no tiene un archivo adjunto', 404);
-        res.set({ 'Content-Type': item[field].tipo, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+        res.set({ 'Content-Disposition': inlineFileDisposition(item[field].nombre), 'Content-Type': item[field].tipo, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
         res.send(item[field].data);
     }));
   }

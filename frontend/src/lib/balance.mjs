@@ -1,7 +1,7 @@
 export function amounts(item) {
   const total = Math.round(Number(item.monto || 0) * 100);
   const settled = item.estado === "pagado" || item.estado === "cobrado";
-  const paid = settled ? total : Math.min(total, Math.max(0, Math.round(Number(item.monto_pagado || 0) * 100)));
+  const paid = item.monto_pagado == null ? (settled ? total : 0) : Math.max(0, Math.round(Number(item.monto_pagado) * 100));
   const sign = item.tipo_comprobante === "nota_credito" ? -1 : 1;
   return { total: sign * total, paid: sign * paid, pending: sign * (total - paid) };
 }

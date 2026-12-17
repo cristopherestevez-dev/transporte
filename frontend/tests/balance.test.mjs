@@ -34,3 +34,10 @@ test('carrier payments without invoices affect cash and outstanding debt without
   assert.equal(full.payable, 0);
   assert.equal(full.received, 0);
 });
+
+test('excess payments preserve actual cash and the credit balance', () => {
+  const result = summarize([{ direction: 'recibida', monto: 1000, monto_pagado: 1005, estado: 'pagado' }]);
+  assert.equal(result.paid, 100500);
+  assert.equal(result.payable, -500);
+  assert.equal(result.cash, -100500);
+});

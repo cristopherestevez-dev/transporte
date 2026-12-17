@@ -40,7 +40,7 @@ export default function TripDocuments({ trip, invoice, menuItem = false }) {
     try {
       const response = await fetch(`/api/backend${endpoint}/${doc._id}`, { cache: 'no-store' });
       if (!response.ok) { const data = await response.json(); throw new Error(data.message || 'No se pudo abrir el documento.'); }
-      const url = URL.createObjectURL(await response.blob());
+      const url = !download && doc.tipo === 'application/pdf' ? `/api/backend${endpoint}/${doc._id}` : URL.createObjectURL(await response.blob());
       if (download) { const link = document.createElement('a'); link.href = url; link.download = doc.nombre; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
       else setPreview({ ...doc, url });
     } catch (err) { setError(err.message); }
