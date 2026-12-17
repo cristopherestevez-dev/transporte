@@ -11,7 +11,7 @@ export default function TripGroupPayment({ trips, carrier, onSaved }) {
   const selectedCurrency = trips.find(row => !row.isTrip)?.moneda || currency;
   function prepare(event) {
     event.preventDefault();
-    const invoices = trips.map(trip => trip.isTrip ? { _id: String(trip._id || trip.id), isTrip: true, numero_comprobante: trip.codigoViaje || String(trip.numeroOperativo), detalle: trip.detalle, endpoint: `pagos/${trip.scope}`, razon_social: carrier.nombre, cuit: carrier.cuil_cuit, moneda: selectedCurrency, monto: Number(amounts[trip._id || trip.id]), monto_pagado: 0, estado: 'pendiente', tipo_comprobante: 'recibo', importeOrden: Number(amounts[trip._id || trip.id]) } : { ...trip, importeOrden: pendingPayment(trip) });
+    const invoices = trips.map(trip => trip.isTrip ? { _id: String(trip._id || trip.id), isTrip: true, trips: trip.trips?.length ? trip.trips : [trip], numero_comprobante: trip.codigoViaje || String(trip.numeroOperativo), detalle: trip.detalle, endpoint: `pagos/${trip.scope}`, razon_social: carrier.nombre, cuit: carrier.cuil_cuit, moneda: selectedCurrency, monto: Number(amounts[trip._id || trip.id]), monto_pagado: 0, estado: 'pendiente', tipo_comprobante: 'recibo', importeOrden: Number(amounts[trip._id || trip.id]) } : { ...trip, importeOrden: pendingPayment(trip) });
     setPrepared(invoices); setOpen(false);
   }
   return <><Button native type="button" onClick={() => { setPrepared(null); setOpen(true); }} className="rounded-lg bg-primary px-3 py-2 text-primary-foreground">Pagar {trips.length} viajes en una orden</Button>

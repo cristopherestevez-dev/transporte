@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { drawAtlasBranding } from '../pdfBranding.mjs';
+import { idViaje } from '../../../../lib/idViaje.js';
 
 const ink = '#172033';
 const muted = '#52617a';
@@ -7,6 +8,15 @@ const tint = '#eef2f8';
 const left = 16;
 const right = 194;
 const pageBottom = 281;
+
+function tripDescription(row) {
+  if (row.trips?.length) return row.trips.map(trip => {
+    const code = idViaje(trip.numeroOperativo, trip.scope === 'internacionales' ? 'internacional' : 'nacional', trip.codigoViaje);
+    const detail = String(trip.detalle || '').trim() || [trip.origen, trip.destino].filter(Boolean).join(' → ') || 'Sin detalle';
+    return `${code === '—' ? 'Viaje' : code}\n${detail}`;
+  }).join('\n\n');
+  return String(row.detalle || '').trim() || 'Sin detalle';
+}
 
 export function createPaymentOrder({ item, company, form, signature, remaining, methods, invoices = [] }) {
   const doc = new jsPDF({ format: 'a4' });
@@ -69,7 +79,7 @@ export function createPaymentOrder({ item, company, form, signature, remaining, 
     y = Math.max(...bottoms);
   };
 
-  function table(label, headings, widths, rows, reserve = 0) {
+  function table(label, headings, widths, rows, reserve = 0, rightAlignLast = true) {
     const start = () => {
       title(label);
       doc.setFillColor(tint);
@@ -77,32 +87,37 @@ export function createPaymentOrder({ item, company, form, signature, remaining, 
       style(9, 'bold');
       let x = left;
       headings.forEach((heading, index) => {
-        const last = index === headings.length - 1;
+        const last = rightAlignLast && index === headings.length - 1;
         doc.text(heading, last ? right - 3 : x + 3, y + 4.8, { align: last ? 'right' : 'left' });
         x += widths[index];
       });
       y += 7;
     };
+    if (y + 17 + reserve > pageBottom) nextPage();
     start();
     rows.forEach((row, rowIndex) => {
       style(9);
       const cells = row.map((value, index) => doc.splitTextToSize(String(value), widths[index] - 6));
-      const height = Math.max(6, 2 + Math.max(...cells.map(lines => lines.length)) * 4);
+      const lineCount = Math.max(...cells.map(lines => lines.length));
       const afterRow = rowIndex === rows.length - 1 ? reserve : 0;
-      if (y + height + afterRow > pageBottom) {
-        nextPage();
-        start();
+      let offset = 0;
+      while (offset < lineCount) {
+        if (y + 6 + afterRow > pageBottom) { nextPage(); start(); }
         style(9);
+        const count = Math.min(lineCount - offset, Math.max(1, Math.floor((pageBottom - y - 2 - afterRow) / 4)));
+        const height = Math.max(6, 2 + count * 4);
+        let x = left;
+        cells.forEach((lines, index) => {
+          const last = rightAlignLast && index === cells.length - 1;
+          const visible = lines.slice(offset, offset + count);
+          if (visible.length) doc.text(visible, last ? right - 3 : x + 3, y + 4.2, { align: last ? 'right' : 'left' });
+          x += widths[index];
+        });
+        y += height;
+        offset += count;
+        doc.setDrawColor(tint);
+        doc.line(left, y, right, y);
       }
-      let x = left;
-      cells.forEach((lines, index) => {
-        const last = index === cells.length - 1;
-        doc.text(lines, last ? right - 3 : x + 3, y + 4.2, { align: last ? 'right' : 'left' });
-        x += widths[index];
-      });
-      y += height;
-      doc.setDrawColor(tint);
-      doc.line(left, y, right, y);
     });
     y += 9;
   }
@@ -125,8 +140,10 @@ export function createPaymentOrder({ item, company, form, signature, remaining, 
 
   const amountHeader = item.moneda ? 'Importe (' + item.moneda + ')' : 'Importe';
   if (invoices.length) {
-    table('Facturas incluidas', ['Comprobante', 'Importe de la factura', 'Importe de la orden'], [78, 50, 50],
-      invoices.map(invoice => [invoice.numero_comprobante, money(invoice.monto), money(invoice.importeOrden)]));
+    table('Comprobantes y viajes incluidos', ['Comprobante', 'Detalle del viaje', 'Total', 'Pago'], [31, 69, 39, 39],
+      invoices.map(invoice => [invoice.numero_comprobante, tripDescription(invoice), money(invoice.monto), money(invoice.importeOrden)]));
+  } else {
+    table('Detalle del viaje', ['Comprobante', 'Detalle'], [45, 133], [[item.numero_comprobante, tripDescription(item)]], 0, false);
   }
   const signatureSpace = 48;
   table('Formas de pago', ['Medio', amountHeader], [110, 68], paymentRows.length ? paymentRows : [['Sin pagos registrados', '—']], cheques.length ? 0 : signatureSpace);
