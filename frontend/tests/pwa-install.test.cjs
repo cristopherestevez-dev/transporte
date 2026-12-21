@@ -12,7 +12,8 @@ test('the general app starts at sign-in and preserves existing installed app ide
   assert.equal(manifest.id, '/mis-viajes');
   assert.equal(manifest.scope, '/');
   for (const icon of manifest.icons) {
-    const bytes = fs.readFileSync(path.join(__dirname, '../public', icon.src));
+    const iconUrl = new URL(icon.src, 'https://atlasops.com.ar');
+    const bytes = fs.readFileSync(path.join(__dirname, '../public', iconUrl.pathname));
     assert.equal(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`, icon.sizes);
   }
 });
