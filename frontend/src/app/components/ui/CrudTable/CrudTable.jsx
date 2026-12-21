@@ -1,4 +1,5 @@
 "use client";
+import useFinancialRevision from "@/hooks/useFinancialRevision";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import Button from "@/app/components/ui/Button/button";
 import { Check, Download, Pencil, Plus, Trash2, X } from "lucide-react";
@@ -52,6 +53,7 @@ export default function CrudTable({
   const [pagination, setPagination] = useState(null);
   const [pageError, setPageError] = useState('');
   const [pageLoading, setPageLoading] = useState(false);
+  const financialRevision = useFinancialRevision();
   const [revision, setRevision] = useState(0);
   const [columnValues, setColumnValues] = useState({});
   const filterFields = columnFilters ?? columns
@@ -101,7 +103,7 @@ export default function CrudTable({
       setData(result.data); setPagination(result.pagination);
     }).catch(error => { if (current) setPageError(error.message); }).finally(() => { if (current) setPageLoading(false); });
     return () => { current = false; };
-  }, [apiUrl, currentPage, pageSize, filterKey, revision]);
+  }, [apiUrl, currentPage, pageSize, filterKey, revision, financialRevision]);
   const toast = useToast();
 
   const filteredData = useMemo(() => {

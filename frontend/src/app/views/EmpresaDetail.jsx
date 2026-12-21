@@ -1,4 +1,5 @@
 "use client";
+import useFinancialRevision from "@/hooks/useFinancialRevision";
 import RowActionsMenu from "@/app/components/ui/RowActionsMenu";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import { idViaje } from "@/lib/idViaje";
@@ -97,6 +98,15 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
   }
   const [facturas, setFacturas] = useState([]);
   const [viajes, setViajes] = useState([]);
+  const financialRevision = useFinancialRevision();
+  useEffect(() => {
+    if (!financialRevision) return;
+    let active = true;
+    api.get(`/${tipo === 'fletero' ? 'fleteros' : 'proveedores'}/${id}/viajes`)
+      .then(trips => { if (active) setViajes(trips); })
+      .catch(error => { if (active) setTripError('No se pudieron actualizar los viajes: ' + error.message); });
+    return () => { active = false; };
+  }, [financialRevision, id, tipo]);
   const [selectedPayments, setSelectedPayments] = useState([]);
   const canGroup = tipo === 'fletero' && canViewBilling;
   const paymentGroup = companyActivity(facturas, viajes, tipo).filter(row => selectedPayments.includes(paymentKey(row)) && canGroupPayment(row));

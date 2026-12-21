@@ -1,4 +1,5 @@
 "use client";
+import useFinancialRevision from "@/hooks/useFinancialRevision";
 import { idViaje } from "@/lib/idViaje";
 import { matchTripInvoice } from "@/lib/trip-invoice.mjs";
 import { invoiceTypeLabel } from "@/lib/invoice-types.mjs";
@@ -139,6 +140,7 @@ function TripSettlementStatus({ tripId, scope, isFinished }) {
 export default function ViajeDetail({ backHref = "/dashboard" }) {
   const { type, id } = useParams();
   const { tienePermiso } = useAuth();
+  const financialRevision = useFinancialRevision();
   const [trip, setTrip] = useState(null);
   const [linkedInvoice, setLinkedInvoice] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -220,7 +222,7 @@ export default function ViajeDetail({ backHref = "/dashboard" }) {
     }
 
     if (id) fetchTrip();
-  }, [type, id]);
+  }, [type, id, financialRevision]);
 
   const handleDownloadPDF = async () => {
     const element = document.getElementById("trip-detail-content");

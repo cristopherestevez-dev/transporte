@@ -1,4 +1,5 @@
 "use client";
+import useFinancialRevision from "@/hooks/useFinancialRevision";
 import { AppDialog, DialogHeader, DialogBody, DialogFooter } from "@/app/components/ui/ModalWrapper/AppDialog";
 import Button from "@/app/components/ui/Button/button";
 import { ArrowLeft } from "lucide-react";
@@ -55,6 +56,7 @@ export default function ChoferProfile({ embeddedDriver, onClosed }) {
   const { perfil } = useAuth();
   const canClose = ["operador_logistico", "operador_administrativo"].includes(perfil);
   const canReadHistory = canClose;
+  const financialRevision = useFinancialRevision();
   const [driver, setDriver] = useState(null);
   const [trips, setTrips] = useState([]);
   const [mes, setMes] = useState(currentMonth);
@@ -136,7 +138,7 @@ export default function ChoferProfile({ embeddedDriver, onClosed }) {
     if (id) {
       fetchData();
     }
-  }, [id, canClose, embeddedDriver, revision]);
+  }, [id, canClose, embeddedDriver, revision, financialRevision]);
 
   if (loading) return <div className="p-8">Cargando perfil...</div>;
   if (!driver) return <div className="p-8">Chofer no encontrado.</div>;

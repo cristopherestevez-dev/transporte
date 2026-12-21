@@ -1,6 +1,7 @@
 "use client";
+import { Logo } from "../Logo";
 import Button from "@/app/components/ui/Button/button";
-import { FileText, House, LogOut, Moon, PanelLeft, SlidersHorizontal, Sun, Scale } from "lucide-react";
+import { FileText, House, LogOut, Moon, SlidersHorizontal, Sun, Scale } from "lucide-react";
 
 
 import { useState } from "react";
@@ -112,22 +113,21 @@ export default function Sidebar({ driverPage }) {
       </nav>
     )}
     <div
-      className={`bg-content1 border-r border-divider h-screen sticky top-0 left-0 z-40 flex flex-col transition-all duration-300 ${
+      className={`bg-content1 border-r border-divider h-screen sticky top-0 left-0 z-40 flex shrink-0 flex-col transition-all duration-300 ${
         collapsed ? "w-16" : "w-64"
       } ${driverPage ? "max-md:hidden" : ""}`}
     >
-      {/* Toggle button */}
-      <div className="flex justify-end p-3 border-b border-divider">
+      <div className="flex min-h-20 items-center justify-center border-b border-divider px-2 py-3">
         <Button
           variant="ghost"
           onPress={toggleSidebar}
-          aria-label={collapsed ? 'Expandir menú' : 'Contraer menú'}
-          className="text-foreground min-w-10 h-10 px-0"
+          aria-label={collapsed ? "Expandir menú" : "Contraer menú"}
+          aria-expanded={!collapsed}
+          className="min-h-12 w-full min-w-0 px-0"
         >
-          <PanelLeft size={collapsed ? 26 : 32} />
+          <Logo iconOnly={collapsed} width={collapsed ? 42 : 208} height={44} />
         </Button>
       </div>
-
       {/* Menu items */}
       <nav className="flex flex-col mt-4 space-y-2 px-2">
         {menuItems.map(({ name, icon, href }) => {

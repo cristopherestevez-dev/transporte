@@ -1,4 +1,5 @@
 "use client";
+import useFinancialRevision from "@/hooks/useFinancialRevision";
 import { idViaje } from "@/lib/idViaje";
 import Button from "@/app/components/ui/Button/button";
 import { ChevronLeft, ChevronRight, Eye } from "lucide-react";
@@ -28,6 +29,7 @@ import { useAuth } from "../contexts/AuthContext";
 export default function Dashboard() {
   const { tienePermiso } = useAuth();
   const canViewTrips = tienePermiso("viajes");
+  const financialRevision = useFinancialRevision();
   const [stats, setStats] = useState(null);
   const [viajes, setViajes] = useState([]);
   const [page, setPage] = useState(0);
@@ -61,7 +63,7 @@ export default function Dashboard() {
       setViajes(result.data); setPagination(result.pagination);
     }).catch(error => { if (current) setTripsError(error.message); }).finally(() => { if (current) setTripsLoading(false); });
     return () => { current = false; };
-  }, [canViewTrips, tripsPage, pageSize, tripFilters]);
+  }, [canViewTrips, tripsPage, pageSize, tripFilters, financialRevision]);
 
   if (!stats) return <p className="p-6">Cargando...</p>;
 

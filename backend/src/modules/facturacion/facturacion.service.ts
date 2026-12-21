@@ -13,6 +13,7 @@ import { AppError } from '../../shared/errors/AppError';
 import { validateInvoiceTrip } from './facturacion.viaje';
 import { createInvoiceAndTrip } from './facturacion.nuevo-viaje';
 import { NewTripFromInvoiceSchema } from './facturacion.dto';
+import { finalizePaidTrip } from './facturacion.finalizar-viaje';
 
 type TipoFacturacion = 'cobranzas-nacionales' | 'cobranzas-internacionales' | 'pagos-nacionales' | 'pagos-internacionales';
 
@@ -136,6 +137,7 @@ export class FacturacionService {
         }
         const item = await this.repository.update(id, data, current.updatedAt, session);
         if (!item) throw new AppError('El comprobante cambió. Recargá e intentá nuevamente', 409);
+        await finalizePaidTrip(item, this.tipo, session);
         return item;
     }
 

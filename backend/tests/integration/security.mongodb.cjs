@@ -113,7 +113,7 @@ test('real MongoDB: application workflows and security boundaries', { timeout: 1
       assert.equal((await admin('GET', endpoint)).length, 1);
       assert.deepEqual(await admin('GET', endpoint + '/' + doc._id), pdf);
     });
-    await t.test('carrier trips without invoices support partial and full payments without changing operation status', async () => {
+    await t.test('fully paid carrier trips finish in trip lists, company profiles and the dashboard', async () => {
       const carrier = await log('POST', '/fleteros', { nombre: 'Fletero de prueba', cuil_cuit: '30123456789', tipo: 'EMPRESA' }, 201);
       for (const scope of ['nacionales', 'internacionales']) {
         const carrierTrip = await log('POST', '/viajes/' + scope, { origen: 'Mendoza', destino: 'Destino', fecha_salida: '2026-01-25', tipoAsignacion: 'fletero', asignadoId: carrier._id, proveedorId: provider._id }, 201);
@@ -131,10 +131,14 @@ test('real MongoDB: application workflows and security boundaries', { timeout: 1
         const partial = await admin('PATCH', endpoint, { historial_pagos: [movement] });
         assert.equal(partial.estado, 'pago_parcial');
         assert.equal(partial.monto_restante, 600);
+        assert.equal((await log('GET', '/viajes/' + scope + '/' + carrierTrip._id)).estado, carrierTrip.estado);
         const paid = await admin('PATCH', endpoint, { historial_pagos: [...partial.historial_pagos, { ...movement, monto: 600, metodos_pago: { efectivo: { enabled: true, monto: 600 } } }] });
         assert.equal(paid.estado, 'pagado');
         assert.equal(paid.monto_restante, 0);
-        assert.equal((await log('GET', '/viajes/' + scope + '/' + carrierTrip._id)).estado, carrierTrip.estado);
+        assert.equal((await log('GET', '/viajes/' + scope + '/' + carrierTrip._id)).estado, 'finalizado');
+        assert.equal((await log('GET', '/viajes/' + scope)).find(row => row._id === carrierTrip._id).estado, 'finalizado');
+        assert.equal((await log('GET', '/fleteros/' + carrier._id + '/viajes')).find(row => row._id === carrierTrip._id).estado, 'finalizado');
+        assert.equal((await log('GET', '/dashboard/recent-trips?pageSize=25')).find(row => row._id === carrierTrip._id).estado, 'finalizado');
       }
     });
     await t.test('one order creates and pays multiple unregistered carrier trips atomically', async () => {
@@ -150,9 +154,11 @@ test('real MongoDB: application workflows and security boundaries', { timeout: 1
           await admin('POST', endpoint, { ...body, pago: { ...body.pago, monto: 299 } }, 400);
           const recordsAfterFailure = await admin('GET', '/facturacion/pagos/' + scope);
           assert.equal(recordsAfterFailure.filter(row => trips.some(trip => trip._id === row.viajeId)).length, 0);
+          for (const trip of trips) assert.equal((await log('GET', '/viajes/' + scope + '/' + trip._id)).estado, 'pendiente');
           const saved = await admin('POST', endpoint, body, 201);
           assert.equal(saved.length, 3);
           assert.ok(saved.every(row => row.estado === 'pagado' && row.monto_restante === 0 && row.orden_pago_url === body.orden_pago_url));
+          for (const trip of trips) assert.equal((await log('GET', '/viajes/' + scope + '/' + trip._id)).estado, 'finalizado');
           await admin('POST', endpoint, body, 409);
         }
       }
@@ -221,6 +227,24 @@ test('real MongoDB: application workflows and security boundaries', { timeout: 1
       assert.ok(saved.every(row => row.estado === 'pagado' && row.monto_restante === 0));
       assert.equal(saved.reduce((sum, row) => sum + (row.monto_pagado || 0), 0), 50);
       assert.equal(saved.reduce((sum, row) => sum + row.ajuste_saldo, 0), 150);
+    });
+    await t.test('paid trips respect pending invoices, cancelled trips and company boundaries', async () => {
+      const carrier = await log('POST', '/fleteros', { nombre: 'Fletero finalizacion', cuil_cuit: '30111112222', tipo: 'EMPRESA' }, 201);
+      const trip = await log('POST', '/viajes/nacionales', { origen: 'Origen', destino: 'Destino', fecha_salida: '2026-01-25', tipoAsignacion: 'fletero', asignadoId: carrier._id }, 201);
+      const invoice = { fecha: '2026-01-25', razon_social: carrier.nombre, cuit: carrier.cuil_cuit, tipo_comprobante: 'factura_a', moneda: 'ARS', monto: 100, plazo: 30, viajeId: trip._id };
+      const first = await admin('POST', '/facturacion/pagos/nacionales', { ...invoice, numero_comprobante: 'FIN-1' }, 201);
+      const second = await admin('POST', '/facturacion/pagos/nacionales', { ...invoice, numero_comprobante: 'FIN-2' }, 201);
+      const pay = amount => ({ historial_pagos: [{ fecha: '2026-01-25', monto: amount, metodos_pago: { efectivo: { enabled: true, monto: amount } } }] });
+      await other('PATCH', '/facturacion/pagos/nacionales/' + first._id, pay(100), 404);
+      assert.equal((await log('GET', '/viajes/nacionales/' + trip._id)).estado, 'pendiente');
+      await admin('PATCH', '/facturacion/pagos/nacionales/' + first._id, pay(100));
+      assert.equal((await log('GET', '/viajes/nacionales/' + trip._id)).estado, 'pendiente');
+      await admin('PATCH', '/facturacion/pagos/nacionales/' + second._id, { ...pay(95), confirmar_diferencia: true, cancelar_saldo: true });
+      assert.equal((await log('GET', '/viajes/nacionales/' + trip._id)).estado, 'finalizado');
+      const cancelled = await log('POST', '/viajes/nacionales', { origen: 'Cancelado', destino: 'Destino', fecha_salida: '2026-01-25', tipoAsignacion: 'fletero', asignadoId: carrier._id, estado: 'cancelado' }, 201);
+      const last = await admin('POST', '/facturacion/pagos/nacionales', { ...invoice, viajeId: cancelled._id, numero_comprobante: 'FIN-3' }, 201);
+      await admin('PATCH', '/facturacion/pagos/nacionales/' + last._id, { ...pay(105), confirmar_diferencia: true });
+      assert.equal((await log('GET', '/viajes/nacionales/' + cancelled._id)).estado, 'cancelado');
     });
     await t.test('close, reopen and reclose historical sheet keep ID and audit trail', async () => {
       sheet = await log('POST', '/planillas-chofer', { choferId: String(driver._id), mes: '2026-01' }, 201);

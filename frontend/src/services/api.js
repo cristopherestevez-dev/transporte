@@ -1,6 +1,9 @@
 const API_URL = "/api/backend";
 function notifyFinancialChange(endpoint) {
-  if (endpoint.startsWith('/facturacion/') && typeof window !== 'undefined') window.dispatchEvent(new Event('financial-data-changed'));
+  if (endpoint.startsWith('/facturacion/') && typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('financial-data-changed'));
+    try { window.localStorage.setItem('atlasops:financial-change', Date.now() + ':' + Math.random()); } catch {}
+  }
 }
 
 async function checkResponse(res) {
