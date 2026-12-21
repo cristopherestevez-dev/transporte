@@ -178,13 +178,13 @@ export default function Navbar({ onToggleSidebar, driverPage }) {
   return (
     <header className={`w-full bg-content1 shadow-md px-6 py-4 flex flex-wrap gap-3 justify-between items-center border-b border-divider transition-colors duration-300 ${driverPage ? "max-md:relative max-md:z-40 max-md:justify-start max-md:gap-2 max-md:px-3 max-md:py-2" : ""}`}>
       {/* ... Logo ... */}
-      <div className={`flex items-center ${driverPage ? "max-md:mr-auto" : ""}`}>
+      <div className={driverPage ? "mr-auto flex items-center md:hidden" : "hidden"}>
         <Link href={driverPage ? "/mis-viajes" : "/dashboard"}>
           <Logo width={260} height={70} className={`cursor-pointer ${driverPage ? "max-md:w-36 max-md:h-auto" : ""}`} />
         </Link>
       </div>
 
-      <div className={`flex flex-wrap items-center gap-4 ${driverPage ? "max-md:contents" : ""}`}>
+      <div className={`ml-auto flex flex-wrap items-center gap-4 ${driverPage ? "max-md:contents" : ""}`}>
 
         {pathname !== "/dashboard" && (
           <div className={driverPage ? "order-last w-full md:contents" : "contents"}>

@@ -34,9 +34,9 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <link rel="icon" href="/faviconAtlas.svg" type="image/svg+xml" />
-        <link rel="manifest" href="/atlas-choferes.webmanifest" />
-        <link rel="apple-touch-icon" href="/atlas-choferes-192.png" />
+        <link rel="icon" href="/faviconAtlas.svg?v=ao2" type="image/svg+xml" />
+        <link rel="manifest" href="/atlas-choferes.webmanifest?v=ao2" />
+        <link rel="apple-touch-icon" href="/atlas-choferes-192.png?v=ao2" />
         <meta name="theme-color" content="#0b1f3b" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />

@@ -11,7 +11,7 @@ export function drawAtlasBranding(pdf, x, y) {
   const atlasWidth = pdf.getTextWidth('Atlas ');
   const textX = x;
   pdf.setTextColor('#0B1F3B').text('Atlas ', textX, y + 29);
-  pdf.setTextColor('#06B6D4').text('Ops', textX + atlasWidth, y + 29);
+  pdf.setTextColor('#0B1F3B').text('Ops', textX + atlasWidth, y + 29);
   pdf.setFontSize(6.5).setTextColor('#64748B');
   pdf.text('Control inteligente de flota y viajes', textX, y + 35);
   pdf.setTextColor('#06B6D4');
