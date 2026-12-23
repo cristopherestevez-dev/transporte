@@ -1,6 +1,7 @@
 "use client";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import { idViaje } from "@/lib/idViaje";
+import { cellText } from "@/lib/cell-clipboard.mjs";
 import Button from "@/app/components/ui/Button/button";
 import ColumnFilters from '../ColumnFilters';
 import React, { useState, useEffect } from "react";
@@ -16,6 +17,12 @@ const InputCell = ({ row, field, bg = "bg-content1", onChange }) => (
     onChange={(e) => onChange(row.id, field, e.target.value)}
   />
 );
+
+function updateCellTitle(event) {
+  const cell = event.target.closest('td, th');
+  if (!cell || !event.currentTarget.contains(cell)) return;
+  cell.title = cellText(cell);
+}
 
 export default function DriverTripTable({ trips = [] }) {
   // Estado local para los valores editables (tarifas, gastos extras, etc.)
@@ -122,6 +129,7 @@ export default function DriverTripTable({ trips = [] }) {
         codigoViaje: t.codigoViaje,
         fecha: t.fecha_salida || "",
         viaje: `${t.origen} - ${t.destino}`,
+        proveedor: t.proveedor || "",
         contenedor: t.carga || "",
         camionPatente: t.camionPatente,
         semirremolquePatente: t.semirremolquePatente,
@@ -306,7 +314,7 @@ export default function DriverTripTable({ trips = [] }) {
         <ColumnFilters fields={filterFields} values={filters} onChange={setFilters} />
       </div>
       <div className="table-frame bg-content1 text-foreground">
-      <table className="min-w-full text-xs border-collapse [&_th]:border-divider [&_td]:border-divider dark:[color-scheme:dark]">
+      <table onMouseOver={updateCellTitle} onFocus={updateCellTitle} onInput={updateCellTitle} onChange={updateCellTitle} className="min-w-full text-xs border-collapse [&_th]:border-divider [&_td]:border-divider dark:[color-scheme:dark]">
         <thead>
           {/* Fila 1 */}
           <tr className="bg-content2 text-center font-bold border-b border-divider text-[10px] md:text-xs">
@@ -401,8 +409,9 @@ export default function DriverTripTable({ trips = [] }) {
               <CopyableTableCell className="border px-2 py-1 text-center whitespace-nowrap">
                 {row.fecha}
               </CopyableTableCell>
-              <CopyableTableCell className="border px-2 py-1 text-left truncate max-w-[150px]">
-                {row.viaje}
+              <CopyableTableCell className="border px-2 py-1 text-left whitespace-normal break-words max-w-[150px]">
+                <span className="block">{row.viaje}</span>{"\n"}
+                {row.proveedor && <span className="block text-xs text-default-500">{row.proveedor}</span>}
               </CopyableTableCell>
               <CopyableTableCell className="border px-2 py-1 text-left">{row.contenedor}</CopyableTableCell>
               <td className="border px-2 py-1">{row.camionPatente || "—"}</td>
