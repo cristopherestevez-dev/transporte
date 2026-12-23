@@ -397,7 +397,7 @@ export default function DriverTripTable({ trips = [] }) {
         <tbody>
           {filteredRows.map((row) => (
             <tr key={row.id} className="hover:bg-content2/50">
-              <CopyableTableCell className="border px-2 py-1 text-center">{idViaje(row.numeroOperativo, row.tipoViaje, row.codigoViaje)}</CopyableTableCell>
+              <td className="border px-2 py-1 text-center">{idViaje(row.numeroOperativo, row.tipoViaje, row.codigoViaje)}</td>
               <CopyableTableCell className="border px-2 py-1 text-center whitespace-nowrap">
                 {row.fecha}
               </CopyableTableCell>
@@ -405,68 +405,68 @@ export default function DriverTripTable({ trips = [] }) {
                 {row.viaje}
               </CopyableTableCell>
               <CopyableTableCell className="border px-2 py-1 text-left">{row.contenedor}</CopyableTableCell>
-              <CopyableTableCell className="border px-2 py-1">{row.camionPatente || "—"}</CopyableTableCell>
-              <CopyableTableCell className="border px-2 py-1">{row.semirremolquePatente || "—"}</CopyableTableCell>
+              <td className="border px-2 py-1">{row.camionPatente || "—"}</td>
+              <td className="border px-2 py-1">{row.semirremolquePatente || "—"}</td>
 
               {/* TARIFA */}
-              <CopyableTableCell className="border p-0">
+              <td className="border p-0">
                 {renderInput(row, "tarifaChoferPorcentaje")}
-              </CopyableTableCell>
-              <CopyableTableCell className="border p-0">
+              </td>
+              <td className="border p-0">
                 {renderInput(row, "tarifaTotalAr")}
-              </CopyableTableCell>
-              <CopyableTableCell className="border px-2 py-1 text-right tabular-nums">
+              </td>
+              <td className="border px-2 py-1 text-right tabular-nums">
                 {row.tarifaChoferAr.toLocaleString("es-AR", { maximumFractionDigits: 2 })}
-              </CopyableTableCell>
-              <CopyableTableCell className="border p-0">
+              </td>
+              <td className="border p-0">
                 {renderInput(row, "tarifaTotalUsd")}
-              </CopyableTableCell>
-              <CopyableTableCell className="border p-0">
+              </td>
+              <td className="border p-0">
                 {renderInput(row, "tarifaChoferUsd")}
-              </CopyableTableCell>
-              <CopyableTableCell className="border p-0">
+              </td>
+              <td className="border p-0">
                 {renderInput(row, "tarifaChoferUsdAr")}
-              </CopyableTableCell>
-              <CopyableTableCell className="border p-0">
+              </td>
+              <td className="border p-0">
                 {renderInput(row, "estadiaCh")}
-              </CopyableTableCell>
-              <CopyableTableCell className="border p-0">
+              </td>
+              <td className="border p-0">
                 {renderInput(row, "estadiaAr")}
-              </CopyableTableCell>
-              <CopyableTableCell className="border px-2 py-1 text-right font-bold bg-content2">
+              </td>
+              <td className="border px-2 py-1 text-right font-bold bg-content2">
                 {row.totalChofer.toLocaleString()}
-              </CopyableTableCell>
+              </td>
 
               {/* VIATICOS CHILE */}
-              <CopyableTableCell className="border p-0">
+              <td className="border p-0">
                 {renderInput(row, "viaticoChileno")}
-              </CopyableTableCell>
-              <CopyableTableCell className="border p-0">
+              </td>
+              <td className="border p-0">
                 {renderInput(row, "peajeCh")}
-              </CopyableTableCell>
-              <CopyableTableCell className="border p-0">
+              </td>
+              <td className="border p-0">
                 {renderInput(row, "devolCh")}
-              </CopyableTableCell>
-              <CopyableTableCell className="border px-2 py-1 text-right font-bold bg-content2">
+              </td>
+              <td className="border px-2 py-1 text-right font-bold bg-content2">
                 {row.restoCh.toLocaleString()}
-              </CopyableTableCell>
+              </td>
 
               {/* VIATICOS ARG */}
-              <CopyableTableCell className="border p-0">
+              <td className="border p-0">
                 {renderInput(row, "viaticoArgentino")}
-              </CopyableTableCell>
-              <CopyableTableCell className="border p-0">
+              </td>
+              <td className="border p-0">
                 {renderInput(row, "peajeAr")}
-              </CopyableTableCell>
-              <CopyableTableCell className="border p-0">
+              </td>
+              <td className="border p-0">
                 {renderInput(row, "devolAr")}
-              </CopyableTableCell>
-              <CopyableTableCell className="border px-2 py-1 text-right font-bold bg-content2">
+              </td>
+              <td className="border px-2 py-1 text-right font-bold bg-content2">
                 {row.restoAr.toLocaleString()}
-              </CopyableTableCell>
+              </td>
 
               {/* ADELANTOS */}
-              <CopyableTableCell className="border p-0 min-w-[130px]">
+              <td className="border p-0 min-w-[130px]">
                 <div className="flex items-center h-full bg-content1">
                   <input
                     readOnly={row.soloLectura}
@@ -487,117 +487,117 @@ export default function DriverTripTable({ trips = [] }) {
                     <option value="USD">USD</option>
                   </select>
                 </div>
-              </CopyableTableCell>
+              </td>
 
               {/* PAGO (Highlight calculated final payment) */}
-              <CopyableTableCell className="border px-2 py-1 text-right font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <td className="border px-2 py-1 text-right font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                 {row.pago.toLocaleString()}
-              </CopyableTableCell>
+              </td>
 
               {/* SUBTOTALES */}
-              <CopyableTableCell className="border px-2 py-1 text-right font-bold bg-yellow-500/15">
+              <td className="border px-2 py-1 text-right font-bold bg-yellow-500/15">
                 {row.subtotal.toLocaleString()}
-              </CopyableTableCell>
+              </td>
             </tr>
           ))}
           {/* TOTALES GENERALES */}
           <tr className="font-bold bg-content2 text-[10px] md:text-xs">
-            <CopyableTableCell colSpan={6} className="border p-2 text-right">
+            <td colSpan={6} className="border p-2 text-right">
               TOTALES
-            </CopyableTableCell>
+            </td>
             {/* % */}
-            <CopyableTableCell className="border p-1"></CopyableTableCell>
+            <td className="border p-1"></td>
             {/* TARIFA */}
-            <CopyableTableCell className="border p-1 text-right">
+            <td className="border p-1 text-right">
               {data
                 .reduce((a, b) => a + (b.tarifaTotalAr || 0), 0)
                 .toLocaleString()}
-            </CopyableTableCell>
-            <CopyableTableCell className="border p-1 text-right tabular-nums">
+            </td>
+            <td className="border p-1 text-right tabular-nums">
               {data.reduce((sum, row) => sum + row.tarifaChoferAr, 0).toLocaleString("es-AR", { maximumFractionDigits: 2 })}
-            </CopyableTableCell>
+            </td>
             {/* TOTAL(USD) */}
-            <CopyableTableCell className="border p-1 text-right">
+            <td className="border p-1 text-right">
               {data
                 .reduce((a, b) => a + (b.tarifaTotalUsd || 0), 0)
                 .toLocaleString()}
-            </CopyableTableCell>
-            <CopyableTableCell className="border p-1 text-right">
+            </td>
+            <td className="border p-1 text-right">
               {data
                 .reduce((a, b) => a + (b.tarifaChoferUsd || 0), 0)
                 .toLocaleString()}
-            </CopyableTableCell>
-            <CopyableTableCell className="border p-1 text-right">
+            </td>
+            <td className="border p-1 text-right">
               {data
                 .reduce((a, b) => a + (b.tarifaChoferUsdAr || 0), 0)
                 .toLocaleString()}
-            </CopyableTableCell>
-            <CopyableTableCell className="border p-1 text-right">
+            </td>
+            <td className="border p-1 text-right">
               {data
                 .reduce((a, b) => a + (b.estadiaCh || 0), 0)
                 .toLocaleString()}
-            </CopyableTableCell>
-            <CopyableTableCell className="border p-1 text-right">
+            </td>
+            <td className="border p-1 text-right">
               {data
                 .reduce((a, b) => a + (b.estadiaAr || 0), 0)
                 .toLocaleString()}
-            </CopyableTableCell>
-            <CopyableTableCell className="border p-1 text-right bg-content2">
+            </td>
+            <td className="border p-1 text-right bg-content2">
               {data
                 .reduce((a, b) => a + (b.totalChofer || 0), 0)
                 .toLocaleString()}
-            </CopyableTableCell>
+            </td>
 
             {/* VIATICOS */}
-            <CopyableTableCell className="border p-1 text-right">
+            <td className="border p-1 text-right">
               {data
                 .reduce((a, b) => a + (b.viaticoChileno || 0), 0)
                 .toLocaleString()}
-            </CopyableTableCell>
-            <CopyableTableCell className="border p-1 text-right">
+            </td>
+            <td className="border p-1 text-right">
               {data.reduce((a, b) => a + (b.peajeCh || 0), 0).toLocaleString()}
-            </CopyableTableCell>
-            <CopyableTableCell className="border p-1 text-right">
+            </td>
+            <td className="border p-1 text-right">
               {data.reduce((a, b) => a + (b.devolCh || 0), 0).toLocaleString()}
-            </CopyableTableCell>
-            <CopyableTableCell className="border p-1 text-right bg-content2">
+            </td>
+            <td className="border p-1 text-right bg-content2">
               {data.reduce((a, b) => a + (b.restoCh || 0), 0).toLocaleString()}
-            </CopyableTableCell>
-            <CopyableTableCell className="border p-1 text-right">
+            </td>
+            <td className="border p-1 text-right">
               {data
                 .reduce((a, b) => a + (b.viaticoArgentino || 0), 0)
                 .toLocaleString()}
-            </CopyableTableCell>
-            <CopyableTableCell className="border p-1 text-right">
+            </td>
+            <td className="border p-1 text-right">
               {data.reduce((a, b) => a + (b.peajeAr || 0), 0).toLocaleString()}
-            </CopyableTableCell>
-            <CopyableTableCell className="border p-1 text-right">
+            </td>
+            <td className="border p-1 text-right">
               {data.reduce((a, b) => a + (b.devolAr || 0), 0).toLocaleString()}
-            </CopyableTableCell>
-            <CopyableTableCell className="border p-1 text-right bg-content2">
+            </td>
+            <td className="border p-1 text-right bg-content2">
               {data.reduce((a, b) => a + (b.restoAr || 0), 0).toLocaleString()}
-            </CopyableTableCell>
+            </td>
 
             {/* ADELANTOS */}
-            <CopyableTableCell className="border p-1 text-right bg-purple-500/10 text-purple-600 dark:text-purple-400">
+            <td className="border p-1 text-right bg-purple-500/10 text-purple-600 dark:text-purple-400">
               {data
                 .reduce((a, b) => a + (b.adelantoAr || 0), 0)
                 .toLocaleString()}
-            </CopyableTableCell>
+            </td>
 
             {/* PAGO TOTAL HIGHLIGHTED */}
-            <CopyableTableCell className="border p-2 text-right bg-emerald-600 text-white font-extrabold text-xs shadow-inner uppercase tracking-wide">
+            <td className="border p-2 text-right bg-emerald-600 text-white font-extrabold text-xs shadow-inner uppercase tracking-wide">
               $ {data
                 .reduce((a, b) => a + (b.pago || 0), 0)
                 .toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </CopyableTableCell>
+            </td>
 
             {/* SUBTOTAL */}
-            <CopyableTableCell className="border p-1 text-right bg-yellow-500/20">
+            <td className="border p-1 text-right bg-yellow-500/20">
               {data
                 .reduce((a, b) => a + (b.subtotal || 0), 0)
                 .toLocaleString()}
-            </CopyableTableCell>
+            </td>
           </tr>
         </tbody>
       </table>
