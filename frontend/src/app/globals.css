@@ -461,3 +461,13 @@ select,
   }
 }
 
+
+/* Monetary data uses the table's typography regardless of its source. */
+td.app-table-amount {
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}

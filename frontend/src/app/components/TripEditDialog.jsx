@@ -21,7 +21,7 @@ export default function TripEditDialog({ trip, onClose, onSaved }) {
   useEffect(() => {
     let active = true;
     Promise.all([api.get(endpoint), api.getChoferes(), api.getFleteros(), api.getProveedores(), api.get('/viajes/flota'), canAssign ? api.get('/viajes/operadores') : Promise.resolve([])]).then(([data, choferes, fleteros, proveedores, flota, operadores]) => {
-      if (active) { setForm(data); setDrivers(choferes || []); setCarriers(fleteros || []); setProviders(proveedores || []); setSemis(flota.semirremolques || []); setTrucks(flota.camiones || []); setOperators(operadores || []); setOriginalDate(data.fecha_salida || ''); }
+      if (active) { setForm({ ...data, tipoCarga: data.tipoCarga || (data.carga === 'ByL' ? 'byl' : 'contenedor') }); setDrivers(choferes || []); setCarriers(fleteros || []); setProviders(proveedores || []); setSemis(flota.semirremolques || []); setTrucks(flota.camiones || []); setOperators(operadores || []); setOriginalDate(data.fecha_salida || ''); }
     }).catch(err => { if (active) setError(err.message); });
     return () => { active = false; };
   }, [endpoint, canAssign]);
@@ -36,7 +36,7 @@ export default function TripEditDialog({ trip, onClose, onSaved }) {
       for (const key of ['tarifaTotalAr', 'tarifaTotalUsd']) if (form[key] !== undefined) payload[key] = Number(form[key]);
       const saved = await api.patch(endpoint, payload);
       const assigned = (saved.tipoAsignacion === 'chofer' ? drivers : carriers).find(item => String(item._id || item.id) === saved.asignadoId);
-      onSaved({ ...saved, scope: trip.scope, realizadoPor: assigned?.nombre || '', tipoRealizador: saved.tipoAsignacion || '' });
+      await onSaved({ ...saved, scope: trip.scope, realizadoPor: assigned?.nombre || '', tipoRealizador: saved.tipoAsignacion || '' });
     } catch (err) { setError(err.message); }
     finally { saving.current = false; setBusy(false); }
   }

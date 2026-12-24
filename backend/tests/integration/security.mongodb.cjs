@@ -81,6 +81,21 @@ test('real MongoDB: application workflows and security boundaries', { timeout: 1
       assert.equal(updated.detalle, 'Actualizado');
       await request('b', 'operador_logistico', 'GET', '/viajes/nacionales/' + trip._id, undefined, 404);
     });
+    await t.test('trip edits persist on the original document and company tables reload database values', async () => {
+      const before = await ViajeNacionalModel.collection.countDocuments({ _id: new mongoose.Types.ObjectId(trip._id) });
+      const changes = { origen: 'Origen editado', destino: 'Destino editado', detalle: 'Detalle persistido', tarifaTotalAr: 1600000, tarifaTotalUsd: 250.5 };
+      await log('PATCH', '/viajes/nacionales/' + trip._id, changes);
+      const stored = await ViajeNacionalModel.collection.findOne({ _id: new mongoose.Types.ObjectId(trip._id) });
+      const read = await log('GET', '/viajes/nacionales/' + trip._id);
+      const companyTrips = await log('GET', '/proveedores/' + provider._id + '/viajes');
+      const row = companyTrips.find(item => item._id === trip._id);
+      for (const [key, value] of Object.entries(changes)) {
+        assert.equal(stored[key], value);
+        assert.equal(read[key], value);
+        assert.equal(row[key], value);
+      }
+      assert.equal(await ViajeNacionalModel.collection.countDocuments({ _id: new mongoose.Types.ObjectId(trip._id) }), before);
+    });
     await t.test('invoice association, optimistic editing and financial tenant isolation', async () => {
       invoice = await admin('POST', '/facturacion/cobranzas/nacionales', { ...invoiceInput, viajeId: trip._id }, 201);
       assert.equal(invoice.viajeId, trip._id);

@@ -1,4 +1,5 @@
 "use client";
+import { formatTableAmount } from "@/lib/table-amounts.mjs";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import CompanyProfileLink from "@/app/components/CompanyProfileLink";
 import { invoiceTypes, invoiceTypeLabel as getTipoComprobanteLabel } from "@/lib/invoice-types.mjs";
@@ -1435,18 +1436,18 @@ export default function FacturacionTable({
                     })()}
                     </div>
                   </CopyableTableCell>
-                  <CopyableTableCell className="px-4 py-3 text-sm text-foreground text-right font-mono">
+                  <CopyableTableCell className="app-table-amount px-4 py-3">
                     {item.estado === "pago_parcial" && item.monto_restante ? (
                       <div>
                         <span className="text-orange-600">
-                          ${item.monto_restante.toLocaleString()}
+                          {formatTableAmount(item.monto_restante, item.moneda)}
                         </span>
                         <span className="text-xs text-default-500 block">
-                          (pagado: ${item.monto_pagado?.toLocaleString() || 0})
+                          (pagado: {formatTableAmount(item.monto_pagado || 0, item.moneda)})
                         </span>
                       </div>
                     ) : (
-                      `$${item.monto.toLocaleString()}`
+                      formatTableAmount(item.monto, item.moneda)
                     )}
                   </CopyableTableCell>
                   <CopyableTableCell className="px-4 py-3 text-center">

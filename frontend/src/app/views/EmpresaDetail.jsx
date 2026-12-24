@@ -2,6 +2,7 @@
 import useFinancialRevision from "@/hooks/useFinancialRevision";
 import RowActionsMenu from "@/app/components/ui/RowActionsMenu";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
+import { formatTableAmount, unbilledTripAmounts } from "@/lib/table-amounts.mjs";
 import { idViaje } from "@/lib/idViaje";
 import { invoiceTypeLabel as getTipoLabel } from "@/lib/invoice-types.mjs";
 import Title from "@/app/components/ui/Title/Title";
@@ -257,7 +258,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
   }, [facturas]);
   const shownFacturas = filteredFacturas.slice((page - 1) * pageSize, page * pageSize);
   const pageControls = { page, pageSize, total: filteredFacturas.length, totalPages: Math.ceil(filteredFacturas.length / pageSize), onPageChange: setPage, onPageSizeChange: value => { setPageSize(value); setPage(1); } };
-  const money = (cents, moneda) => ['ARS', 'USD', 'CLP'].includes(moneda) ? new Intl.NumberFormat('es-AR', { style: 'currency', currency: moneda }).format(cents / 100) : new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2 }).format(cents / 100) + ' (moneda sin definir)';
+  const money = (cents, moneda) => formatTableAmount(cents / 100, moneda);
   useEffect(() => { setPage(1); }, [searchTerm, id, tipo]);
   useEffect(() => { setPage(current => Math.min(current, Math.max(1, Math.ceil(filteredFacturas.length / pageSize)))); }, [filteredFacturas.length, pageSize]);
 
@@ -310,10 +311,11 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
         </div>
       </div>
 
-      {editingTrip && <TripEditDialog key={`${editingTrip.scope}/${editingTrip._id}`} trip={editingTrip} onClose={() => setEditingTrip(null)} onSaved={saved => {
-        setViajes(previous => previous.map(row => row.scope === saved.scope && String(row._id || row.id) === String(saved._id || saved.id) ? { ...row, ...saved } : row));
+      {editingTrip && <TripEditDialog key={`${editingTrip.scope}/${editingTrip._id}`} trip={editingTrip} onClose={() => setEditingTrip(null)} onSaved={async () => {
+        const savedTrips = await api.get(`/${tipo === 'fletero' ? 'fleteros' : 'proveedores'}/${id}/viajes`);
+        setViajes(savedTrips);
+        setTripError('');
         setEditingTrip(null);
-        api.get(`/${tipo === 'fletero' ? 'fleteros' : 'proveedores'}/${id}/viajes`).then(setViajes).catch(err => setTripError(err.message));
       }} />}
       <AppDialog isOpen={!!editingInvoice} onClose={() => setEditingInvoice(null)} size="5xl">
         <DialogHeader>Editar factura</DialogHeader>
@@ -431,6 +433,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                   </tr>
                 ) : (
                   shownFacturas.map((item) => {
+                    const tripAmounts = item.isTrip ? unbilledTripAmounts(item) : [];
                     if (item.isTrip) return <tr key={`${item.endpoint}/${item._id || item.id}`} className="bg-content1 hover:bg-content2 transition-colors border-b border-divider">
                       {canGroup && paymentCheckbox(item)}
                       <CopyableTableCell className="px-4 py-3 text-sm">{item.fecha || '—'}</CopyableTableCell>
@@ -441,9 +444,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                       <CopyableTableCell className="px-4 py-3 text-sm">{tripPerformer(item)}</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-center">—</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-center">—</CopyableTableCell>
-                      <CopyableTableCell className="px-4 py-3 text-right whitespace-nowrap">{[['ARS', item.tarifaTotalAr], ['USD', item.tarifaTotalUsd]].filter(([, value]) => value !== null && value !== undefined && value !== '').map(([currency, value]) => <span key={currency} className="block">{money(Math.round(Number(value) * 100), currency)}</span>)}{item.tarifaTotalAr == null && item.tarifaTotalUsd == null ? '—' : null}</CopyableTableCell>
-                      <CopyableTableCell className="px-4 py-3 text-right">—</CopyableTableCell>
-                      <CopyableTableCell className="px-4 py-3 text-right">—</CopyableTableCell>
+                      {['total', 'paid', 'pending'].map(field => <CopyableTableCell key={field} className="app-table-amount px-4 py-3">{tripAmounts.length ? tripAmounts.map(value => <span key={value.currency} className="block">{formatTableAmount(value[field], value.currency)}</span>) : '—'}</CopyableTableCell>)}
                       <CopyableTableCell className="px-4 py-3 text-sm">{tipo === 'fletero' && canViewBilling ? <TripCarrierPayment trip={item} onRegistered={saved => { setPendingCarrierPayment(String(saved._id || saved.id)); setFacturas(previous => [...previous.filter(row => !(row.endpoint === saved.endpoint && String(row._id || row.id) === String(saved._id || saved.id))), saved]); }} /> : ({ pendiente: 'Pendiente', en_transito: 'En tránsito', finalizado: 'Finalizado', cancelado: 'Cancelado' })[item.estado] || '—'}</CopyableTableCell>
                       <CopyableTableCell className="company-actions-cell bg-content1 px-3 py-3 text-center"><RowActionsMenu label={`Acciones del viaje ${item.codigoViaje || item.numeroOperativo || ''}`}>{editTripButton(item)}<TripDocuments trip={item} menuItem /><div className="border-t border-divider pt-1">{tripAttachment(item)}</div></RowActionsMenu></CopyableTableCell>
                     </tr>;
@@ -517,13 +518,13 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                         </CopyableTableCell>
 
                         {/* Monto */}
-                        <CopyableTableCell className="px-4 py-3 text-sm text-foreground text-right font-mono font-medium">
+                        <CopyableTableCell className="app-table-amount px-4 py-3">
                           {money(amounts(item).total, item.moneda || 'Sin definir')}
                           {tipo === 'fletero' && item.trips.flatMap(trip => [['ARS', trip.tarifaTotalAr], ['USD', trip.tarifaTotalUsd]].filter(([, value]) => value !== null && value !== undefined && value !== '').map(([currency, value]) => <span key={`${trip.scope}/${trip._id || trip.id}/${currency}`} className="block text-xs font-normal text-default-500">Viaje: {money(Math.round(Number(value) * 100), currency)}</span>))}
                         </CopyableTableCell>
 
-                        <CopyableTableCell className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).paid, item.moneda || 'Sin definir')}</CopyableTableCell>
-                        <CopyableTableCell className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).pending, item.moneda || 'Sin definir')}</CopyableTableCell>
+                        <CopyableTableCell className="app-table-amount px-4 py-3">{money(amounts(item).paid, item.moneda || 'Sin definir')}</CopyableTableCell>
+                        <CopyableTableCell className="app-table-amount px-4 py-3">{money(amounts(item).pending, item.moneda || 'Sin definir')}</CopyableTableCell>
                         <CopyableTableCell className="px-4 py-3 text-sm whitespace-nowrap"><ComprobanteOperacion item={item} initialAction={pendingCarrierPayment === String(item._id || item.id) ? "pagado" : undefined} onInitialActionConsumed={() => setPendingCarrierPayment(null)} onChange={saved => setFacturas(previous => previous.map(row => row.endpoint === item.endpoint && String(row._id || row.id) === String(item._id || item.id) ? { ...row, ...saved } : row))} /></CopyableTableCell>
                         <CopyableTableCell className="company-actions-cell bg-content1 px-3 py-3 text-center"><RowActionsMenu label="Acciones del viaje y la factura">
                           {item.trips.map(editTripButton)}
