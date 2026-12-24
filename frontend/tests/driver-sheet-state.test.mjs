@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { sheetChanges, reconcileSheetRows } from '../src/lib/driver-sheet-state.mjs';
+
+const original = { id: 'trip', tipoViaje: 'nacional', tarifaTotalAr: 1500000, tarifaChoferUsd: 125, viaticoArgentino: 50000, peajeAr: 10000 };
+
+test('profile rerenders preserve edited tariffs and allowances instead of restoring old server values', () => {
+  const draft = { ...original, tarifaTotalAr: 1600000, viaticoArgentino: 80000 };
+  assert.deepEqual(reconcileSheetRows([draft], [{ ...original }], [original]), [draft]);
+});
+
+test('server refresh keeps unsaved edits while updating untouched fields', () => {
+  const draft = { ...original, viaticoArgentino: 80000 };
+  const incoming = { ...original, tarifaTotalAr: 1700000, proveedor: 'Proveedor actualizado' };
+  assert.deepEqual(reconcileSheetRows([draft], [incoming], [original]), [{ ...incoming, viaticoArgentino: 80000 }]);
+  assert.deepEqual(sheetChanges(draft, original), { viaticoArgentino: 80000 });
+});
+
+test('saving does not submit untouched rows or replace existing amounts with default zeros', () => {
+  assert.deepEqual(sheetChanges(original, original), {});
+  assert.deepEqual(sheetChanges({ ...original, peajeAr: 0 }, original), { peajeAr: 0 });
+  assert.deepEqual(sheetChanges({ ...original, soloLectura: true, peajeAr: 0 }, original), {});
+});
+
+test('national and international trips with equal IDs never share draft values', () => {
+  const international = { ...original, tipoViaje: 'internacional', tarifaChoferUsd: 300 };
+  const drafts = [{ ...original, tarifaChoferUsd: 200 }, international];
+  assert.deepEqual(reconcileSheetRows(drafts, [original, international], [original, international]), drafts);
+});
+
+test('a successful save becomes the baseline so future updates cannot restore stale values', () => {
+  const saved = { ...original, viaticoArgentino: 80000 };
+  assert.deepEqual(sheetChanges(saved, saved), {});
+  assert.deepEqual(reconcileSheetRows([saved], [{ ...saved, peajeAr: 15000 }], [saved]), [{ ...saved, peajeAr: 15000 }]);
+});
+
+test('permission changes discard editable drafts for rows that are now read-only', () => {
+  const incoming = { ...original, soloLectura: true };
+  assert.deepEqual(reconcileSheetRows([{ ...original, viaticoArgentino: 80000 }], [incoming], [original]), [incoming]);
+});

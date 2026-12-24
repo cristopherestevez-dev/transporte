@@ -1,20 +1,23 @@
 "use client";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import { idViaje } from "@/lib/idViaje";
+import api from "@/services/api";
+import { sheetRowKey, sheetChanges, reconcileSheetRows } from "@/lib/driver-sheet-state.mjs";
 import { cellText } from "@/lib/cell-clipboard.mjs";
 import Button from "@/app/components/ui/Button/button";
 import ColumnFilters from '../ColumnFilters';
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useToast } from "../Toast/Toast";
 
 
-const InputCell = ({ row, field, bg = "bg-content1", onChange }) => (
+const InputCell = ({ row, field, bg = "bg-content1", onChange, disabled }) => (
   <input
+    disabled={disabled}
     readOnly={row.soloLectura}
     type="number"
     className={`w-full min-h-8 h-full text-foreground text-right px-2 focus:outline-none focus:ring-2 focus:ring-focus ${bg}`}
     value={row[field] === 0 ? "" : row[field]}
-    onChange={(e) => onChange(row.id, field, e.target.value)}
+    onChange={(e) => onChange(sheetRowKey(row), field, e.target.value)}
   />
 );
 
@@ -24,10 +27,12 @@ function updateCellTitle(event) {
   cell.title = cellText(cell);
 }
 
-export default function DriverTripTable({ trips = [] }) {
+export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) {
   // Estado local para los valores editables (tarifas, gastos extras, etc.)
   // Inicializamos con los datos de los viajes si existen, o valores vacíos
   const [data, setData] = useState([]);
+  const baseline = useRef([]);
+  const saving = useRef(false);
   const [filters, setFilters] = useState({});
   const filterFields = [
     { key: 'fecha', label: 'Salida', type: 'date' },
@@ -66,10 +71,10 @@ export default function DriverTripTable({ trips = [] }) {
 
       const tarifaTotalAr = parseFloat(getVal("tarifaTotalAr", 0)) || 0;
       const tarifaChoferPorcentaje = Number(getVal("tarifaChoferPorcentaje", 10));
-      const tarifaChoferAr = tarifaTotalAr * (tarifaChoferPorcentaje / 100);
+      const tarifaChoferAr = Number(getVal("tarifaChoferAr", tarifaTotalAr * (tarifaChoferPorcentaje / 100)));
 
       const tarifaTotalUsd = parseFloat(getVal("tarifaTotalUsd", 0)) || 0;
-      const tarifaChoferUsd = tarifaTotalUsd * (tarifaChoferPorcentaje / 100);
+      const tarifaChoferUsd = Number(getVal("tarifaChoferUsd", tarifaTotalUsd * (tarifaChoferPorcentaje / 100)));
       
       let tarifaChoferUsdAr = 0;
       if (getVal("tarifaChoferUsdAr", null) !== null) {
@@ -141,26 +146,29 @@ export default function DriverTripTable({ trips = [] }) {
         tarifaChoferUsdAr,
         estadiaCh,
         estadiaAr,
-        totalChofer,
+        totalChofer: Number(getVal("totalChofer", totalChofer)),
         viaticoChileno,
         peajeCh,
         devolCh,
-        restoCh,
+        restoCh: Number(getVal("restoCh", restoCh)),
         viaticoArgentino,
         peajeAr,
         devolAr,
-        restoAr,
+        restoAr: Number(getVal("restoAr", restoAr)),
         adelantoMonto,
         adelantoMoneda,
-        adelantoAr,
-        pago,
-        subtotal,
+        adelantoAr: Number(getVal("adelantoAr", adelantoAr)),
+        pago: Number(getVal("pago", pago)),
+        subtotal: Number(getVal("subtotal", subtotal)),
       };
     });
-    setData(initialData);
+    const previousBaseline = baseline.current;
+    setData(previous => reconcileSheetRows(previous, initialData, previousBaseline));
+    baseline.current = initialData;
   }, [trips]);
 
   const handleChange = (id, field, value) => {
+    if (saving.current) return;
     const numValue = field === "adelantoMoneda" ? 0 : (parseFloat(value) || 0);
 
     // Obtener cotizaciones frescas
@@ -171,7 +179,7 @@ export default function DriverTripTable({ trips = [] }) {
 
     setData((prev) => {
       const newData = prev.map((row) => {
-        if (row.id !== id) return row;
+        if (sheetRowKey(row) !== id || row.soloLectura) return row;
 
         const updatedRow = { ...row, [field]: field === "adelantoMoneda" ? value : numValue };
 
@@ -250,58 +258,48 @@ export default function DriverTripTable({ trips = [] }) {
   };
 
   const renderInput = (row, field, bg) => (
-    <InputCell row={row} field={field} bg={bg} onChange={handleChange} />
+    <InputCell row={row} field={field} bg={bg} onChange={handleChange} disabled={savingPlanilla} />
   );
 
   const toast = useToast();
   const [savingPlanilla, setSavingPlanilla] = useState(false);
 
-  const handleSaveAll = async () => {
-    setSavingPlanilla(true);
-    try {
-      await Promise.all(
-        data.filter(row => !row.soloLectura).map(async (row) => {
-          const endpoint = row.tipoViaje === "nacional" ? "nacionales" : "internacionales";
-          const url = `/api/backend/viajes/${endpoint}/${row.id}`;
-          
-          const payload = {
-            tarifaTotalAr: row.tarifaTotalAr,
-            tarifaChoferPorcentaje: row.tarifaChoferPorcentaje,
-            tarifaChoferAr: row.tarifaChoferAr,
-            tarifaTotalUsd: row.tarifaTotalUsd,
-            tarifaChoferUsd: row.tarifaChoferUsd,
-            tarifaChoferUsdAr: row.tarifaChoferUsdAr,
-            estadiaCh: row.estadiaCh,
-            estadiaAr: row.estadiaAr,
-            totalChofer: row.totalChofer,
-            viaticoChileno: row.viaticoChileno,
-            peajeCh: row.peajeCh,
-            devolCh: row.devolCh,
-            restoCh: row.restoCh,
-            viaticoArgentino: row.viaticoArgentino,
-            peajeAr: row.peajeAr,
-            devolAr: row.devolAr,
-            restoAr: row.restoAr,
-            adelantoMonto: row.adelantoMonto,
-            adelantoMoneda: row.adelantoMoneda,
-            adelantoAr: row.adelantoAr,
-            pago: row.pago,
-            subtotal: row.subtotal,
-          };
+  const originals = new Map(baseline.current.map(row => [sheetRowKey(row), row]));
+  const hasChanges = data.some(row => Object.keys(sheetChanges(row, originals.get(sheetRowKey(row)))).length > 0);
+  useEffect(() => { onDirtyChange?.(hasChanges); }, [hasChanges, onDirtyChange]);
+  useEffect(() => {
+    if (!hasChanges) return;
+    const warnBeforeLeaving = event => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }, [hasChanges]);
 
-          const res = await fetch(url, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-          });
-          if (!res.ok) throw new Error("Error al guardar una de las filas");
-        })
-      );
+  const handleSaveAll = async () => {
+    if (saving.current) return;
+    const originals = new Map(baseline.current.map(row => [sheetRowKey(row), row]));
+    const changes = data.map(row => ({ row, payload: sheetChanges(row, originals.get(sheetRowKey(row))) }))
+      .filter(({ payload }) => Object.keys(payload).length);
+    if (!changes.length) { toast.success("No hay cambios pendientes en la planilla."); return; }
+    saving.current = true;
+    setSavingPlanilla(true);
+    const saved = [];
+    const errors = [];
+    try {
+      for (const { row, payload } of changes) {
+        try {
+          const scope = row.tipoViaje === "internacional" ? "internacionales" : "nacionales";
+          const trip = await api.patch(`/viajes/${scope}/${row.id}`, payload);
+          saved.push({ ...trip, tipoViaje: row.tipoViaje });
+          baseline.current = baseline.current.map(original => sheetRowKey(original) === sheetRowKey(row) ? { ...original, ...payload } : original);
+        } catch (error) { errors.push(`${row.codigoViaje || row.id}: ${error.message}`); }
+      }
+      if (saved.length) onSaved?.(saved);
+      if (errors.length) throw new Error(errors.join(' · '));
       toast.success("Planilla guardada en el servidor correctamente");
     } catch (err) {
-      console.error(err);
-      toast.error("Error al guardar la planilla: " + err.message);
+      toast.error("Error al guardar la planilla: " + err.message + ". Los cambios pendientes se conservan para reintentar.");
     } finally {
+      saving.current = false;
       setSavingPlanilla(false);
     }
   };
@@ -404,7 +402,7 @@ export default function DriverTripTable({ trips = [] }) {
         </thead>
         <tbody>
           {filteredRows.map((row) => (
-            <tr key={row.id} className="hover:bg-content2/50">
+            <tr key={sheetRowKey(row)} className="hover:bg-content2/50">
               <td className="border px-2 py-1 text-center">{idViaje(row.numeroOperativo, row.tipoViaje, row.codigoViaje)}</td>
               <CopyableTableCell className="border px-2 py-1 text-center whitespace-nowrap">
                 {row.fecha}
@@ -478,18 +476,19 @@ export default function DriverTripTable({ trips = [] }) {
               <td className="border p-0 min-w-[130px]">
                 <div className="flex items-center h-full bg-content1">
                   <input
+                    disabled={savingPlanilla}
                     readOnly={row.soloLectura}
                     type="number"
                     className="w-full h-full text-right px-1 focus:outline-none bg-transparent text-foreground"
                     value={row.adelantoMonto === 0 ? "" : row.adelantoMonto}
-                    onChange={(e) => handleChange(row.id, "adelantoMonto", e.target.value)}
+                    onChange={(e) => handleChange(sheetRowKey(row), "adelantoMonto", e.target.value)}
                     placeholder="0"
                   />
                   <select
-                    disabled={row.soloLectura}
+                    disabled={row.soloLectura || savingPlanilla}
                     className="bg-content2 text-[10px] text-foreground border-l border-divider px-1 h-full outline-none cursor-pointer font-bold"
                     value={row.adelantoMoneda || "ARS"}
-                    onChange={(e) => handleChange(row.id, "adelantoMoneda", e.target.value)}
+                    onChange={(e) => handleChange(sheetRowKey(row), "adelantoMoneda", e.target.value)}
                   >
                     <option value="ARS">ARS</option>
                     <option value="CLP">CLP</option>
@@ -610,7 +609,8 @@ export default function DriverTripTable({ trips = [] }) {
           </tr>
         </tbody>
       </table>
-       <div className="flex justify-end m-4">
+       <div className="flex flex-wrap items-center justify-end gap-3 m-4">
+        {hasChanges && <p role="status" className="text-sm text-warning">Hay cambios sin guardar en la planilla.</p>}
         <Button native
           onClick={handleSaveAll}
           disabled={savingPlanilla || data.every(row => row.soloLectura)}

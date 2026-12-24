@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react";
 
 
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import PlanillasChofer from "../components/ui/PlanillasChofer";
 import DriverTripTable from "../components/ui/DriverTripTable/DriverTripTable";
 import Link from "next/link";
@@ -63,9 +63,10 @@ export default function ChoferProfile({ embeddedDriver, onClosed }) {
   const [revision, setRevision] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [hasSheetChanges, setHasSheetChanges] = useState(false);
   const [message, setMessage] = useState("");
   const [closedMonths, setClosedMonths] = useState([]);
-  const monthTrips = trips.filter(trip => (trip.mesPlanilla || trip.fecha_salida?.slice(0, 7)) === mes);
+  const monthTrips = useMemo(() => trips.filter(trip => (trip.mesPlanilla || trip.fecha_salida?.slice(0, 7)) === mes), [trips, mes]);
 
   useEffect(() => {
     if (!id || !canReadHistory) return;
@@ -168,15 +169,18 @@ export default function ChoferProfile({ embeddedDriver, onClosed }) {
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <label className="grid gap-1 text-sm">
             Mes de la planilla
-            <input type="month" value={mes} onChange={event => setMes(event.target.value || currentMonth())}
+            <input type="month" disabled={hasSheetChanges} title={hasSheetChanges ? "Guardá los cambios antes de cambiar de mes" : undefined} value={mes} onChange={event => setMes(event.target.value || currentMonth())}
               className="rounded-[10px] border border-divider bg-content1 p-2" />
           </label>
-          {canClose && <Button type="button" isLoading={closing} isDisabled={!monthTrips.length || closedMonths.includes(mes)}
+          {canClose && <Button type="button" isLoading={closing} isDisabled={hasSheetChanges || !monthTrips.length || closedMonths.includes(mes)}
             onPress={() => setConfirmOpen(true)}>Cerrar planilla</Button>}
         </div>
         {message && <p role="status" className="mb-3 text-sm">{message}</p>}
         {closedMonths.includes(mes) ? <p>La planilla está cerrada. Consultala en Planillas cerradas.</p> : monthTrips.length > 0 ? (
-           <DriverTripTable key={mes} trips={monthTrips} />
+           <DriverTripTable key={`${id}:${mes}`} trips={monthTrips} onDirtyChange={setHasSheetChanges} onSaved={saved => setTrips(previous => previous.map(trip => {
+             const updated = saved.find(row => row.tipoViaje === trip.tipoViaje && String(row._id || row.id) === String(trip._id || trip.id));
+             return updated ? { ...trip, ...updated } : trip;
+           }))} />
         ) : (
             <p className="text-default-500 italic">No hay viajes asignados a este chofer en el mes seleccionado.</p>
         )}
