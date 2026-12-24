@@ -441,7 +441,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                       <CopyableTableCell className="px-4 py-3 text-sm">{tripPerformer(item)}</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-center">—</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-center">—</CopyableTableCell>
-                      <CopyableTableCell className="px-4 py-3 text-right">—</CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3 text-right whitespace-nowrap">{[['ARS', item.tarifaTotalAr], ['USD', item.tarifaTotalUsd]].filter(([, value]) => value !== null && value !== undefined && value !== '').map(([currency, value]) => <span key={currency} className="block">{money(Math.round(Number(value) * 100), currency)}</span>)}{item.tarifaTotalAr == null && item.tarifaTotalUsd == null ? '—' : null}</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-right">—</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-right">—</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-sm">{tipo === 'fletero' && canViewBilling ? <TripCarrierPayment trip={item} onRegistered={saved => { setPendingCarrierPayment(String(saved._id || saved.id)); setFacturas(previous => [...previous.filter(row => !(row.endpoint === saved.endpoint && String(row._id || row.id) === String(saved._id || saved.id))), saved]); }} /> : ({ pendiente: 'Pendiente', en_transito: 'En tránsito', finalizado: 'Finalizado', cancelado: 'Cancelado' })[item.estado] || '—'}</CopyableTableCell>
@@ -519,6 +519,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                         {/* Monto */}
                         <CopyableTableCell className="px-4 py-3 text-sm text-foreground text-right font-mono font-medium">
                           {money(amounts(item).total, item.moneda || 'Sin definir')}
+                          {tipo === 'fletero' && item.trips.flatMap(trip => [['ARS', trip.tarifaTotalAr], ['USD', trip.tarifaTotalUsd]].filter(([, value]) => value !== null && value !== undefined && value !== '').map(([currency, value]) => <span key={`${trip.scope}/${trip._id || trip.id}/${currency}`} className="block text-xs font-normal text-default-500">Viaje: {money(Math.round(Number(value) * 100), currency)}</span>))}
                         </CopyableTableCell>
 
                         <CopyableTableCell className="px-4 py-3 text-sm text-right whitespace-nowrap">{money(amounts(item).paid, item.moneda || 'Sin definir')}</CopyableTableCell>

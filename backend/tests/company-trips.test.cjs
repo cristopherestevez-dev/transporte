@@ -64,3 +64,19 @@ test('trip choices distinguish unbilled trips from explicit and legacy billed tr
   assert.equal(rows.find(row => row._id === 'linked').facturado, true);
   assert.equal(rows.find(row => row._id === 'legacy').facturado, true);
 });
+
+
+test('carrier trip reload retains edited amounts in both currencies', async t => {
+  t.mock.method(FleteroModel, 'findById', async () => ({ _id: id }));
+  const saved = { _id: 'trip', tipoAsignacion: 'fletero', asignadoId: id, tarifaTotalAr: 1234.56, tarifaTotalUsd: 789 };
+  t.mock.method(ViajeNacionalModel, 'find', () => ({
+    fields: '', select(fields) { this.fields = fields; return this; }, sort() { return this; },
+    async lean() { return [Object.fromEntries(Object.entries(saved).filter(([key]) => key === '_id' || this.fields.split(' ').includes(key)))]; },
+  }));
+  t.mock.method(ViajeInternacionalModel, 'find', () => query([]));
+  t.mock.method(ChoferModel, 'find', () => query([]));
+  t.mock.method(FleteroModel, 'find', () => query([{ _id: id, nombre: 'Fletero' }]));
+  const [trip] = await companyTrips(id, 'fletero');
+  assert.equal(trip.tarifaTotalAr, 1234.56);
+  assert.equal(trip.tarifaTotalUsd, 789);
+});
