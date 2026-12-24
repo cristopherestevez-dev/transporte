@@ -54,7 +54,7 @@ export default function ComprobanteOperacion({ item, onChange, invoices, initial
   const chequeTotal = usesCheques ? form.cheques.reduce((sum, cheque) => sum + toCents(cheque.monto), 0) / 100 : 0;
   const movementAmount = payment
     ? (toCents(methods.transferencia) + toCents(methods.efectivo) + toCents(chequeTotal)) / 100
-    : form.monto;
+    : usesCheques ? chequeTotal : form.monto;
   const open = (action, target) => { setError(''); setShortPaymentAction(''); setConfirmedAmount(null); setSignature(''); setForm({ monto: remaining, metodo: 'transferencia', fecha: new Date().toLocaleDateString('en-CA'), nombre: '', dni: '', observaciones: '', methods: {}, cheques: [{ numero: '', monto: payment ? '' : remaining, vencimiento: '' }], target }); setMode(action); };
   const changeState = async value => {
     if (value === item.estado) return;
@@ -77,9 +77,6 @@ export default function ComprobanteOperacion({ item, onChange, invoices, initial
         const cheques = usesCheques ? form.cheques.map(cheque => ({ numero: cheque.numero.trim(), monto: Number(cheque.monto), vencimiento: cheque.vencimiento })) : [];
         if (usesCheques && (!cheques.length || cheques.some(cheque => !cheque.numero || !(cheque.monto > 0) || !cheque.vencimiento))) {
           throw new Error('Completá número, vencimiento e importe de cada cheque.');
-        }
-        if (!payment && usesCheques && toCents(chequeTotal) !== toCents(monto)) {
-          throw new Error('La suma de los cheques debe coincidir con el importe del cobro.');
         }
         const metodos_pago = payment
           ? Object.fromEntries(Object.entries(methods).map(([method, value]) => [
@@ -207,7 +204,7 @@ export default function ComprobanteOperacion({ item, onChange, invoices, initial
   </div>
     {item.estado === 'pago_parcial' && <Button native type="button" disabled={busy} className="mt-1 text-xs text-primary" onClick={() => open('movimiento', 'pago_parcial')}>{payment ? 'Registrar otro pago' : 'Registrar otro cobro'}</Button>}
     {error && !mode && <p role="alert" className="text-xs text-danger whitespace-normal max-w-64 mt-1">{error}</p>}</>}
-    <AppDialog isOpen={Boolean(mode)} onClose={() => { if (!busy) setMode(null); }} isDismissable={!busy} isKeyboardDismissDisabled={busy} size="2xl" scrollBehavior="inside"><form onSubmit={submit} className="flex min-h-0 flex-1 flex-col overflow-hidden [&>.modal__header]:shrink-0 [&>.modal__footer]:shrink-0"><DialogHeader>{grouped ? 'Pagar y emitir orden agrupada' : mode === 'orden' ? 'Emitir orden de pago firmada' : payment ? 'Registrar pago' : 'Registrar cobro'}</DialogHeader><DialogBody><p className="text-sm text-default-500">{item.razon_social} · {grouped ? invoices.length + ' facturas' : 'Factura ' + item.numero_comprobante} · {item.moneda || 'Moneda sin definir'}</p><label className="grid gap-1 text-sm">Fecha<input required disabled={busy} type="date" className="p-2 rounded-[10px] bg-content2 border border-divider" value={form.fecha || ''} onChange={event => setForm({ ...form, fecha: event.target.value })} /></label>{mode !== 'orden' && <><label className="grid gap-1 text-sm">Importe (saldo pendiente: {remaining.toLocaleString('es-AR')})<input required disabled={busy} type="number" min="0.01" step="0.01" className="p-2 rounded-[10px] bg-content2 border border-divider" readOnly={payment} value={movementAmount ?? ''} onChange={event => updateAmount(event.target.value, remaining, monto => setForm(previous => ({ ...previous, monto })))} /></label>{payment ? (
+    <AppDialog isOpen={Boolean(mode)} onClose={() => { if (!busy) setMode(null); }} isDismissable={!busy} isKeyboardDismissDisabled={busy} size="2xl" scrollBehavior="inside"><form onSubmit={submit} className="flex min-h-0 flex-1 flex-col overflow-hidden [&>.modal__header]:shrink-0 [&>.modal__footer]:shrink-0"><DialogHeader>{grouped ? 'Pagar y emitir orden agrupada' : mode === 'orden' ? 'Emitir orden de pago firmada' : payment ? 'Registrar pago' : 'Registrar cobro'}</DialogHeader><DialogBody><p className="text-sm text-default-500">{item.razon_social} · {grouped ? invoices.length + ' facturas' : 'Factura ' + item.numero_comprobante} · {item.moneda || 'Moneda sin definir'}</p><label className="grid gap-1 text-sm">Fecha<input required disabled={busy} type="date" className="p-2 rounded-[10px] bg-content2 border border-divider" value={form.fecha || ''} onChange={event => setForm({ ...form, fecha: event.target.value })} /></label>{mode !== 'orden' && <><label className="grid gap-1 text-sm">Importe (saldo pendiente: {remaining.toLocaleString('es-AR')})<input required disabled={busy} type="number" min="0.01" step="0.01" className="p-2 rounded-[10px] bg-content2 border border-divider" readOnly={payment || usesCheques} value={movementAmount ?? ''} onChange={event => updateAmount(event.target.value, remaining, monto => setForm(previous => ({ ...previous, monto })))} /></label>{payment ? (
       <fieldset className="space-y-3">
         <legend className="mb-2 text-sm font-medium">Formas de pago</legend>
         {paymentMethods.map(({ value, label }) => (
@@ -227,7 +224,7 @@ export default function ComprobanteOperacion({ item, onChange, invoices, initial
         <p className="text-sm text-default-500">Saldo por cubrir: {availableFor(0).toLocaleString('es-AR')} {item.moneda}</p>
       </fieldset>
     ) : <AppSelect label="Método" value={form.metodo} disabled={busy} options={paymentMethods} onChange={value => setForm({ ...form, metodo: value })} />}
-    {usesCheques && chequeFields}
+    {usesCheques && <><p className="text-xs text-default-500">El importe del movimiento se calcula sumando los cheques cargados. Puede ser menor o mayor al saldo de la factura.</p>{chequeFields}</>}
     {!payment && mode !== 'orden' && Number(movementAmount) > 0 && <div className="rounded-xl border border-divider p-3 text-sm" role="status">
       {Number(movementAmount) < remaining ? <p>Se registrará un cobro parcial. Quedarán {(remaining - Number(movementAmount)).toLocaleString('es-AR')} {item.moneda} pendientes de cobro.</p> : Number(movementAmount) > remaining ? <><p>El cobro supera el saldo por {(Number(movementAmount) - remaining).toLocaleString('es-AR')} {item.moneda}. El excedente quedará como saldo a favor del cliente.</p><label className="flex items-start gap-2 mt-2"><input type="checkbox" disabled={busy} checked={confirmedAmount === toCents(movementAmount)} onChange={event => setConfirmedAmount(event.target.checked ? toCents(movementAmount) : null)} />Confirmo el cobro con este excedente.</label></> : <p>El cobro cancela el saldo pendiente.</p>}
     </div>}
