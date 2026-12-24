@@ -115,10 +115,11 @@ export default function Liquidaciones() {
   const [tasas, setTasas] = useState({ USD: "", CLP: "" });
 
   useEffect(() => {
-    setTasas({
-      USD: localStorage.getItem("cotizacionDolar") ?? "",
-      CLP: localStorage.getItem("cotizacionPesoChileno") ?? "",
-    });
+    let active = true;
+    api.get('/usuarios/empresa/cotizaciones').then(rates => {
+      if (active) setTasas({ USD: rates.USD ?? '', CLP: rates.CLP ?? '' });
+    }).catch(() => { /* Las cotizaciones se pueden completar en el formulario. */ });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {

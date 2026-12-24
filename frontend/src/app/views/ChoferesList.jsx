@@ -42,22 +42,34 @@ export default function ChoferesList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const [dolarRate, setDolarRate] = useState(1100);
-  const [clpRate, setClpRate] = useState(1.2);
+  const [dolarRate, setDolarRate] = useState("");
+  const [clpRate, setClpRate] = useState("");
   const [saved, setSaved] = useState(false);
 
+  const [ratesError, setRatesError] = useState('');
+  const [savingRates, setSavingRates] = useState(false);
+  const [loadingRates, setLoadingRates] = useState(true);
   useEffect(() => {
-    const savedDolar = localStorage.getItem("cotizacionDolar");
-    const savedClp = localStorage.getItem("cotizacionPesoChileno");
-    if (savedDolar) setDolarRate(parseFloat(savedDolar));
-    if (savedClp) setClpRate(parseFloat(savedClp));
+    let active = true;
+    api.get('/usuarios/empresa/cotizaciones').then(rates => {
+      if (active) { setDolarRate(rates.USD ?? ''); setClpRate(rates.CLP ?? ''); }
+    }).catch(error => { if (active) setRatesError(error.message); })
+      .finally(() => { if (active) setLoadingRates(false); });
+    return () => { active = false; };
   }, []);
 
-  const handleSaveCotizaciones = () => {
-    localStorage.setItem("cotizacionDolar", dolarRate.toString());
-    localStorage.setItem("cotizacionPesoChileno", clpRate.toString());
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+  const handleSaveCotizaciones = async () => {
+    if (savingRates) return;
+    setRatesError(''); setSaved(false);
+    const rates = { USD: Number(dolarRate), CLP: Number(clpRate) };
+    if (!Object.values(rates).every(rate => Number.isFinite(rate) && rate > 0)) { setRatesError('Ingresá cotizaciones mayores a cero.'); return; }
+    setSavingRates(true);
+    try {
+      const savedRates = await api.patch('/usuarios/empresa/cotizaciones', rates);
+      setDolarRate(savedRates.USD); setClpRate(savedRates.CLP); setSaved(true);
+      window.dispatchEvent(new Event('exchange-rates-changed'));
+    } catch (error) { setRatesError(error.message); }
+    finally { setSavingRates(false); }
   };
 
   useEffect(() => {
@@ -105,8 +117,8 @@ export default function ChoferesList() {
             <span className="text-sm font-semibold text-foreground/80">1 USD =</span>
             <input
               type="number"
-              value={dolarRate}
-              onChange={(e) => setDolarRate(parseFloat(e.target.value) || 0)}
+              disabled={loadingRates || savingRates} min="0.000001" step="any" value={dolarRate}
+              onChange={(e) => { setDolarRate(e.target.value); setSaved(false); }}
               className="w-24 px-3 py-1.5 border border-divider rounded-lg bg-content2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-right font-medium"
             />
             <span className="text-sm text-default-500">ARS</span>
@@ -116,24 +128,25 @@ export default function ChoferesList() {
             <span className="text-sm font-semibold text-foreground/80">1 CLP =</span>
             <input
               type="number"
-              step="0.001"
+              disabled={loadingRates || savingRates} min="0.000001" step="any"
               value={clpRate}
-              onChange={(e) => setClpRate(parseFloat(e.target.value) || 0)}
+              onChange={(e) => { setClpRate(e.target.value); setSaved(false); }}
               className="w-24 px-3 py-1.5 border border-divider rounded-lg bg-content2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-right font-medium"
             />
             <span className="text-sm text-default-500">ARS</span>
           </div>
 
           <Button native
-            onClick={handleSaveCotizaciones}
+            disabled={loadingRates || savingRates} onClick={handleSaveCotizaciones}
             className="px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/80 transition-colors shadow-sm text-sm"
           >
-            Guardar Cotizaciones
+            {savingRates ? 'Guardando…' : 'Guardar Cotizaciones'}
           </Button>
 
+          {ratesError && <p role="alert" className="text-sm text-danger">{ratesError}</p>}
           {saved && (
             <span className="text-success text-xs font-semibold animate-pulse">
-              ¡Guardado!
+              Guardado en la empresa
             </span>
           )}
         </div>

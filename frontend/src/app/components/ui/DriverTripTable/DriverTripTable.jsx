@@ -1,6 +1,7 @@
 "use client";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import { idViaje } from "@/lib/idViaje";
+import { convertDriverRow, editDriverRow } from "@/lib/driver-sheet-calculations.mjs";
 import api from "@/services/api";
 import { sheetRowKey, sheetChanges, reconcileSheetRows } from "@/lib/driver-sheet-state.mjs";
 import { cellText } from "@/lib/cell-clipboard.mjs";
@@ -34,6 +35,24 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
   const baseline = useRef([]);
   const saving = useRef(false);
   const [filters, setFilters] = useState({});
+  const [rates, setRates] = useState(null);
+  const [ratesError, setRatesError] = useState('');
+  useEffect(() => {
+    let active = true, request = 0;
+    const loadRates = async () => {
+      const current = ++request;
+      try {
+        const saved = await api.get('/usuarios/empresa/cotizaciones');
+        if (!active || current !== request) return;
+        setRates(saved.USD > 0 && saved.CLP > 0 ? saved : null);
+        setRatesError(saved.USD > 0 && saved.CLP > 0 ? '' : 'Guardá las cotizaciones de USD y CLP en Choferes para convertir los importes.');
+      } catch (error) { if (active && current === request) { setRates(null); setRatesError(error.message); } }
+    };
+    loadRates();
+    window.addEventListener('focus', loadRates);
+    window.addEventListener('exchange-rates-changed', loadRates);
+    return () => { active = false; window.removeEventListener('focus', loadRates); window.removeEventListener('exchange-rates-changed', loadRates); };
+  }, []);
   const filterFields = [
     { key: 'fecha', label: 'Salida', type: 'date' },
     { key: 'viaje', label: 'Origen o destino' },
@@ -49,11 +68,8 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
   ));
 
   useEffect(() => {
-    // Obtener cotizaciones frescas
-    const savedDolar = localStorage.getItem("cotizacionDolar");
-    const savedClp = localStorage.getItem("cotizacionPesoChileno");
-    const dolarRate = parseFloat(savedDolar) || 1100;
-    const clpRate = parseFloat(savedClp) || 1.2;
+    const dolarRate = rates?.USD ?? 0;
+    const clpRate = rates?.CLP ?? 0;
 
     // Mapear viajes a estructura de filas con calculos
     const orderedTrips = [...trips].sort((a, b) =>
@@ -164,99 +180,14 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
       };
     });
     const previousBaseline = baseline.current;
-    setData(previous => reconcileSheetRows(previous, initialData, previousBaseline));
+    setData(previous => reconcileSheetRows(previous, initialData, previousBaseline).map(row => convertDriverRow(row, rates)));
     baseline.current = initialData;
-  }, [trips]);
+  }, [trips, rates]);
 
   const handleChange = (id, field, value) => {
     if (saving.current) return;
-    const numValue = field === "adelantoMoneda" ? 0 : (parseFloat(value) || 0);
-
-    // Obtener cotizaciones frescas
-    const savedDolar = localStorage.getItem("cotizacionDolar");
-    const savedClp = localStorage.getItem("cotizacionPesoChileno");
-    const dolarRate = savedDolar ? parseFloat(savedDolar) : 1100;
-    const clpRate = savedClp ? parseFloat(savedClp) : 1.2;
-
-    setData((prev) => {
-      const newData = prev.map((row) => {
-        if (sheetRowKey(row) !== id || row.soloLectura) return row;
-
-        if (field === "adelantoDetalle") return { ...row, adelantoDetalle: value };
-        const updatedRow = { ...row, [field]: field === "adelantoMoneda" ? value : numValue };
-
-        // --- CALCULOS AUTOMATICOS ---
-
-        // 1. Calculo de Tarifas
-        if (field === "tarifaTotalAr" || field === "tarifaChoferPorcentaje") {
-          updatedRow.tarifaChoferAr =
-            updatedRow.tarifaTotalAr *
-            (updatedRow.tarifaChoferPorcentaje / 100);
-        }
-
-        // CHOFER USD y CHOFER USD->AR
-        if (field === "tarifaTotalUsd" || field === "tarifaChoferPorcentaje") {
-          updatedRow.tarifaChoferUsd =
-            updatedRow.tarifaTotalUsd *
-            (updatedRow.tarifaChoferPorcentaje / 100);
-          
-          if (field !== "tarifaChoferUsdAr") {
-            updatedRow.tarifaChoferUsdAr = updatedRow.tarifaChoferUsd * dolarRate;
-          }
-        }
-
-        if (field === "tarifaChoferUsdAr") {
-          updatedRow.tarifaChoferUsdAr = numValue;
-        }
-
-        // 2. Total Chofer (ARS) = CHOFER(AR) + CHOFER(USD->AR) + (ESTADIA CH * clpRate) + ESTADIA AR
-        updatedRow.totalChofer =
-          (updatedRow.tarifaChoferAr || 0) +
-          (updatedRow.tarifaChoferUsdAr || 0) +
-          ((updatedRow.estadiaCh || 0) * clpRate) +
-          (updatedRow.estadiaAr || 0);
-
-        // 3. Resto Viaticos (Asignado - Gastos - Devoluciones)
-        updatedRow.restoCh =
-          (updatedRow.viaticoChileno || 0) -
-          (updatedRow.peajeCh || 0) -
-          (updatedRow.devolCh || 0);
-
-        updatedRow.restoAr =
-          (updatedRow.viaticoArgentino || 0) -
-          (updatedRow.peajeAr || 0) -
-          (updatedRow.devolAr || 0);
-
-        // 4. Adelantos
-        const adelantoMonto = field === "adelantoMonto" ? numValue : (updatedRow.adelantoMonto || 0);
-        const adelantoMoneda = field === "adelantoMoneda" ? value : (updatedRow.adelantoMoneda || "ARS");
-        updatedRow.adelantoMonto = adelantoMonto;
-        updatedRow.adelantoMoneda = adelantoMoneda;
-
-        let adelantoAr = 0;
-        if (updatedRow.adelantoMoneda === "ARS") {
-          adelantoAr = updatedRow.adelantoMonto;
-        } else if (updatedRow.adelantoMoneda === "CLP") {
-          adelantoAr = updatedRow.adelantoMonto * clpRate;
-        } else if (updatedRow.adelantoMoneda === "USD") {
-          adelantoAr = updatedRow.adelantoMonto * dolarRate;
-        }
-        updatedRow.adelantoAr = adelantoAr;
-
-        // 5. Subtotal (Saldo Final en ARS antes de adelantos)
-        updatedRow.subtotal =
-          updatedRow.totalChofer -
-          (updatedRow.restoCh * clpRate) -
-          updatedRow.restoAr;
-
-        // 6. Pago (Neto a pagar = Subtotal - Adelantos)
-        updatedRow.pago = updatedRow.subtotal - updatedRow.adelantoAr;
-
-        return updatedRow;
-      });
-
-      return newData;
-    });
+    if (!rates && field !== 'adelantoDetalle') { toast.error('Guardá primero las cotizaciones de la empresa en Choferes.'); return; }
+    setData(previous => previous.map(row => sheetRowKey(row) === id ? editDriverRow(row, field, value, rates) : row));
   };
 
   const renderInput = (row, field, bg) => (
@@ -308,6 +239,8 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
 
   return (
     <div className="space-y-4">
+      {rates && <p className="text-sm text-default-500">Cotización guardada: 1 USD = {rates.USD.toLocaleString('es-AR')} ARS · 1 CLP = {rates.CLP.toLocaleString('es-AR')} ARS</p>}
+      {ratesError && <p role="alert" className="text-sm text-danger">{ratesError}</p>}
 
 
       <div className="mb-2 flex justify-end">
@@ -435,7 +368,7 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
                 {renderInput(row, "tarifaChoferUsd")}
               </td>
               <td className="border p-0">
-                {renderInput(row, "tarifaChoferUsdAr")}
+                <input readOnly aria-label={`Chofer USD a ARS ${row.codigoViaje || row.id}`} className="w-full min-h-8 bg-content2 px-2 text-right text-foreground" value={row.tarifaChoferUsdAr || ""} />
               </td>
               <td className="border p-0">
                 {renderInput(row, "estadiaCh")}

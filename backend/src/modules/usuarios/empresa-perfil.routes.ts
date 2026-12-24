@@ -46,3 +46,22 @@ empresaPerfilRoutes.patch('/empresa/perfil', authMiddleware, requirePermission('
     if (!company) throw new AppError('Empresa no encontrada', 404);
     res.json({ status: 'success', data: company });
 }));
+
+
+export const CotizacionesSchema = z.object({
+    USD: z.number().finite().positive().max(1_000_000_000),
+    CLP: z.number().finite().positive().max(1_000_000_000),
+}).strict();
+
+empresaPerfilRoutes.get('/empresa/cotizaciones', authMiddleware, asyncHandler(async (req: AuthRequest, res: Response) => {
+    if (!req.user?.empresaId) throw new AppError('Empresa operadora requerida', 403);
+    const company = await EmpresaOperadora.findById(req.user.empresaId).select('cotizaciones');
+    if (!company) throw new AppError('Empresa no encontrada', 404);
+    res.json({ data: { USD: company.cotizaciones?.USD ?? null, CLP: company.cotizaciones?.CLP ?? null } });
+}));
+empresaPerfilRoutes.patch('/empresa/cotizaciones', authMiddleware, requirePermission('choferes', 'facturacion'), validateBody(CotizacionesSchema), asyncHandler(async (req: AuthRequest, res: Response) => {
+    if (!req.user?.empresaId) throw new AppError('Empresa operadora requerida', 403);
+    const company = await EmpresaOperadora.findByIdAndUpdate(req.user.empresaId, { $set: { cotizaciones: req.body } }, { new: true, runValidators: true }).select('cotizaciones');
+    if (!company) throw new AppError('Empresa no encontrada', 404);
+    res.json({ data: company.cotizaciones });
+}));

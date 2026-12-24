@@ -12,6 +12,7 @@ const empresaSchema = new Schema({
     estado: { type: String, enum: ['pendiente', 'aprobada', 'rechazada'], default: 'aprobada' },
     creadaPor: { type: String, required: true },
     administradorId: { type: String, index: true },
+    cotizaciones: { USD: { type: Number, min: 0.000001 }, CLP: { type: Number, min: 0.000001 } },
     logo: { type: String, select: false },
 }, { timestamps: true, collection: 'empresasOperadoras' });
 
