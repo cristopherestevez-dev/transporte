@@ -59,6 +59,7 @@ export interface IViaje extends Document {
     restoAr?: number;
     adelantoMonto?: number;
     adelantoMoneda?: string;
+    adelantoDetalle?: string;
     adelantoAr?: number;
     pago?: number;
     subtotal?: number;
@@ -114,6 +115,7 @@ const viajeFields = {
     restoAr: { type: Number },
     adelantoMonto: { type: Number },
     adelantoMoneda: { type: String },
+    adelantoDetalle: { type: String, trim: true, maxlength: 1000 },
     adelantoAr: { type: Number },
     pago: { type: Number },
     subtotal: { type: Number },

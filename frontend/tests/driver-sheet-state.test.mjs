@@ -38,3 +38,12 @@ test('permission changes discard editable drafts for rows that are now read-only
   const incoming = { ...original, soloLectura: true };
   assert.deepEqual(reconcileSheetRows([{ ...original, viaticoArgentino: 80000 }], [incoming], [original]), [incoming]);
 });
+
+
+test('advance detail is saved and preserved on refresh without changing monetary values', () => {
+  const baseline = { ...original, adelantoDetalle: '' };
+  const draft = { ...baseline, adelantoDetalle: 'Transferencia para combustible y peajes' };
+  assert.deepEqual(sheetChanges(draft, baseline), { adelantoDetalle: draft.adelantoDetalle });
+  assert.deepEqual(reconcileSheetRows([draft], [baseline], [baseline]), [draft]);
+  assert.deepEqual(sheetChanges({ ...draft, adelantoDetalle: '' }, draft), { adelantoDetalle: '' });
+});

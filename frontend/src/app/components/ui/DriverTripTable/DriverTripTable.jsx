@@ -157,6 +157,7 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
         restoAr: Number(getVal("restoAr", restoAr)),
         adelantoMonto,
         adelantoMoneda,
+        adelantoDetalle: getVal("adelantoDetalle", ""),
         adelantoAr: Number(getVal("adelantoAr", adelantoAr)),
         pago: Number(getVal("pago", pago)),
         subtotal: Number(getVal("subtotal", subtotal)),
@@ -181,6 +182,7 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
       const newData = prev.map((row) => {
         if (sheetRowKey(row) !== id || row.soloLectura) return row;
 
+        if (field === "adelantoDetalle") return { ...row, adelantoDetalle: value };
         const updatedRow = { ...row, [field]: field === "adelantoMoneda" ? value : numValue };
 
         // --- CALCULOS AUTOMATICOS ---
@@ -339,6 +341,7 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
             <th className="border p-1 bg-purple-600 text-white dark:bg-purple-950 dark:text-purple-100" rowSpan={3}>
               ADELANTOS
             </th>
+            <th className="border p-1 bg-purple-600 text-white dark:bg-purple-950 dark:text-purple-100" rowSpan={3}>DETALLE DEL ADELANTO</th>
             <th className="border p-1 bg-emerald-600 text-white dark:bg-emerald-950 dark:text-emerald-100" rowSpan={3}>
               PAGO (ARS)
             </th>
@@ -497,6 +500,13 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
                 </div>
               </td>
 
+              <td className="border p-0 min-w-[220px]">
+                <textarea aria-label={`Detalle del adelanto ${row.codigoViaje || row.id}`} rows={2} maxLength={1000}
+                  disabled={savingPlanilla} readOnly={row.soloLectura}
+                  className="w-full min-h-12 resize-y bg-content1 px-2 py-1 text-foreground focus:outline-none focus:ring-2 focus:ring-focus"
+                  value={row.adelantoDetalle} onChange={event => handleChange(sheetRowKey(row), "adelantoDetalle", event.target.value)} />
+              </td>
+
               {/* PAGO (Highlight calculated final payment) */}
               <td className="border px-2 py-1 text-right font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                 {row.pago.toLocaleString()}
@@ -592,6 +602,8 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
                 .reduce((a, b) => a + (b.adelantoAr || 0), 0)
                 .toLocaleString()}
             </td>
+
+            <td className="border p-1" />
 
             {/* PAGO TOTAL HIGHLIGHTED */}
             <td className="border p-2 text-right bg-emerald-600 text-white font-extrabold text-xs shadow-inner uppercase tracking-wide">

@@ -2,7 +2,7 @@ export const sheetFields = [
   'tarifaTotalAr', 'tarifaChoferPorcentaje', 'tarifaChoferAr', 'tarifaTotalUsd',
   'tarifaChoferUsd', 'tarifaChoferUsdAr', 'estadiaCh', 'estadiaAr', 'totalChofer',
   'viaticoChileno', 'peajeCh', 'devolCh', 'restoCh', 'viaticoArgentino', 'peajeAr',
-  'devolAr', 'restoAr', 'adelantoMonto', 'adelantoMoneda', 'adelantoAr', 'pago', 'subtotal',
+  'devolAr', 'restoAr', 'adelantoMonto', 'adelantoMoneda', 'adelantoDetalle', 'adelantoAr', 'pago', 'subtotal',
 ];
 
 export const sheetRowKey = row => `${row.tipoViaje || 'nacional'}:${row.id || row._id}`;
