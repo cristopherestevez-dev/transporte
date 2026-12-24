@@ -8,7 +8,8 @@ export function invoiceRegistration(form, entities) {
       fecha: form.fecha, detalle: form.detalle || '', razon_social: entity.nombre, cuit: entity.cuil_cuit,
       tipo_comprobante: form.tipo_comprobante, numero_comprobante: form.numero_comprobante,
       moneda: form.moneda, monto: Number(form.monto), plazo: Number(form.plazo),
-      viajeId: form.viajeId || null,
+      viajeId: form.viajeIds ? form.viajeIds[0] || null : form.viajeId || null,
+      ...(form.viajeIds ? { viajeIds: [...new Set(form.viajeIds)] } : {}),
     },
   };
 }

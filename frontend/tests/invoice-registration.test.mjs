@@ -28,3 +28,12 @@ test('trip selection is persisted and can be cleared explicitly', () => {
   assert.equal(invoiceRegistration({ ...form, viajeId: id }, [entity]).payload.viajeId, id);
   assert.equal(invoiceRegistration({ ...form, viajeId: '' }, [entity]).payload.viajeId, null);
 });
+
+test('multiple selected trips are persisted and can all be cleared', () => {
+  const payload = invoiceRegistration({ ...form, viajeIds: ['first', 'second', 'first'] }, [entity]).payload;
+  assert.deepEqual(payload.viajeIds, ['first', 'second']);
+  assert.equal(payload.viajeId, 'first');
+  const cleared = invoiceRegistration({ ...form, viajeIds: [] }, [entity]).payload;
+  assert.deepEqual(cleared.viajeIds, []);
+  assert.equal(cleared.viajeId, null);
+});

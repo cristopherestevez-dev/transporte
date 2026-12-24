@@ -57,3 +57,9 @@ test('billing replaces the route description with the invoice detail and deletin
   assert.equal(edited[0].detalle, 'Detalle corregido');
   assert.equal(companyActivity([], [trip])[0].detalle, 'Mendoza → Buenos Aires');
 });
+
+test('explicit multiple trip links keep one invoice row with both trips', () => {
+  const rows = companyActivity([{ ...invoice, viajeId: 'trip', viajeIds: ['trip', 'second'] }], [trip, { ...trip, _id: 'second' }]);
+  assert.equal(rows.length, 1);
+  assert.deepEqual(rows[0].trips.map(item => item._id), ['trip', 'second']);
+});

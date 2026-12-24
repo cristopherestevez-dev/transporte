@@ -17,3 +17,9 @@ test('explicit links take priority and legacy matches do not reuse another tripâ
   assert.equal(matchTripInvoice([{ ...legacy, viajeId: 'another' }], query).status, 'missing');
   assert.equal(matchTripInvoice([linked, { ...linked }], query).status, 'ambiguous');
 });
+
+test('each selected trip finds the shared invoice without reusing it for unrelated trips', () => {
+  const invoice = { viajeId: 'first', viajeIds: ['first', 'second'], cuit: '123', numero_comprobante: '1', tipo_comprobante: 'factura_a' };
+  for (const tripId of ['first', 'second']) assert.equal(matchTripInvoice([invoice], { tripId }).invoice, invoice);
+  assert.equal(matchTripInvoice([invoice], { tripId: 'other', taxId: '123', number: '1', invoiceType: 'factura_a' }).status, 'missing');
+});

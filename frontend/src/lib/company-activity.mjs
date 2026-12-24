@@ -8,9 +8,9 @@ export function companyActivity(invoices, trips, entityType = 'proveedor') {
   for (const trip of trips) {
     const direction = entityType === 'fletero' ? 'recibida' : trip.direccion_facturacion || 'emitida';
     const endpoint = `${direction === 'recibida' ? 'pagos' : 'cobranzas'}/${trip.scope}`;
-    const explicit = rows.filter(row => !row.isTrip && row.endpoint?.endsWith(`/${trip.scope}`) && row.viajeId === String(trip._id || trip.id));
+    const explicit = rows.filter(row => !row.isTrip && row.endpoint?.endsWith(`/${trip.scope}`) && (row.viajeIds?.includes(String(trip._id || trip.id)) || row.viajeId === String(trip._id || trip.id)));
     const matching = explicit.length ? explicit : trip.tipo_comprobante && trip.numero_comprobante
-      ? rows.filter(row => !row.isTrip && !row.viajeId && row.endpoint === endpoint && row.tipo_comprobante === trip.tipo_comprobante && String(row.numero_comprobante).trim() === String(trip.numero_comprobante).trim()) : [];
+      ? rows.filter(row => !row.isTrip && !row.viajeId && !row.viajeIds?.length && row.endpoint === endpoint && row.tipo_comprobante === trip.tipo_comprobante && String(row.numero_comprobante).trim() === String(trip.numero_comprobante).trim()) : [];
     if (explicit.length || matching.length === 1) matching.forEach(row => row.trips.push(trip));
     else rows.push({
       ...trip, isTrip: true, endpoint: `viajes/${trip.scope}`, trips: [trip], fecha: trip.fecha_salida || '',

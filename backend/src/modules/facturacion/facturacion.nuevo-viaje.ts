@@ -13,7 +13,7 @@ import { isStandaloneTransactionError } from '../../shared/mongoTransactions';
 export async function createInvoiceAndTrip(data: Partial<IFacturacion>, input: z.infer<typeof NewTripFromInvoiceSchema>, tipo: string) {
     const empresaId = tenantContext.getStore()?.empresaId;
     if (!empresaId) throw new AppError('Seleccioná una empresa operadora', 403);
-    if (data.viajeId) throw new AppError('Elegí un viaje existente o creá uno nuevo', 400);
+    if (data.viajeId || data.viajeIds?.length) throw new AppError('Elegí un viaje existente o creá uno nuevo', 400);
     if (!data.tipo_comprobante?.startsWith('factura_')) throw new AppError('Solo se puede crear un viaje a partir de una factura', 400);
     const entity = input.tipoEntidad === 'fletero' ? await FleteroModel.findById(input.entidadId) : await ProveedorModel.findById(input.entidadId);
     const cuit = String(data.cuit || '').replace(/\D/g, '');

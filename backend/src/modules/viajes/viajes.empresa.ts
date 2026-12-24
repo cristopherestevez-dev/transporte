@@ -28,7 +28,7 @@ export async function companyTrips(id: string, tipo: 'proveedor' | 'fletero', wi
         [CobranzaNacionalModel, CobranzaInternacionalModel, PagoNacionalModel, PagoInternacionalModel].map(model => model.find({
             cuit: new RegExp('^\\s*' + cuit.split('').join('[\\s.-]*') + '\\s*$'),
             tipo_comprobante: { $in: ['factura_a', 'factura_b', 'factura_c', 'factura_e'] },
-        }).select('viajeId tipo_comprobante numero_comprobante').lean()),
+        }).select('viajeId viajeIds tipo_comprobante numero_comprobante').lean()),
     ) : [[], [], [], []];
     return trips.map(trip => {
         const catalog = trip.tipoAsignacion === 'chofer' ? drivers : trip.tipoAsignacion === 'fletero' ? carriers : [];
@@ -36,7 +36,7 @@ export async function companyTrips(id: string, tipo: 'proveedor' | 'fletero', wi
         const scopeOffset = trip.scope === 'internacionales' ? 1 : 0;
         const directionOffset = tipo === 'fletero' || trip.direccion_facturacion === 'recibida' ? 2 : 0;
         const invoices = billing[scopeOffset + directionOffset];
-        const facturado = !!(trip.tipo_comprobante && trip.numero_comprobante?.trim()) || invoices.some(invoice => invoice.viajeId === String(trip._id));
+        const facturado = !!(trip.tipo_comprobante && trip.numero_comprobante?.trim()) || invoices.some(invoice => (invoice.viajeId === String(trip._id) || invoice.viajeIds?.includes(String(trip._id))));
         return { ...trip, realizadoPor: assigned?.nombre || '', tipoRealizador: trip.tipoAsignacion || '', facturado };
     });
 }
