@@ -76,3 +76,25 @@ test('partial collections update the real balance and final collection settles t
     assert.equal(current.estado, 'cobrado');
   } finally { repo.findById = originalFind; repo.update = originalUpdate; }
 });
+
+
+test('collections accumulate partial amounts and confirmed overcollections retain customer credit', async t => {
+  const { FacturacionService } = require('../src/modules/facturacion/facturacion.service');
+  const { cobranzasNacionalesRepository: repo } = require('../src/modules/facturacion/facturacion.repository');
+  let current = { monto: 100, estado: 'pendiente', monto_pagado: 0, historial_pagos: [], updatedAt: new Date() };
+  t.mock.method(repo, 'findById', async () => current);
+  t.mock.method(repo, 'update', async (id, data) => current = { ...current, ...data });
+  const service = new FacturacionService('cobranzas-nacionales');
+  const movement = monto => ({ fecha: '2026-12-24', monto, metodos_pago: { transferencia: { enabled: true, monto } }, cheques: [] });
+  await service.update('invoice', { historial_pagos: [movement(30)] });
+  await service.update('invoice', { historial_pagos: [...current.historial_pagos, movement(20)] });
+  assert.equal(current.monto_pagado, 50);
+  assert.equal(current.monto_restante, 50);
+  assert.equal(current.estado, 'pago_parcial');
+  await assert.rejects(service.update('invoice', { historial_pagos: [...current.historial_pagos, movement(60)] }), error => error.statusCode === 400);
+  await service.update('invoice', { confirmar_diferencia: true, historial_pagos: [...current.historial_pagos, movement(60)] });
+  assert.equal(current.monto_pagado, 110);
+  assert.equal(current.monto_restante, -10);
+  assert.equal(current.estado, 'cobrado');
+  assert.equal(current.historial_pagos.length, 3);
+});

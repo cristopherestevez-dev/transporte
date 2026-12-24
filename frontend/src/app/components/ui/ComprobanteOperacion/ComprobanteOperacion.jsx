@@ -72,8 +72,8 @@ export default function ComprobanteOperacion({ item, onChange, invoices, initial
     try {
       if (mode !== 'orden') {
         const monto = Number(movementAmount);
-        if (!Number.isFinite(monto) || !(monto > 0) || (!payment && monto > remaining)) throw new Error('Ingresá un monto mayor a cero que no supere el saldo pendiente.');
-        if (!payment && form.target === finalState && Math.abs(monto - remaining) > 0.005) throw new Error('Para finalizar la factura registrá todo el saldo pendiente. Para un importe menor, elegí pago/cobro parcial.');
+        if (!Number.isFinite(monto) || !(monto > 0)) throw new Error('Ingresá un monto mayor a cero.');
+
         const cheques = usesCheques ? form.cheques.map(cheque => ({ numero: cheque.numero.trim(), monto: Number(cheque.monto), vencimiento: cheque.vencimiento })) : [];
         if (usesCheques && (!cheques.length || cheques.some(cheque => !cheque.numero || !(cheque.monto > 0) || !cheque.vencimiento))) {
           throw new Error('Completá número, vencimiento e importe de cada cheque.');
@@ -93,6 +93,7 @@ export default function ComprobanteOperacion({ item, onChange, invoices, initial
         if (payment && difference < 0 && !shortPaymentAction) throw new Error('Elegí si el resto queda pendiente o si cancelás totalmente el pago.');
         const cancelRemaining = payment && difference < 0 && shortPaymentAction === 'cancelado';
         if (payment && difference !== 0 && confirmedAmount !== toCents(monto)) throw new Error('Confirmá la advertencia por la diferencia de importe antes de guardar.');
+        if (!payment && difference > 0 && confirmedAmount !== toCents(monto)) throw new Error('Confirmá el cobro con excedente antes de guardar.');
         const movement = { fecha: form.fecha, monto, metodos_pago, cheques, ...(payment && form.observaciones.trim() ? { observaciones: form.observaciones.trim() } : {}) };
         if (grouped) {
           if (!signature || !form.nombre.trim() || !/^\d{7,8}$/.test(form.dni)) throw new Error('Completá el autorizante y firmá la orden.');
@@ -104,12 +105,12 @@ export default function ComprobanteOperacion({ item, onChange, invoices, initial
           const orden_pago_pdf = 'orden_pago_agrupada_' + form.fecha + '.pdf';
           const saved = await api.post('/facturacion/' + item.endpoint + (unregisteredTrips ? '/orden-viajes' : '/orden-agrupada'), {
             ...(unregisteredTrips ? { viajes: invoices.filter(invoice => invoice.isTrip).map(invoice => ({ id: invoice._id, monto: invoice.monto })), facturas: invoices.filter(invoice => !invoice.isTrip).map(invoice => ({ id: invoice._id, version: invoice.updatedAt })), moneda: item.moneda } : { facturas: invoices.map(invoice => ({ id: invoice._id, version: invoice.updatedAt })) }),
-            cancelar_saldo: cancelRemaining, confirmar_diferencia: payment && difference !== 0, pago: movement, orden_pago_pdf, orden_pago_url: doc.output('datauristring').replace(/;filename=[^;]+/, ''),
+            cancelar_saldo: cancelRemaining, confirmar_diferencia: difference !== 0, pago: movement, orden_pago_pdf, orden_pago_url: doc.output('datauristring').replace(/;filename=[^;]+/, ''),
           });
           onChange(saved);
           doc.save(orden_pago_pdf);
         } else {
-          onChange(await api.patch(endpoint, { cancelar_saldo: cancelRemaining, confirmar_diferencia: payment && difference !== 0, historial_pagos: [...(item.historial_pagos || []), movement] }));
+          onChange(await api.patch(endpoint, { cancelar_saldo: cancelRemaining, confirmar_diferencia: difference !== 0, historial_pagos: [...(item.historial_pagos || []), movement] }));
         }
       } else {
         if (!signature || !form.nombre.trim() || !/^\d{7,8}$/.test(form.dni || '')) throw new Error('Completá el nombre, un DNI de 7 u 8 dígitos y dibujá la firma.');
@@ -146,10 +147,6 @@ export default function ComprobanteOperacion({ item, onChange, invoices, initial
     </Button>
   );
   const updateAmount = (value, limit, apply) => {
-    if (!payment && Number(value) > limit) {
-      setError(`El importe máximo disponible es ${limit.toLocaleString('es-AR')} ${item.moneda || ''}.`);
-      return;
-    }
     setError('');
     apply(value);
   };
@@ -208,9 +205,9 @@ export default function ComprobanteOperacion({ item, onChange, invoices, initial
     {payment && (item.orden_pago_url ? <Button native as="a" title="Descargar orden de pago" aria-label="Descargar orden de pago" className="w-9 h-9 flex items-center justify-center shrink-0 rounded-[10px] text-primary hover:bg-primary/10" href={item.orden_pago_url} download={item.orden_pago_pdf || 'orden_pago.pdf'}><Download size={18} /></Button> : <span aria-hidden="true" className="w-9 h-9" />)}
     </div>
   </div>
-    {payment && item.estado === 'pago_parcial' && <Button native type="button" disabled={busy} className="mt-1 text-xs text-primary" onClick={() => open('movimiento', 'pago_parcial')}>Registrar otro pago</Button>}
+    {item.estado === 'pago_parcial' && <Button native type="button" disabled={busy} className="mt-1 text-xs text-primary" onClick={() => open('movimiento', 'pago_parcial')}>{payment ? 'Registrar otro pago' : 'Registrar otro cobro'}</Button>}
     {error && !mode && <p role="alert" className="text-xs text-danger whitespace-normal max-w-64 mt-1">{error}</p>}</>}
-    <AppDialog isOpen={Boolean(mode)} onClose={() => { if (!busy) setMode(null); }} isDismissable={!busy} isKeyboardDismissDisabled={busy} size="2xl" scrollBehavior="inside"><form onSubmit={submit} className="flex min-h-0 flex-1 flex-col overflow-hidden [&>.modal__header]:shrink-0 [&>.modal__footer]:shrink-0"><DialogHeader>{grouped ? 'Pagar y emitir orden agrupada' : mode === 'orden' ? 'Emitir orden de pago firmada' : payment ? 'Registrar pago' : 'Registrar cobro'}</DialogHeader><DialogBody><p className="text-sm text-default-500">{item.razon_social} · {grouped ? invoices.length + ' facturas' : 'Factura ' + item.numero_comprobante} · {item.moneda || 'Moneda sin definir'}</p><label className="grid gap-1 text-sm">Fecha<input required disabled={busy} type="date" className="p-2 rounded-[10px] bg-content2 border border-divider" value={form.fecha || ''} onChange={event => setForm({ ...form, fecha: event.target.value })} /></label>{mode !== 'orden' && <><label className="grid gap-1 text-sm">Importe (saldo pendiente: {remaining.toLocaleString('es-AR')})<input required disabled={busy} type="number" min="0.01" max={payment ? undefined : remaining} step="0.01" className="p-2 rounded-[10px] bg-content2 border border-divider" readOnly={payment} value={movementAmount ?? ''} onChange={event => updateAmount(event.target.value, remaining, monto => setForm(previous => ({ ...previous, monto })))} /></label>{payment ? (
+    <AppDialog isOpen={Boolean(mode)} onClose={() => { if (!busy) setMode(null); }} isDismissable={!busy} isKeyboardDismissDisabled={busy} size="2xl" scrollBehavior="inside"><form onSubmit={submit} className="flex min-h-0 flex-1 flex-col overflow-hidden [&>.modal__header]:shrink-0 [&>.modal__footer]:shrink-0"><DialogHeader>{grouped ? 'Pagar y emitir orden agrupada' : mode === 'orden' ? 'Emitir orden de pago firmada' : payment ? 'Registrar pago' : 'Registrar cobro'}</DialogHeader><DialogBody><p className="text-sm text-default-500">{item.razon_social} · {grouped ? invoices.length + ' facturas' : 'Factura ' + item.numero_comprobante} · {item.moneda || 'Moneda sin definir'}</p><label className="grid gap-1 text-sm">Fecha<input required disabled={busy} type="date" className="p-2 rounded-[10px] bg-content2 border border-divider" value={form.fecha || ''} onChange={event => setForm({ ...form, fecha: event.target.value })} /></label>{mode !== 'orden' && <><label className="grid gap-1 text-sm">Importe (saldo pendiente: {remaining.toLocaleString('es-AR')})<input required disabled={busy} type="number" min="0.01" step="0.01" className="p-2 rounded-[10px] bg-content2 border border-divider" readOnly={payment} value={movementAmount ?? ''} onChange={event => updateAmount(event.target.value, remaining, monto => setForm(previous => ({ ...previous, monto })))} /></label>{payment ? (
       <fieldset className="space-y-3">
         <legend className="mb-2 text-sm font-medium">Formas de pago</legend>
         {paymentMethods.map(({ value, label }) => (
@@ -231,6 +228,9 @@ export default function ComprobanteOperacion({ item, onChange, invoices, initial
       </fieldset>
     ) : <AppSelect label="Método" value={form.metodo} disabled={busy} options={paymentMethods} onChange={value => setForm({ ...form, metodo: value })} />}
     {usesCheques && chequeFields}
+    {!payment && mode !== 'orden' && Number(movementAmount) > 0 && <div className="rounded-xl border border-divider p-3 text-sm" role="status">
+      {Number(movementAmount) < remaining ? <p>Se registrará un cobro parcial. Quedarán {(remaining - Number(movementAmount)).toLocaleString('es-AR')} {item.moneda} pendientes de cobro.</p> : Number(movementAmount) > remaining ? <><p>El cobro supera el saldo por {(Number(movementAmount) - remaining).toLocaleString('es-AR')} {item.moneda}. El excedente quedará como saldo a favor del cliente.</p><label className="flex items-start gap-2 mt-2"><input type="checkbox" disabled={busy} checked={confirmedAmount === toCents(movementAmount)} onChange={event => setConfirmedAmount(event.target.checked ? toCents(movementAmount) : null)} />Confirmo el cobro con este excedente.</label></> : <p>El cobro cancela el saldo pendiente.</p>}
+    </div>}
     {payment && mode !== 'orden' && Number(movementAmount) > 0 && toCents(movementAmount) !== toCents(remaining) && <div role="alert" className="space-y-3 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">
       <p>El pago es {movementAmount > remaining ? 'mayor' : 'menor'} al saldo por {Math.abs(remaining - movementAmount).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {item.moneda}.</p>
       {movementAmount < remaining ? <fieldset className="space-y-2"><legend className="mb-2 font-medium">¿Qué querés hacer con el resto?</legend>{[{ value: 'pendiente', label: 'Dejar el resto pendiente de pago' }, { value: 'cancelado', label: 'Dar el pago por cancelado totalmente y cancelar la diferencia' }].map(option => <label key={option.value} className="flex items-start gap-2"><input type="radio" name={chequeFieldId + '-saldo'} disabled={busy} checked={shortPaymentAction === option.value} onChange={() => { setShortPaymentAction(option.value); setConfirmedAmount(null); }} />{option.label}</label>)}</fieldset> : <p>El excedente quedará registrado como saldo a favor.</p>}

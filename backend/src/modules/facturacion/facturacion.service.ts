@@ -97,8 +97,8 @@ export class FacturacionService {
             const payment = history[history.length - 1];
             const amount = payment?.monto;
             const remaining = Math.round((current.monto - (current.monto_pagado || 0) - (current.ajuste_saldo || 0)) * 100) / 100;
-            if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0 || (!isPayment && amount > remaining)) throw new AppError('Monto de pago inválido', 400);
-            if (isPayment && amount > remaining && !confirmedDifference) throw new AppError('Confirmá la advertencia por el importe excedente', 400);
+            if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) throw new AppError('Monto de pago inválido', 400);
+            if (amount > remaining && !confirmedDifference) throw new AppError('Confirmá la advertencia por el importe excedente', 400);
             const methods = payment.metodos_pago || {};
             let total = 0;
             for (const method of ['efectivo', 'transferencia']) {
