@@ -437,7 +437,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                       <CopyableTableCell className="px-4 py-3 text-sm font-mono">{tripLinks(item.trips)}</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-sm font-mono">{item.numero_comprobante?.trim() || 'Sin facturar'}</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-sm whitespace-nowrap">{item.tipo_comprobante ? getTipoLabel(item.tipo_comprobante) : 'Sin facturar'}</CopyableTableCell>
-                      <CopyableTableCell className="px-4 py-3 text-sm"><span>{item.detalle}</span><span className="block text-[10px] text-foreground/40">{item.origen}</span></CopyableTableCell>
+                      <CopyableTableCell className="px-4 py-3 text-sm"><span className="whitespace-pre-wrap break-words">{item.detalle}</span><span className="block text-[10px] text-foreground/40">{item.origen}</span></CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-sm">{tripPerformer(item)}</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-center">—</CopyableTableCell>
                       <CopyableTableCell className="px-4 py-3 text-center">—</CopyableTableCell>

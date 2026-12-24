@@ -66,3 +66,11 @@ test('explicit multiple trip links display the same invoice on a separate row fo
   assert.deepEqual(rows.map(row => row.trips[0]._id), ['trip', 'second']);
   assert.ok(rows.every(row => row.trips.length === 1 && row._id === invoice._id && row.numero_comprobante === invoice.numero_comprobante));
 });
+
+test('unbilled trip detail includes the route, cargo and original description', () => {
+  const [row] = companyActivity([], [{ ...trip, carga: 'ABCD1234567', detalle: 'Retirar en deposito 4' }], 'fletero');
+  assert.ok(row.detalle.includes('Mendoza'));
+  assert.ok(row.detalle.includes('Buenos Aires'));
+  assert.ok(row.detalle.includes('ABCD1234567'));
+  assert.ok(row.detalle.includes('Retirar en deposito 4'));
+});
