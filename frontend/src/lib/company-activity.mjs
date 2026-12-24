@@ -14,7 +14,7 @@ export function companyActivity(invoices, trips, entityType = 'proveedor') {
     if (explicit.length || matching.length === 1) matching.forEach(row => row.trips.push(trip));
     else rows.push({
       ...trip, isTrip: true, endpoint: `viajes/${trip.scope}`, trips: [trip], fecha: trip.fecha_salida || '',
-      detalle: [trip.origen, trip.destino].filter(Boolean).join(' → ') + (trip.carga ? ` · ${trip.carga}` : ''),
+      detalle: [trip.origen, trip.destino].filter(Boolean).join(' → ') + (trip.carga ? ` · ${trip.carga}` : '') + (trip.detalle ? `\n${trip.detalle}` : ''),
       origen: trip.scope === 'internacionales' ? 'Viaje Internacional' : 'Viaje Nacional',
     });
   }

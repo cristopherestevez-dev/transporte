@@ -472,6 +472,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
                         <CopyableTableCell className="px-4 py-3 text-sm text-foreground">
                           <div className="flex flex-col">
                             <span className="text-sm whitespace-pre-wrap break-words">{item.detalle || '—'}</span>
+                            {tipo === 'fletero' && item.trips.map(trip => <span key={`detalle/${trip.scope}/${trip._id || trip.id}`} className="text-sm whitespace-pre-wrap break-words">{trip.origen} → {trip.destino}{trip.detalle ? ` · ${trip.detalle}` : ''}</span>)}
                             <span className="text-[10px] text-foreground/40">
                               {item.origen}
                             </span>
