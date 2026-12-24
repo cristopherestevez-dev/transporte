@@ -109,7 +109,9 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
   }, [financialRevision, id, tipo]);
   const [selectedPayments, setSelectedPayments] = useState([]);
   const canGroup = tipo === 'fletero' && canViewBilling;
-  const paymentGroup = companyActivity(facturas, viajes, tipo).filter(row => selectedPayments.includes(paymentKey(row)) && canGroupPayment(row));
+  const paymentGroup = [...new Map(companyActivity(facturas, viajes, tipo)
+    .filter(row => selectedPayments.includes(paymentKey(row)) && canGroupPayment(row))
+    .map(row => [paymentKey(row), row])).values()];
   const groupItem = paymentGroup.some(row => row.isTrip) ? null : groupedPayment(paymentGroup);
   useEffect(() => { setSelectedPayments([]); }, [id, tipo]);
   const paymentCheckbox = item => {
@@ -450,7 +452,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
 
                     return (
                       <tr
-                        key={`${item.endpoint}/${item._id || item.id}`}
+                        key={`${item.endpoint}/${item._id || item.id}/${item.trips[0]?.scope || ''}/${item.trips[0]?._id || item.trips[0]?.id || ''}`}
                         className="bg-content1 hover:bg-content2 transition-colors border-b border-divider"
                       >
                         {/* Fecha */}

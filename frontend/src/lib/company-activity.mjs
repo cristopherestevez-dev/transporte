@@ -18,5 +18,7 @@ export function companyActivity(invoices, trips, entityType = 'proveedor') {
       origen: trip.scope === 'internacionales' ? 'Viaje Internacional' : 'Viaje Nacional',
     });
   }
-  return rows.sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+  return rows.flatMap(row => row.trips.length > 1
+    ? row.trips.map(trip => ({ ...row, trips: [trip] }))
+    : [row]).sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
 }

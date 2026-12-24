@@ -16,11 +16,13 @@ test('unbilled trips appear even without invoices and have no invented financial
   assert.equal(tripPerformer({}), 'Sin asignar');
 });
 
-test('multiple trips associated with the same invoice retain one financial row and all performers', () => {
+test('multiple trips associated with the same invoice have separate rows', () => {
   const billed = { ...trip, tipo_comprobante: 'factura_a', numero_comprobante: '280' };
   const rows = companyActivity([invoice], [billed, { ...billed, _id: 'second' }]);
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].trips.length, 2);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].trips.length, 1);
+  assert.equal(rows[1].trips.length, 1);
+  assert.equal(rows[1].numero_comprobante, invoice.numero_comprobante);
   assert.equal(rows[0].monto, 1000);
   assert.equal(invoice.trips, undefined);
 });
@@ -58,8 +60,9 @@ test('billing replaces the route description with the invoice detail and deletin
   assert.equal(companyActivity([], [trip])[0].detalle, 'Mendoza → Buenos Aires');
 });
 
-test('explicit multiple trip links keep one invoice row with both trips', () => {
+test('explicit multiple trip links display the same invoice on a separate row for each trip', () => {
   const rows = companyActivity([{ ...invoice, viajeId: 'trip', viajeIds: ['trip', 'second'] }], [trip, { ...trip, _id: 'second' }]);
-  assert.equal(rows.length, 1);
-  assert.deepEqual(rows[0].trips.map(item => item._id), ['trip', 'second']);
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows.map(row => row.trips[0]._id), ['trip', 'second']);
+  assert.ok(rows.every(row => row.trips.length === 1 && row._id === invoice._id && row.numero_comprobante === invoice.numero_comprobante));
 });
