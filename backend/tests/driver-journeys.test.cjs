@@ -37,3 +37,17 @@ test('linking and unlinking require the explicit permission', () => {
     assert.equal(allowed, true);
   }
 });
+
+
+test('custom general operator uses assigned permissions for sheets and linking', () => {
+  const { puedeGestionarPlanillas, puedeEditarPlanilla } = require('../src/modules/choferes/planillas.permisos');
+  const general = { role: 'operador_general', permisos: ['choferes', 'viajes', 'vincular-viajes'] };
+  assert.equal(puedeGestionarPlanillas(general), true);
+  assert.equal(puedeEditarPlanilla(general), true);
+  assert.equal(puedeGestionarPlanillas({ ...general, permisos: [] }), false);
+  assert.equal(puedeEditarPlanilla({ ...general, permisos: [] }), false);
+  assert.equal(puedeEditarPlanilla({ role: 'operador_administrativo', permisos: ['facturacion'] }), false);
+  assert.equal(puedeGestionarPlanillas({ role: 'operador_administrativo', permisos: ['facturacion'] }), true);
+  assert.equal(puedeGestionarPlanillas({ ...general, role: 'chofer' }), false);
+  assert.equal(puedeEditarPlanilla({ ...general, role: 'chofer' }), false);
+});

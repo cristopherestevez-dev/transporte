@@ -31,7 +31,7 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
   const baseline = useRef([]), saving = useRef(false);
   const toast = useToast();
   const { permisos, perfil } = useAuth();
-  const canLinkTrips = perfil === 'operador_logistico' && permisos.includes('vincular-viajes');
+  const canLinkTrips = perfil !== 'chofer' && permisos.includes('choferes') && permisos.includes('vincular-viajes');
   useEffect(() => {
     let active = true, request = 0;
     const load = async () => {

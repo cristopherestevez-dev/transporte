@@ -1,3 +1,4 @@
+import { puedeEditarPlanilla } from './planillas.permisos';
 import { Router, Response } from 'express';
 import mongoose, { ClientSession, Model } from 'mongoose';
 import { z } from 'zod';
@@ -31,7 +32,7 @@ export function recorridosRoutes(planillas: Model<any>) {
     router.use('/chofer/:choferId/recorridos', requirePermission('choferes'));
 
     function editor(req: AuthRequest) {
-        if (req.user?.role !== 'operador_logistico' || !req.user.empresaId || !req.user.userId) throw new AppError('Tu perfil no puede editar esta planilla', 403);
+        if (!puedeEditarPlanilla(req.user) || !req.user?.empresaId || !req.user?.userId) throw new AppError('Tu perfil no puede editar esta planilla', 403);
         if (!id.safeParse(req.params.choferId).success) throw new AppError('Chofer inválido', 400);
         return req.user;
     }

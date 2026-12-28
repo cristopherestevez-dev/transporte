@@ -54,8 +54,8 @@ function currentMonth() {
 export default function ChoferProfile({ embeddedDriver, onClosed }) {
   const params = useParams();
   const id = embeddedDriver?._id ?? params.id;
-  const { perfil } = useAuth();
-  const canClose = ["operador_logistico", "operador_administrativo"].includes(perfil);
+  const { perfil, permisos } = useAuth();
+  const canClose = perfil !== "chofer" && ["choferes", "viajes", "facturacion"].some(permission => permisos.includes(permission));
   const canReadHistory = canClose;
   const financialRevision = useFinancialRevision();
   const [driver, setDriver] = useState(null);

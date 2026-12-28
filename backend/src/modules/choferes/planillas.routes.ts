@@ -1,3 +1,4 @@
+import { puedeGestionarPlanillas, puedeEditarPlanilla } from './planillas.permisos';
 import { recorridosRoutes } from './recorridos.routes';
 import { Router, Response } from 'express';
 import mongoose, { Schema } from 'mongoose';
@@ -54,7 +55,7 @@ async function alcance(req: AuthRequest) {
         if (!user?.choferId) throw new AppError('Tu cuenta debe estar vinculada a un chofer', 403);
         return { empresaId, choferId: user.choferId };
     }
-    if (role === 'operador_logistico' || role === 'operador_administrativo') return { empresaId };
+    if (puedeGestionarPlanillas(req.user)) return { empresaId };
     throw new AppError('Tu perfil no puede consultar planillas', 403);
 }
 
@@ -97,7 +98,7 @@ planillasRoutes.get('/choferes', requirePermission('facturacion'), asyncHandler(
 
 planillasRoutes.get('/chofer/:choferId/viajes', requirePermission('choferes', 'facturacion'), asyncHandler(async (req: AuthRequest, res: Response) => {
     const { empresaId, userId, role } = req.user ?? {};
-    if ((role !== 'operador_logistico' && role !== 'operador_administrativo') || !empresaId || !userId) throw new AppError('Tu perfil no puede consultar esta planilla', 403);
+    if (!puedeGestionarPlanillas(req.user) || !empresaId || !userId) throw new AppError('Tu perfil no puede consultar esta planilla', 403);
     const { choferId } = req.params;
     if (!/^[a-f0-9]{24}$/i.test(choferId)) throw new AppError('Chofer inválido', 400);
     if (!await ChoferModel.exists({ _id: choferId })) throw new AppError('Chofer no encontrado', 404);
@@ -105,7 +106,7 @@ planillasRoutes.get('/chofer/:choferId/viajes', requirePermission('choferes', 'f
     res.json({ data: viajes.map(({ operadorLogisticoId, tipo, ...viaje }) => ({
         ...viaje,
         tipoViaje: tipo,
-        soloLectura: role === 'operador_administrativo' || Boolean(operadorLogisticoId && operadorLogisticoId !== userId),
+        soloLectura: !puedeEditarPlanilla(req.user) || Boolean(operadorLogisticoId && operadorLogisticoId !== userId),
     })) });
 }));
 
@@ -134,7 +135,7 @@ planillasRoutes.get('/:id', asyncHandler(async (req: AuthRequest, res: Response)
 
 planillasRoutes.post('/', requirePermission('choferes', 'viajes', 'facturacion'), asyncHandler(async (req: AuthRequest, res: Response) => {
     const { empresaId, userId, role } = req.user ?? {};
-    if ((role !== 'operador_logistico' && role !== 'operador_administrativo') || !empresaId || !userId) throw new AppError('Solo logística y administración pueden cerrar planillas', 403);
+    if (!puedeGestionarPlanillas(req.user) || !empresaId || !userId) throw new AppError('Solo logística y administración pueden cerrar planillas', 403);
     const { choferId, mes } = req.body ?? {};
     if (typeof choferId !== 'string' || !/^[a-f0-9]{24}$/i.test(choferId)
         || typeof mes !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) {
@@ -174,7 +175,7 @@ planillasRoutes.post('/', requirePermission('choferes', 'viajes', 'facturacion')
 
 planillasRoutes.post('/:id/reabrir', requirePermission('choferes', 'viajes', 'facturacion'), asyncHandler(async (req: AuthRequest, res: Response) => {
     const { empresaId, userId, role } = req.user ?? {};
-    if (!empresaId || !userId || !['operador_logistico', 'operador_administrativo'].includes(role || '')) throw new AppError('Solo logística y administración pueden reabrir planillas', 403);
+    if (!empresaId || !userId || !puedeGestionarPlanillas(req.user)) throw new AppError('Solo logística y administración pueden reabrir planillas', 403);
     if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw new AppError('Planilla inválida', 400);
     const filter = { _id: req.params.id, empresaId, reabierta: { $ne: true } };
     const previous = await Planilla.findOne(filter).lean();

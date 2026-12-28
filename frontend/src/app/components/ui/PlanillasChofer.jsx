@@ -16,8 +16,8 @@ const monthLabel = value => new Intl.DateTimeFormat("es-AR", {
 }).format(new Date(value + "-01T00:00:00Z"));
 
 export default function PlanillasChofer({ choferId, revision = 0, resumen = false, onReopened }) {
-  const { perfil } = useAuth();
-  const canReopen = ['operador_logistico', 'operador_administrativo'].includes(perfil);
+  const { perfil, permisos } = useAuth();
+  const canReopen = perfil !== 'chofer' && ['choferes', 'viajes', 'facturacion'].some(permission => permisos.includes(permission));
   const [toReopen, setToReopen] = useState(null);
   const [reopening, setReopening] = useState(false);
   const [expandedOnce, setExpandedOnce] = useState(false);
