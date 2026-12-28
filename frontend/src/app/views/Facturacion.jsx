@@ -17,10 +17,10 @@ import { loadBillingSection } from "@/lib/load-billing-section.mjs";
 import api from "@/services/api";
 import { useAuth } from "@/app/contexts/AuthContext";
 
-const ChoferProfile = dynamic(() => import('@/app/views/ChoferProfile'), { loading: () => <LoadingSection /> });
-const PlanillasChofer = dynamic(() => import('@/app/components/ui/PlanillasChofer'), { loading: () => <LoadingSection /> });
+const ChoferProfile = dynamic(() => import('@/app/views/ChoferProfile'), { loading: () => <LoadingSection variant="profile" /> });
+const PlanillasChofer = dynamic(() => import('@/app/components/ui/PlanillasChofer'), { loading: () => <LoadingSection variant="list" /> });
 const FacturacionTable = dynamic(() => import('@/app/components/ui/FacturacionTable/FacturacionTable'), { loading: () => <LoadingSection /> });
-const Balance = dynamic(() => import('@/app/views/Balance'), { loading: () => <LoadingSection /> });
+const Balance = dynamic(() => import('@/app/views/Balance'), { loading: () => <LoadingSection variant="dashboard" /> });
 
 
 

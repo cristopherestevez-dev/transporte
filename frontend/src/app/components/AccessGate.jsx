@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/app/components/ui/Skeleton";
 import { usePathname } from "next/navigation";
 import { useAuth } from "../contexts/AuthContext";
 import { permissionForPath, isCompanySuspended } from "@/lib/access.mjs";
@@ -8,7 +9,7 @@ import ServicioSuspendido from './ServicioSuspendido';
 export default function AccessGate({ children }) {
   const pathname = usePathname();
   const { user, permisos, loading } = useAuth();
-  if (loading) return <p>Cargando permisos...</p>;
+  if (loading) return <Skeleton label="Cargando permisos…" />;
   if (isCompanySuspended(user)) return <ServicioSuspendido />;
   const section = pathname.split("/")[1];
   if (!user?.activo || (section !== 'sin-acceso' && !permisos.includes(permissionForPath(pathname)))) {

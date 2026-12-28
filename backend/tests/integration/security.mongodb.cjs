@@ -96,6 +96,53 @@ test('real MongoDB: application workflows and security boundaries', { timeout: 1
       }
       assert.equal(await ViajeNacionalModel.collection.countDocuments({ _id: new mongoose.Types.ObjectId(trip._id) }), before);
     });
+    await t.test('driver round trips preserve individual tariffs and save shared expenses atomically', async () => {
+      const legs = [];
+      for (let i = 0; i < 2; i++) legs.push(await log('POST', '/viajes/nacionales', {
+        origen: i ? 'Buenos Aires' : 'Mendoza', destino: i ? 'Mendoza' : 'Buenos Aires',
+        fecha_salida: '2026-02-0' + (i + 1), mesPlanilla: '2026-02', tipoAsignacion: 'chofer', asignadoId: String(driver._id),
+        montoViajeChoferAr: i ? 150000 : 100000, tarifaTotalAr: 900000, peajeAr: i ? 2000 : 3000,
+      }, 201));
+      for (let i = 0; i < legs.length; i++) legs[i] = await log('GET', '/viajes/nacionales/' + legs[i]._id);
+      const endpoint = '/planillas-chofer/chofer/' + driver._id + '/recorridos';
+      const ref = leg => ({ tipo: 'nacional', id: leg._id, version: leg.updatedAt });
+      const body = { ida: ref(legs[0]), vuelta: ref(legs[1]) };
+      await request('b', 'operador_logistico', 'POST', endpoint, body, replica ? 404 : 503);
+      const linked = await log('POST', endpoint, body, replica ? 201 : 503);
+      if (!replica) {
+        for (const leg of legs) assert.ok(!(await log('GET', '/viajes/nacionales/' + leg._id)).recorridoChoferId);
+        return;
+      }
+      assert.equal(linked.length, 2);
+      assert.equal(linked[0].recorridoChoferOrden, 'ida');
+      assert.equal(linked[1].recorridoChoferOrden, 'vuelta');
+      assert.equal(linked[0].recorridoChoferId, linked[1].recorridoChoferId);
+      for (let i = 0; i < 2; i++) {
+        assert.equal(linked[i].montoViajeChoferAr, legs[i].montoViajeChoferAr);
+        assert.equal(linked[i].peajeAr, legs[i].peajeAr);
+      }
+      const route = endpoint + '/' + linked[0].recorridoChoferId;
+      await log('POST', endpoint, { ida: ref(linked[0]), vuelta: ref(linked[1]) }, 409);
+      await log('PATCH', '/viajes/nacionales/' + legs[0]._id, { mesPlanilla: '2026-03' }, 409);
+      await log('DELETE', '/viajes/nacionales/' + legs[0]._id, undefined, 409);
+      await log('PATCH', route, { viajes: linked.map(leg => ({ ...ref(leg), cambios: { tarifaTotalAr: 1 } })) }, 400);
+      await log('PATCH', route, { viajes: linked.map(leg => ({ ...ref(leg), version: '2020-01-01T00:00:00.000Z', cambios: { peajeAr: 0 } })) }, 409);
+      const saved = await log('PATCH', route, { viajes: linked.map((leg, i) => ({ ...ref(leg), cambios: { peajeAr: i ? 0 : 7000 } })) });
+      for (let i = 0; i < 2; i++) {
+        const stored = await log('GET', '/viajes/nacionales/' + legs[i]._id);
+        assert.equal(stored.peajeAr, i ? 0 : 7000);
+        assert.equal(stored.montoViajeChoferAr, legs[i].montoViajeChoferAr);
+        assert.equal(stored.tarifaTotalAr, 900000);
+        assert.equal(stored._id, legs[i]._id);
+      }
+      const separate = await log('POST', route + '/separar', {});
+      assert.equal(separate.length, 2);
+      for (const leg of separate) {
+        assert.equal(leg.recorridoChoferId, null);
+        assert.equal(leg.recorridoChoferOrden, null);
+        assert.equal(leg.peajeAr, saved.find(row => row._id === leg._id).peajeAr);
+      }
+    });
     await t.test('invoice association, optimistic editing and financial tenant isolation', async () => {
       invoice = await admin('POST', '/facturacion/cobranzas/nacionales', { ...invoiceInput, viajeId: trip._id }, 201);
       assert.equal(invoice.viajeId, trip._id);

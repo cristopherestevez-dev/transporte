@@ -23,6 +23,8 @@ export interface IViaje extends Document {
     km?: number;
     fecha_salida?: string;
     mesPlanilla?: string;
+    recorridoChoferId?: string | null;
+    recorridoChoferOrden?: 'ida' | 'vuelta' | null;
     fecha_llegada?: string;
     proveedorId?: string;
     proveedor?: string;
@@ -83,6 +85,8 @@ const viajeFields = {
     km: { type: Number, min: 0 },
     fecha_salida: { type: String },
     mesPlanilla: { type: String },
+    recorridoChoferId: { type: String, index: true },
+    recorridoChoferOrden: { type: String, enum: ['ida', 'vuelta', null] },
     fecha_llegada: { type: String },
     proveedorId: { type: String },
     proveedor: { type: String },

@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import dynamic from "next/dynamic";
 import LoadingSection from "@/app/components/ui/LoadingSection";
 import useFinancialRevision from "@/hooks/useFinancialRevision";
@@ -33,8 +34,8 @@ import ComprobanteOperacion from '@/app/components/ui/ComprobanteOperacion/Compr
 
 import { useAuth } from "../contexts/AuthContext";
 
-const TripEditDialog = dynamic(() => import('@/app/components/TripEditDialog'), { loading: () => <LoadingSection /> });
-const InvoiceRegistration = dynamic(() => import('@/app/components/InvoiceRegistration'), { loading: () => <LoadingSection /> });
+const TripEditDialog = dynamic(() => import('@/app/components/TripEditDialog'), { loading: () => <LoadingSection variant="form" /> });
+const InvoiceRegistration = dynamic(() => import('@/app/components/InvoiceRegistration'), { loading: () => <LoadingSection variant="form" /> });
 
 
 const PLAZO_OPTIONS = [15, 30, 45, 60, 90];
@@ -268,13 +269,8 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
   useEffect(() => { setPage(1); }, [searchTerm, id, tipo]);
   useEffect(() => { setPage(current => Math.min(current, Math.max(1, Math.ceil(filteredFacturas.length / pageSize)))); }, [filteredFacturas.length, pageSize]);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
+  if (loading) return <Skeleton variant="profile" label="Cargando empresa…" />;
+
 
   if (error) return <div className="p-6"><p role="alert" className="text-danger">{error}</p><Link href="/empresas" className="text-primary">Volver a Empresas</Link></div>;
   if (!empresa) {

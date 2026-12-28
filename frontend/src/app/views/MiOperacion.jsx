@@ -1,4 +1,5 @@
 "use client";
+import Skeleton, { SkeletonBlock } from "@/app/components/ui/Skeleton";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import { idViaje } from "@/lib/idViaje";
 import { useEffect, useState } from 'react';
@@ -88,7 +89,7 @@ function TripCards({ columns, rows, summary, offset }) {
 
 function DriverTrips({ page, filters, onFiltersChange }) {
   if (page.error) return <p role="alert" className="text-danger p-4">{page.error}</p>;
-  if (!page.result) return <p className="p-4">Cargando…</p>;
+  if (!page.result || page.loading) return <Skeleton label="Cargando viajes…" />;
   const { page: currentPage, pageSize } = page.result.pagination ?? page;
   const offset = (currentPage - 1) * pageSize;
   const tripColumns = [["numeroOperativo", "ID", (value, row) => idViaje(value, row.type, row.codigoViaje)], ['origen', 'Origen'], ['destino', 'Destino'], ['fecha_salida', 'Salida'], ['fecha_llegada', 'Llegada'], ['carga', 'Carga'], ['camionPatente', 'Patente camión'], ['semirremolquePatente', 'Patente semi'], ['estado', 'Estado', value => value?.replaceAll('_', ' ')], ['totalChofer', 'Total chofer (ARS)', currency], ['viaticoArgentino', 'Viático (ARS)', currency], ['peajeAr', 'Peajes (ARS)', currency], ['viaticoChileno', 'Viático (CLP)'], ['peajeCh', 'Peajes (CLP)'], ['adelantoAr', 'Adelanto (ARS)', currency], ['netoCobrar', 'Neto a cobrar (ARS)', value => value == null ? 'Pendiente de liquidar' : currency(value)]];
@@ -131,7 +132,7 @@ export default function MiOperacion() {
             {error
               ? 'No se pudo cargar el total'
               : netoNacional == null || netoInternacional == null
-                ? 'Cargando…'
+                ? <><span className="sr-only">Cargando total…</span><SkeletonBlock className="mt-2 h-9 w-40 motion-safe:animate-pulse" /></>
                 : currency(netoNacional + netoInternacional)}
           </p>
         </div>

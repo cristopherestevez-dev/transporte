@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/app/components/ui/Skeleton";
 import Button from "@/app/components/ui/Button/button";
 import CrudTable from "../components/ui/CrudTable/CrudTable";
 import TabsWrapper from "../components/ui/TabsWrapper/TabsWrapper";
@@ -95,7 +96,7 @@ export default function ChoferesList() {
   }, []);
 
   if (loading) {
-    return <p>Cargando datos...</p>;
+    return <Skeleton label="Cargando choferes…" />;
   }
 
   if (error) {

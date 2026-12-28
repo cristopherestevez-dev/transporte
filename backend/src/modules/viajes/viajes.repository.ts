@@ -74,6 +74,7 @@ export class ViajesRepository {
         const filter = {
             _id: id,
             ...(data.estado ? { estado: previous.estado ?? null } : {}),
+            ...(snapshot ? { recorridoChoferId: previous.recorridoChoferId ?? null } : {}),
             ...(snapshot && data.semirremolqueId !== undefined ? { semirremolqueId: previous.semirremolqueId ?? null } : {}),
             ...(changesAssignment ? { tipoAsignacion: previous.tipoAsignacion ?? null, asignadoId: previous.asignadoId ?? null } : {}),
         };
@@ -94,7 +95,7 @@ export class ViajesRepository {
     }
 
     async delete(id: string): Promise<IViaje | null> {
-        return this.model.findByIdAndDelete(id);
+        return this.model.findOneAndDelete({ _id: id, recorridoChoferId: { $in: [null, ''] } });
     }
 
     async count(): Promise<number> {

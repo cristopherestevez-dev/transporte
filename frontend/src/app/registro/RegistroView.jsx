@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import Button from "@/app/components/ui/Button/button";
 import { useState } from "react";
 import { useAuth } from "@/app/contexts/AuthContext";
@@ -20,7 +21,7 @@ export default function Registro() {
   return <main className="flex flex-1 bg-background text-foreground items-center justify-center p-6">
     <section className="w-full max-w-md bg-content1 border border-divider rounded-2xl p-6 space-y-4">
       <h1 className="text-xl font-semibold">Vincular tu cuenta a una empresa</h1>
-      {loading ? <p>Cargando…</p> : <>
+      {loading ? <Skeleton variant="form" header={false} label="Cargando registro…" /> : <>
         <p className="text-default-500">{user?.name} · {user?.email}</p>
         {user?.estado === "rechazado" ? <p>Tu solicitud fue rechazada o tu cuenta fue desactivada. Contactá al administrador de tu empresa.</p> : user?.empresaId ? <>
           <p>Empresa: <strong>{user.empresaNombre}</strong></p>

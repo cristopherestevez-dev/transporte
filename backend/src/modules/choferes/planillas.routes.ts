@@ -1,3 +1,4 @@
+import { recorridosRoutes } from './recorridos.routes';
 import { Router, Response } from 'express';
 import mongoose, { Schema } from 'mongoose';
 import { asyncHandler } from '../../shared/asyncHandler';
@@ -43,7 +44,7 @@ const schema = new Schema({
 }, { collection: 'planillasChofer' });
 schema.index({ empresaId: 1, choferId: 1, mes: 1 }, { unique: true });
 export const Planilla = mongoose.model('PlanillaChofer', schema);
-const fields = 'numeroOperativo codigoViaje origen destino fecha_salida mesPlanilla carga tipoCarga camionPatente semirremolquePatente estado montoViajeChoferAr montoViajeChoferUsd tarifaTotalAr tarifaChoferPorcentaje tarifaChoferAr tarifaTotalUsd tarifaChoferUsd tarifaChoferUsdAr totalChofer estadiaAr estadiaCh viaticoArgentino peajeAr devolAr restoAr viaticoChileno peajeCh devolCh restoCh restoChAr adelantoMonto adelantoMoneda adelantoAr adelantoDetalle subtotal pago operadorLogisticoId';
+const fields = 'updatedAt recorridoChoferId recorridoChoferOrden numeroOperativo codigoViaje origen destino proveedor fecha_salida mesPlanilla carga tipoCarga camionPatente semirremolquePatente estado montoViajeChoferAr montoViajeChoferUsd tarifaTotalAr tarifaChoferPorcentaje tarifaChoferAr tarifaTotalUsd tarifaChoferUsd tarifaChoferUsdAr totalChofer estadiaAr estadiaCh viaticoArgentino peajeAr devolAr restoAr viaticoChileno peajeCh devolCh restoCh restoChAr adelantoMonto adelantoMoneda adelantoAr adelantoDetalle subtotal pago operadorLogisticoId';
 
 async function alcance(req: AuthRequest) {
     const { empresaId, userId, role } = req.user ?? {};
@@ -59,6 +60,7 @@ async function alcance(req: AuthRequest) {
 
 export const planillasRoutes = Router();
 planillasRoutes.use(authMiddleware);
+planillasRoutes.use(recorridosRoutes(Planilla));
 
 planillasRoutes.get('/', asyncHandler(async (req: AuthRequest, res: Response) => {
     const scope = await alcance(req);

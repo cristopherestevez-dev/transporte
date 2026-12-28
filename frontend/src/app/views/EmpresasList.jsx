@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/app/components/ui/Skeleton";
 import CrudTable from "../components/ui/CrudTable/CrudTable";
 import TabsWrapper from "../components/ui/TabsWrapper/TabsWrapper";
 import { useState, useEffect } from "react";
@@ -51,7 +52,7 @@ export default function EmpresasYFleteros() {
   }, []);
 
   if (loading) {
-    return <p>Cargando datos...</p>;
+    return <Skeleton label="Cargando empresas…" />;
   }
 
   if (error) {

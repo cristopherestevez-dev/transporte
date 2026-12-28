@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import Button from "@/app/components/ui/Button/button";
 import InstallAppButton from '@/app/components/AppInstallation';
 import { Bell, LogOut, Menu, UserRound, Settings, ArrowLeft } from "lucide-react";
@@ -231,7 +232,7 @@ export default function Navbar({ onToggleSidebar, driverPage }) {
                 {notificationSettings ? (
                   <div className="p-4 space-y-4">
                     <p className="text-xs text-foreground/60">Elegí las alertas para tu perfil activo. Solo se muestran las permitidas.</p>
-                    {loadingNotificationOptions && <p role="status" className="text-sm">Cargando opciones…</p>}
+                    {loadingNotificationOptions && <Skeleton variant="list" header={false} rows={2} label="Cargando opciones…" />}
                     {notificationOptionsError && <p role="alert" className="text-sm text-danger">{notificationOptionsError}</p>}
                     {!loadingNotificationOptions && !notificationOptionsError && notificationOptions.length === 0 && <p className="text-sm text-foreground/50">Este perfil no tiene tipos de notificación habilitados.</p>}
                     {!loadingNotificationOptions && !notificationOptionsError && notificationOptions.map(option => <label key={option.ruleId || option.type} className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={savingNotifications} checked={option.enabled} onChange={event => setNotificationOptions(previous => previous.map(item => item.ruleId === option.ruleId ? { ...item, enabled: event.target.checked } : item))} />{option.label}</label>)}

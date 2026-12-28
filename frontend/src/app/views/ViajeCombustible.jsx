@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/app/components/ui/Skeleton";
 import Button from "@/app/components/ui/Button/button";
 import { useEffect, useRef, useState } from "react";
 import api from "@/services/api";
@@ -103,7 +104,7 @@ export default function ViajeCombustible({ trip, scope, canRegister, onSaved }) 
             }}>Reintentar</Button>
           </p>
         )}
-        {canRegister && !trucks && !truckError && <p className="text-sm">Cargando camiones…</p>}
+        {canRegister && !trucks && !truckError && <Skeleton variant="list" header={false} rows={2} label="Cargando camiones…" />}
         {canRegister && trucks?.length === 0 && <p className="text-sm">No hay camiones registrados.</p>}
         {canRegister && Boolean(trucks?.length) && (
           <form onSubmit={saveFuel} className="space-y-3">

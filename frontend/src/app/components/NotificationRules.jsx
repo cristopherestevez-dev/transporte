@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import Button from "@/app/components/ui/Button/button";
 import { useEffect, useState } from 'react';
 import api from '@/services/api';
@@ -41,7 +42,7 @@ export default function NotificationRules({ profiles }) {
     <p className="text-sm text-default-500">Administrá las reglas automáticas de tu empresa. Los destinatarios deben tener permiso para la vista; cada usuario conserva sus preferencias por perfil.</p>
     <p className="text-xs text-default-500">El canal móvil prepara entregas para las futuras apps. El envío al celular estará disponible al conectar los dispositivos y el servicio push. Entregas pendientes: {pending}.</p>
     {error && <p role="alert" className="text-danger">{error} <Button native className="underline" onClick={load}>Reintentar</Button></p>}
-    {loading ? <p role="status">Cargando reglas…</p> : <>
+    {loading ? <Skeleton variant="list" label="Cargando reglas…" /> : <>
       <Button native className={button} disabled={busy || !availableEvents.length} onClick={() => { const first = availableEvents[0]; setForm({ name: first.label, type: first.type, profiles: [], allProfiles: false, channels: ['web'], active: true }); }}>Nueva regla</Button>
       {!availableEvents.length && <p className="text-xs text-default-500">Todos los eventos disponibles tienen una regla. Podés editarla o eliminarla.</p>}
       {form && <form onSubmit={save} className="p-4 rounded-xl border border-divider space-y-4">

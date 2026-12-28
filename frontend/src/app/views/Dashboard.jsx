@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import useFinancialRevision from "@/hooks/useFinancialRevision";
 import { idViaje } from "@/lib/idViaje";
 import Button from "@/app/components/ui/Button/button";
@@ -65,7 +66,7 @@ export default function Dashboard() {
     return () => { current = false; };
   }, [canViewTrips, tripsPage, pageSize, tripFilters, financialRevision]);
 
-  if (!stats) return <p className="p-6">Cargando...</p>;
+  if (!stats) return <Skeleton variant="dashboard" label="Cargando dashboard…" />;
 
   const cards = [
     {

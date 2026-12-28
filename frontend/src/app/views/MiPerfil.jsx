@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/app/components/ui/Skeleton";
 import { useEffect, useState } from 'react';
 import { CalendarDays, IdCard, Phone, UserRound } from 'lucide-react';
 import Button from '@/app/components/ui/Button/button';
@@ -88,7 +89,7 @@ export default function MiPerfil() {
         </div>
         {driver && !loading && !editing && <Button onPress={startEditing}>Editar datos</Button>}
       </header>
-      {loading ? <p role="status" className="py-6 text-default-500">Cargando tu perfil…</p> : error ? (
+      {loading ? <Skeleton variant="profile" label="Cargando tu perfil…" /> : error ? (
         <div className="space-y-3 rounded-[10px] border border-danger/20 bg-danger/5 p-4">
           <p role="alert" className="text-sm text-danger">{error}</p>
           <Button onPress={() => setRevision(value => value + 1)}>Reintentar</Button>

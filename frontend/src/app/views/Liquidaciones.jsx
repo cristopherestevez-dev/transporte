@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 
 import Button from "@/app/components/ui/Button/button";
@@ -217,6 +218,8 @@ export default function Liquidaciones() {
     if (Number.isSafeInteger(redondeado)) conversion = { moneda, total: redondeado || 0, cotizaciones };
   }
 
+  if (!responsables && !errorCarga) return <Skeleton variant="form" label="Cargando liquidaciones…" />;
+
   return (
     <main className="w-full min-w-0 space-y-6">
       <Link href="/viajes" className="text-primary underline">Volver a viajes</Link>
@@ -244,7 +247,7 @@ export default function Liquidaciones() {
           <Button native className={buttonStyle} type="submit">Consultar viajes</Button>
         </fieldset>
       </form>
-      {ocupado && <p role="status">Procesando…</p>}
+      {ocupado && <Skeleton variant="list" rows={2} header={false} label="Procesando liquidación…" />}
       {errorCarga && <p role="alert" className="text-danger">{errorCarga}</p>}
       {error && <p role="alert" className="text-danger">{error}</p>}
       {previa && (

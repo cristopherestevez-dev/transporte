@@ -1,5 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
+import { TableSkeletonRows } from "@/app/components/ui/Skeleton";
 import LoadingSection from "@/app/components/ui/LoadingSection";
 import useFinancialRevision from "@/hooks/useFinancialRevision";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
@@ -20,7 +21,7 @@ import { useToast } from "../Toast/Toast";
 import { Switch } from "@heroui/react";
 import DownloadMenu from '../DownloadMenu';
 
-const ModalWrapper = dynamic(() => import('../ModalWrapper/ModalWrapper'), { loading: () => <LoadingSection /> });
+const ModalWrapper = dynamic(() => import('../ModalWrapper/ModalWrapper'), { loading: () => <LoadingSection variant="form" /> });
 
 
 export default function CrudTable({
@@ -400,7 +401,7 @@ export default function CrudTable({
           </tr>
         </thead>
         <tbody>
-          {paginatedData.length === 0 ? (
+          {pageLoading ? <TableSkeletonRows columns={columns.length + 1 + (allowExport ? 1 : 0)} rows={pageSize} /> : paginatedData.length === 0 ? (
             <tr>
               <CopyableTableCell
                 colSpan={columns.length + 1 + (allowExport ? 1 : 0)}
@@ -502,7 +503,7 @@ export default function CrudTable({
       </div>
 
       {pageError && <p role="alert" className="text-danger mt-3">{pageError} <Button native onClick={() => setRevision(value => value + 1)} className="underline">Reintentar</Button></p>}
-      {pageLoading && <p className="text-sm text-default-500 mt-3">Cargando resultados…</p>}
+
       <Pagination
         page={currentPage}
         total={totalResults}

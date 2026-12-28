@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import { idViaje } from "@/lib/idViaje";
 import { invoiceTypes as types } from "@/lib/invoice-types.mjs";
 import { useEffect, useRef, useState } from 'react';
@@ -128,7 +129,7 @@ export default function InvoiceRegistration({ initialEntity, entityType = 'prove
       <div className={`min-w-0 h-full rounded-lg border border-divider bg-content2 p-3 space-y-2 ${initialInvoice ? "md:col-span-2" : ""}`}>
         <div className="flex flex-wrap items-center justify-between gap-2"><span id="invoice-trips-label" className="font-medium flex items-center gap-2"><Route size={18} className="text-secondary" />Viajes relacionados</span><span className="rounded-full bg-secondary/10 text-secondary px-3 py-1 text-xs font-medium">{form.viajeIds.length} seleccionados · {trips.length} disponibles</span></div>
         <fieldset aria-labelledby="invoice-trips-label" disabled={!form.entityId || tripsLoading || hasMovements || !!tripsError} className="max-h-56 overflow-y-auto rounded-lg border border-divider bg-content1 p-2 space-y-2">
-          {(!form.entityId || tripsLoading) && <p className="text-sm text-default-500">{tripsLoading ? 'Cargando viajes…' : 'Seleccioná primero la empresa o fletero'}</p>}
+          {tripsLoading ? <Skeleton variant="list" header={false} rows={2} label="Cargando viajes…" /> : !form.entityId && <p className="text-sm text-default-500">Seleccioná primero la empresa o fletero</p>}
           {[...trips, ...form.viajeIds.filter(id => !trips.some(trip => String(trip._id || trip.id) === id)).map(id => ({ _id: id }))].map(trip => {
             const id = String(trip._id || trip.id);
             return <label key={id} className="flex items-start gap-2 rounded p-2 hover:bg-content2 cursor-pointer"><input type="checkbox" className="mt-1" checked={form.viajeIds.includes(id)} onChange={event => setForm(previous => ({ ...previous, viajeIds: event.target.checked ? [...previous.viajeIds, id] : previous.viajeIds.filter(value => value !== id) }))} /><span className="text-sm">{trip.origen ? <>{idViaje(trip.numeroOperativo, trip.scope === 'internacionales' ? 'internacional' : 'nacional', trip.codigoViaje)} · {trip.origen} → {trip.destino}{trip.fecha_salida ? ` · ${trip.fecha_salida}` : ''}</> : `Viaje asociado · ${id}`}</span></label>;

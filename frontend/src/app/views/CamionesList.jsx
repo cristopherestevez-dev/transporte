@@ -1,4 +1,5 @@
 "use client"
+import Skeleton from "@/app/components/ui/Skeleton";
 import React from 'react'
 import TabsWrapper from '../components/ui/TabsWrapper/TabsWrapper'
 import CrudTable from '../components/ui/CrudTable/CrudTable'
@@ -59,6 +60,9 @@ const CamionesList = ({ notificationTab }) => {
       fetchData();
     }, []);
 
+
+  if (loading) return <Skeleton label="Cargando flota…" />;
+  if (error) return <p role="alert" className="text-danger">{error}</p>;
 
   return (
     <TabsWrapper

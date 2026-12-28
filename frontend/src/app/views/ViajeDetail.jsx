@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import useFinancialRevision from "@/hooks/useFinancialRevision";
 import { idViaje } from "@/lib/idViaje";
 import { matchTripInvoice } from "@/lib/trip-invoice.mjs";
@@ -240,7 +241,7 @@ export default function ViajeDetail({ backHref = "/dashboard" }) {
     finally { setExportingPdf(false); }
   };
 
-  if (loading) return <div className="p-8">Cargando detalles del viaje...</div>;
+  if (loading) return <Skeleton variant="profile" label="Cargando detalles del viaje…" />;
   if (!trip) return <div className="p-8">Viaje no encontrado.</div>;
 
   const hasAssignment = Boolean(

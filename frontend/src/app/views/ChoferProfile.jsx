@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import useFinancialRevision from "@/hooks/useFinancialRevision";
 import { AppDialog, DialogHeader, DialogBody, DialogFooter } from "@/app/components/ui/ModalWrapper/AppDialog";
 import Button from "@/app/components/ui/Button/button";
@@ -141,7 +142,7 @@ export default function ChoferProfile({ embeddedDriver, onClosed }) {
     }
   }, [id, canClose, embeddedDriver, revision, financialRevision]);
 
-  if (loading) return <div className="p-8">Cargando perfil...</div>;
+  if (loading) return <Skeleton variant="profile" label="Cargando perfil del chofer…" />;
   if (!driver) return <div className="p-8">Chofer no encontrado.</div>;
 
   return (
@@ -177,7 +178,7 @@ export default function ChoferProfile({ embeddedDriver, onClosed }) {
         </div>
         {message && <p role="status" className="mb-3 text-sm">{message}</p>}
         {closedMonths.includes(mes) ? <p>La planilla está cerrada. Consultala en Planillas cerradas.</p> : monthTrips.length > 0 ? (
-           <DriverTripTable key={`${id}:${mes}`} trips={monthTrips} onDirtyChange={setHasSheetChanges} onSaved={saved => setTrips(previous => previous.map(trip => {
+           <DriverTripTable key={`${id}:${mes}`} trips={monthTrips} choferId={id} mes={mes} onDirtyChange={setHasSheetChanges} onSaved={saved => setTrips(previous => previous.map(trip => {
              const updated = saved.find(row => row.tipoViaje === trip.tipoViaje && String(row._id || row.id) === String(trip._id || trip.id));
              return updated ? { ...trip, ...updated } : trip;
            }))} />

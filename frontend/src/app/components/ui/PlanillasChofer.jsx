@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 
 import { Download, LockOpen } from "lucide-react";
@@ -78,7 +79,7 @@ export default function PlanillasChofer({ choferId, revision = 0, resumen = fals
     <details onToggle={event => { if (event.currentTarget.open) setExpandedOnce(true); }} className="rounded-[10px] border border-divider bg-content1 p-4">
       <summary className="cursor-pointer font-semibold">Planillas cerradas</summary>
       {error && <p role="alert" className="mt-3 text-danger">{error}</p>}
-      {loading ? <p className="mt-3">Cargando planillas…</p> : (
+      {loading ? <Skeleton variant="list" header={false} rows={3} className="mt-3" label="Cargando planillas…" /> : (
         <ul className="mt-3 space-y-2">
           {planillas.map(planilla => (
             <li key={planilla._id} className="flex items-center justify-between gap-2">

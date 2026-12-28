@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import Title from "@/app/components/ui/Title/Title";
 import Button from "@/app/components/ui/Button/button";
 import { ArrowLeft, ChevronDown, ChevronUp, Droplets, Pencil, Plus, Save, Search, Settings, Trash2, Truck, Wrench, X } from "lucide-react";
@@ -951,14 +952,8 @@ export default function CamionProfile({ id, propio = false }) {
     }, 0);
   }, [maintenanceLog]);
 
-  if (loading)
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
-
-  if (!truck)
+  if (loading) return <Skeleton variant="profile" label="Cargando vehículo…" />;
+if (!truck)
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background">
         <Truck size={60} className=" text-foreground/20" />

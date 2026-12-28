@@ -1,5 +1,6 @@
 "use client";
 
+import Skeleton from "@/app/components/ui/Skeleton";
 import Button from "@/app/components/ui/Button/button";
 import { useState, useEffect } from "react";
 import CrudTable from "@/app/components/ui/CrudTable/CrudTable";
@@ -139,13 +140,8 @@ export default function Configuracion() {
     },
   ];
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-navy"></div>
-      </div>
-    );
-  }
+  if (loading) return <Skeleton variant="table" label="Cargando configuración…" />;
+
 
   return (
     <div className="space-y-6">

@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import dynamic from "next/dynamic";
 import LoadingSection from "@/app/components/ui/LoadingSection";
 import { formatTableAmount } from "@/lib/table-amounts.mjs";
@@ -18,7 +19,7 @@ import ComprobanteOperacion from "@/app/components/ui/ComprobanteOperacion/Compr
 import BalanceCard from '@/app/components/ui/BalanceCard/BalanceCard';
 import { amounts, summarize, balanceRows } from "@/lib/balance.mjs";
 
-const InvoiceRegistration = dynamic(() => import('@/app/components/InvoiceRegistration'), { loading: () => <LoadingSection /> });
+const InvoiceRegistration = dynamic(() => import('@/app/components/InvoiceRegistration'), { loading: () => <LoadingSection variant="form" /> });
 
 
 
@@ -89,7 +90,7 @@ function BalanceContent({ embedded = false, onManagePayments }) {
       <label className="grid gap-1">Ámbito<select className={inputClass} value={filters.scope} onChange={(e) => setFilters({ ...filters, scope: e.target.value })}><option value="">Todos</option><option value="nacionales">Nacionales</option><option value="internacionales">Internacionales</option></select></label>
       <label className="grid gap-1">Dirección<select className={inputClass} value={filters.direction} onChange={(e) => setFilters({ ...filters, direction: e.target.value })}><option value="">Ambas</option><option value="emitida">Emitida</option><option value="recibida">Recibida</option></select></label>
     </div>
-    {loading ? <p>Cargando balance…</p> : !filtered.length ? <p>No hay comprobantes para los filtros seleccionados.</p> : currencies.map((currency) => {
+    {loading ? <Skeleton variant="dashboard" header={false} label="Cargando balance…" /> : !filtered.length ? <p>No hay comprobantes para los filtros seleccionados.</p> : currencies.map((currency) => {
       const entries = filtered.filter((row) => (row.moneda || 'Sin definir') === currency);
       const invoices = balanceRows(entries);
       const totals = summarize(invoices);

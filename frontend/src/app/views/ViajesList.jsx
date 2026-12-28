@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import Title from "@/app/components/ui/Title/Title";
 
 import { idViaje } from "@/lib/idViaje";
@@ -18,7 +19,7 @@ import SelectSearch from "../components/ui/SelectSearch/Select";
 import SearchableSelect from "../components/ui/SearchableSelect/SearchableSelect";
 
 
-const ProveedorWrapper = dynamic(() => import('../components/ui/ModalWrapper/ProveedorWrapper'), { loading: () => <LoadingSection /> });
+const ProveedorWrapper = dynamic(() => import('../components/ui/ModalWrapper/ProveedorWrapper'), { loading: () => <LoadingSection variant="list" /> });
 
 const tiposFactura = [
   { value: "", label: "Sin factura" },
@@ -155,8 +156,8 @@ const ViajesList = () => {
     setCurrentRowEditing(null);
   };
 
-  if (loadingProveedores) return <p>Cargando proveedores...</p>;
-  if (loading) return <p>Cargando viajes...</p>;
+  if (loadingProveedores) return <Skeleton label="Cargando proveedores…" />;
+  if (loading) return <Skeleton label="Cargando viajes…" />;
   if (error) return <p>Error: {error}</p>;
 
   // Columnas de la tabla

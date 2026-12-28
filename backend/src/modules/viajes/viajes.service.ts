@@ -144,6 +144,9 @@ export class ViajesService {
             const choferId = data.asignadoId ?? previous.asignadoId;
             const mesAnterior = previous.mesPlanilla || previous.fecha_salida?.slice(0, 7);
             const mes = data.mesPlanilla ?? (previous.mesPlanilla || (data.fecha_salida ?? previous.fecha_salida)?.slice(0, 7));
+            if (previous.recorridoChoferId && (tipo !== previous.tipoAsignacion || choferId !== previous.asignadoId || mes !== mesAnterior)) {
+                throw new AppError('Separá la ida y la vuelta antes de cambiar el chofer o el mes del viaje', 409);
+            }
             if (tipo !== previous.tipoAsignacion || choferId !== previous.asignadoId || mes !== mesAnterior) {
                 await this.verificarPlanillaAbierta(tipo, choferId, mes);
             }
@@ -163,6 +166,8 @@ export class ViajesService {
     }
 
     async delete(id: string): Promise<void> {
+        const existing = await this.getById(id);
+        if (existing.recorridoChoferId) throw new AppError('Separá la ida y la vuelta antes de eliminar el viaje', 409);
         const viaje = await this.repository.delete(id);
         if (!viaje) {
             throw new AppError(`Viaje ${this.tipo} no encontrado`, 404);

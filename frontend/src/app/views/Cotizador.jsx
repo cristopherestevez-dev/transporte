@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 
 import MesPlanilla, { mesesPlanilla } from "@/app/components/ui/MesPlanilla";
@@ -206,6 +207,7 @@ export default function Cotizador() {
   const resourceDetails = getResourceDetails();
 
   // --- Render ---
+  if (loadingResources) return <Skeleton variant="form" label="Cargando cotizador…" />;
   return (
     <div className="w-full min-w-0 min-h-screen bg-white">
       <Script 

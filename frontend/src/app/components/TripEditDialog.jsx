@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import { useEffect, useRef, useState } from 'react';
 import api from '@/services/api';
 import MesPlanilla from './ui/MesPlanilla';
@@ -45,7 +46,7 @@ export default function TripEditDialog({ trip, onClose, onSaved }) {
   return <AppDialog isOpen onClose={() => { if (!busy) onClose(); }} isDismissable={!busy} isKeyboardDismissDisabled={busy} size="3xl" scrollBehavior="inside">
     <DialogHeader>Editar viaje {idViaje(trip.numeroOperativo, trip.scope === 'internacionales' ? 'internacional' : 'nacional', trip.codigoViaje)}</DialogHeader>
     <form onSubmit={save} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <DialogBody>{error && <p role="alert" className="text-danger">{error}</p>}{!form ? <p>Cargando viaje…</p> : <fieldset disabled={busy} className="min-w-0 space-y-5">
+      <DialogBody>{error && <p role="alert" className="text-danger">{error}</p>}{!form ? <Skeleton variant="form" header={false} label="Cargando viaje…" /> : <fieldset disabled={busy} className="min-w-0 space-y-5">
         <fieldset className="min-w-0 space-y-3 rounded-xl border border-divider p-4">
           <legend className="px-1 text-sm font-semibold">Recorrido y fechas</legend>
           <div className="grid min-w-0 items-start gap-4 sm:grid-cols-2">

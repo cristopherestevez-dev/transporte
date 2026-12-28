@@ -1,4 +1,5 @@
 "use client";
+import Skeleton from "@/app/components/ui/Skeleton";
 import Button from "@/app/components/ui/Button/button";
 import { useState, useEffect } from 'react';
 import CrudTable from '@/app/components/ui/CrudTable/CrudTable';
@@ -104,7 +105,7 @@ export default function Seguridad() {
     );
   };
   if (!['operador_seguridad', 'superadmin'].includes(perfil)) return <p className="p-6">Seleccioná el perfil de Seguridad para administrar usuarios y perfiles.</p>;
-  if (loading) return <p className="p-6">Cargando Seguridad…</p>;
+  if (loading) return <Skeleton label="Cargando Seguridad…" />;
   return <div className="space-y-5"><h1 className="text-xl font-semibold">{globalAdmin ? 'Administración de la plataforma' : 'Seguridad de empresa'}</h1>{error && <p role="alert" className="text-danger">{error} <Button native onClick={load} className="underline">Reintentar</Button></p>}{!globalAdmin && <CompanyProfile />}<TabsWrapper tabs={[
     { label: globalAdmin ? 'Administradores de empresas' : 'Usuarios', content: <div className="space-y-4"><p className="text-sm text-default-500">Creá cuentas con contraseña o aprobá solicitudes de Google. Asigná Operador de Seguridad al administrador de cada empresa.</p><CrudTable title="Usuarios" data={globalAdmin ? users.filter(u => (u.perfiles || [u.perfil]).includes('operador_seguridad')) : users} setData={changed => { if (globalAdmin) setUsers([...users.filter(u => !(u.perfiles || [u.perfil]).includes('operador_seguridad')), ...changed]); else setUsers(changed); }} apiUrl="/api/backend/usuarios" columns={[
       { key: 'nombre', label: 'Nombre' }, { key: 'usuario', label: 'Usuario' }, { key: 'email', label: 'Email', render: value => value?.endsWith('@usuarios.invalid') ? '—' : value || '—' }, { key: 'empresaId', label: 'Empresa', filterOptions: companies.map(c => ({ value: c._id, label: c.nombre })), render: v => companies.find(c => c._id === v)?.nombre || 'Sin vincular' }, { key: 'perfiles', label: 'Perfiles', filterOptions: profiles.map(p => ({ value: p.perfil, label: p.nombre })), render: (v, row) => (v?.length ? v : row.perfil ? [row.perfil] : []).map(code => profiles.find(p => p.perfil === code)?.nombre || code).join(', ') || 'Sin asignar' }, { key: 'estado', label: 'Aprobación' }, { key: 'activo', label: 'Cuenta', render: v => v ? 'Activa' : 'Inactiva' },

@@ -1,4 +1,5 @@
 "use client";
+import Skeleton, { SkeletonBlock } from "@/app/components/ui/Skeleton";
 import { CircleAlert, CircleCheck, CircleX } from "lucide-react";
 
 
@@ -109,17 +110,8 @@ export default function WeatherWidget({ mode = "card", className = "" }) {
   }, []);
 
   if (loading) {
-    if (mode === "navbar")
-      return (
-        <div className="text-sm text-foreground/50 animate-pulse">...</div>
-      );
-    return (
-      <div
-        className={`p-6 rounded-2xl shadow-lg bg-content2 flex items-center justify-center animate-pulse h-64 ${className}`}
-      >
-        <IconWeather className="w-12 h-12 text-foreground/30" />
-      </div>
-    );
+    if (mode === 'navbar') return <span role="status" aria-busy="true"><span className="sr-only">Cargando clima…</span><SkeletonBlock className="h-4 w-20 motion-safe:animate-pulse" /></span>;
+    return <Skeleton variant="list" header={false} rows={3} className={className} label="Cargando clima…" />;
   }
 
   const passStatus = passStatuses[passReport?.status] ?? passStatuses.unknown;

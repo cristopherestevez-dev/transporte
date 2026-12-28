@@ -1,254 +1,149 @@
 "use client";
-import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
-import { idViaje } from "@/lib/idViaje";
-import { convertDriverRow, editDriverRow } from "@/lib/driver-sheet-calculations.mjs";
-import api from "@/services/api";
-import { sheetRowKey, sheetChanges, reconcileSheetRows } from "@/lib/driver-sheet-state.mjs";
-import { cellText } from "@/lib/cell-clipboard.mjs";
-import Button from "@/app/components/ui/Button/button";
+import { useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { Fragment } from 'react';
+import { Link2, Save, Unlink } from 'lucide-react';
+import api from '@/services/api';
+import { idViaje } from '@/lib/idViaje';
+import { formatTableAmount } from '@/lib/table-amounts.mjs';
+import { driverSheetRows } from '@/lib/driver-sheet-rows.mjs';
+import { driverJourneys, journeyTotals, editJourneyExpense } from '@/lib/driver-journeys.mjs';
+import { convertDriverRow, editDriverRow } from '@/lib/driver-sheet-calculations.mjs';
+import { sheetChanges, sheetRowKey, reconcileSheetRows } from '@/lib/driver-sheet-state.mjs';
+import { cellText } from '@/lib/cell-clipboard.mjs';
+import Button from '../Button/button';
 import ColumnFilters from '../ColumnFilters';
-import React, { useState, useEffect, useRef } from "react";
-import { useToast } from "../Toast/Toast";
+import CopyableTableCell from '../CopyableTableCell';
+import LoadingSection from '../LoadingSection';
+import { useToast } from '../Toast/Toast';
 
+const PairDialog = dynamic(() => import('./DriverJourneyPairDialog'), { loading: () => <LoadingSection variant="form" /> });
+const money = value => formatTableAmount(value, 'ARS');
+const tripCode = leg => idViaje(leg.numeroOperativo, leg.tipoViaje, leg.codigoViaje);
+const reference = leg => ({ tipo: leg.tipoViaje, id: leg.id, version: leg.updatedAt });
+const filterFields = [{ key: 'fecha', label: 'Fecha de viaje', type: 'date' }, { key: 'viaje', label: 'Recorrido' }, { key: 'contenedor', label: 'Contenedor o carga' }];
 
-const InputCell = ({ row, field, bg = "bg-content1", onChange, disabled }) => (
-  <input
-    disabled={disabled}
-    readOnly={row.soloLectura}
-    type="number"
-    className={`w-full min-h-8 h-full text-foreground text-right px-2 focus:outline-none focus:ring-2 focus:ring-focus ${bg}`}
-    value={row[field] === 0 ? "" : row[field]}
-    onChange={(e) => onChange(sheetRowKey(row), field, e.target.value)}
-  />
-);
-
-function updateCellTitle(event) {
-  const cell = event.target.closest('td, th');
-  if (!cell || !event.currentTarget.contains(cell)) return;
-  cell.title = cellText(cell);
-}
-
-export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) {
-  // Estado local para los valores editables (tarifas, gastos extras, etc.)
-  // Inicializamos con los datos de los viajes si existen, o valores vacíos
-  const [data, setData] = useState([]);
-  const baseline = useRef([]);
-  const saving = useRef(false);
-  const [filters, setFilters] = useState({});
-  const [rates, setRates] = useState(null);
-  const [ratesError, setRatesError] = useState('');
+export default function DriverTripTable({ trips = [], choferId, mes, onSaved, onDirtyChange }) {
+  const [data, setData] = useState([]), [rates, setRates] = useState(null), [ratesError, setRatesError] = useState('');
+  const [filters, setFilters] = useState({}), [pairing, setPairing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const baseline = useRef([]), saving = useRef(false);
+  const toast = useToast();
   useEffect(() => {
     let active = true, request = 0;
-    const loadRates = async () => {
+    const load = async () => {
+      if (saving.current) return;
       const current = ++request;
       try {
         const saved = await api.get('/usuarios/empresa/cotizaciones');
-        if (!active || current !== request) return;
+        if (!active || current !== request || saving.current) return;
         setRates(saved.USD > 0 && saved.CLP > 0 ? saved : null);
         setRatesError(saved.USD > 0 && saved.CLP > 0 ? '' : 'Guardá las cotizaciones de USD y CLP en Choferes para convertir los importes.');
       } catch (error) { if (active && current === request) { setRates(null); setRatesError(error.message); } }
     };
-    loadRates();
-    window.addEventListener('focus', loadRates);
-    window.addEventListener('exchange-rates-changed', loadRates);
-    return () => { active = false; window.removeEventListener('focus', loadRates); window.removeEventListener('exchange-rates-changed', loadRates); };
+    load(); window.addEventListener('focus', load); window.addEventListener('exchange-rates-changed', load);
+    return () => { active = false; window.removeEventListener('focus', load); window.removeEventListener('exchange-rates-changed', load); };
   }, []);
-  const filterFields = [
-    { key: 'fecha', label: 'Salida', type: 'date' },
-    { key: 'viaje', label: 'Origen o destino' },
-    { key: 'contenedor', label: 'Carga o contenedor' },
-    { key: 'camionPatente', label: 'Patente camión' },
-    { key: 'semirremolquePatente', label: 'Patente semi' },
-    { key: 'tipoViaje', label: 'Tipo de viaje', options: [
-      { value: 'nacional', label: 'Nacional' }, { value: 'internacional', label: 'Internacional' },
-    ] },
-  ];
-  const filteredRows = data.filter(row => Object.entries(filters).every(([key, value]) =>
-    !value.trim() || (key === 'tipoViaje' ? row[key] === value : String(row[key] ?? '').toLowerCase().includes(value.trim().toLowerCase())),
-  ));
-
   useEffect(() => {
-    const dolarRate = rates?.USD ?? 0;
-    const clpRate = rates?.CLP ?? 0;
-
-    // Mapear viajes a estructura de filas con calculos
-    const orderedTrips = [...trips].sort((a, b) =>
-      (b.fecha_salida || "").localeCompare(a.fecha_salida || "") ||
-      (b.createdAt || "").localeCompare(a.createdAt || "") ||
-      String(b._id || "").localeCompare(String(a._id || "")),
-    );
-    const initialData = orderedTrips.map(t => {
-      const tripId = t._id || t.id;
-      // Only use tenant-authorized server data, never a previous account's cache.
-      const getVal = (key, defaultValue) => {
-        if (t[key] !== undefined && t[key] !== null) return t[key];
-        return defaultValue;
-      };
-
-      const montoViajeChoferAr = parseFloat(getVal("montoViajeChoferAr", 0)) || 0;
-      const tarifaChoferPorcentaje = Number(getVal("tarifaChoferPorcentaje", 10));
-      const tarifaChoferAr = Number(getVal("tarifaChoferAr", montoViajeChoferAr * (tarifaChoferPorcentaje / 100)));
-
-      const montoViajeChoferUsd = parseFloat(getVal("montoViajeChoferUsd", 0)) || 0;
-      const tarifaChoferUsd = Number(getVal("tarifaChoferUsd", montoViajeChoferUsd * (tarifaChoferPorcentaje / 100)));
-      
-      let tarifaChoferUsdAr = 0;
-      if (getVal("tarifaChoferUsdAr", null) !== null) {
-        tarifaChoferUsdAr = parseFloat(getVal("tarifaChoferUsdAr", 0)) || 0;
-      } else {
-        tarifaChoferUsdAr = tarifaChoferUsd * dolarRate;
-      }
-
-      const estadiaCh = parseFloat(getVal("estadiaCh", 0)) || 0;
-      const estadiaAr = parseFloat(getVal("estadiaAr", 0)) || 0;
-
-      // TOTAL CHOFER (en ARS)
-      // tarifaChoferAr (ARS) + tarifaChoferUsdAr (ARS) + (estadiaCh * clpRate) (ARS) + estadiaAr (ARS)
-      const totalChofer =
-        tarifaChoferAr +
-        tarifaChoferUsdAr +
-        (estadiaCh * clpRate) +
-        estadiaAr;
-
-      // Viaticos Chile
-      const viaticoChileno = parseFloat(getVal("viaticoChileno", 0)) || 0;
-      const peajeCh = parseFloat(getVal("peajeCh", 0)) || 0;
-      const devolCh = parseFloat(getVal("devolCh", 0)) || 0;
-      const restoCh = viaticoChileno - peajeCh - devolCh;
-
-      // Viaticos Argentina
-      const viaticoArgentino = parseFloat(getVal("viaticoArgentino", 0)) || 0;
-      const peajeAr = parseFloat(getVal("peajeAr", 0)) || 0;
-      const devolAr = parseFloat(getVal("devolAr", 0)) || 0;
-      const restoAr = viaticoArgentino - peajeAr - devolAr;
-
-      // Adelantos
-      const adelantoMonto = parseFloat(getVal("adelantoMonto", 0)) || 0;
-      const adelantoMoneda = getVal("adelantoMoneda", "ARS");
-      
-      let adelantoAr = 0;
-      if (adelantoMoneda === "ARS") {
-        adelantoAr = adelantoMonto;
-      } else if (adelantoMoneda === "CLP") {
-        adelantoAr = adelantoMonto * clpRate;
-      } else if (adelantoMoneda === "USD") {
-        adelantoAr = adelantoMonto * dolarRate;
-      }
-
-      // Subtotal (en ARS antes de adelantos)
-      // totalChofer (ARS) - (restoCh * clpRate) (ARS) - restoAr (ARS)
-      const subtotal = totalChofer - (restoCh * clpRate) - restoAr;
-
-      // Pago (Final net payment = Subtotal - Adelantos)
-      const pago = subtotal - adelantoAr;
-
-      return {
-        id: tripId,
-        soloLectura: Boolean(t.soloLectura),
-        tipoViaje: t.tipoViaje || "nacional",
-        numeroOperativo: t.numeroOperativo,
-        codigoViaje: t.codigoViaje,
-        fecha: t.fecha_salida || "",
-        viaje: `${t.origen} - ${t.destino}`,
-        proveedor: t.proveedor || "",
-        contenedor: t.carga || "",
-        camionPatente: t.camionPatente,
-        semirremolquePatente: t.semirremolquePatente,
-        montoViajeChoferAr,
-        tarifaChoferPorcentaje,
-        tarifaChoferAr,
-        montoViajeChoferUsd,
-        tarifaChoferUsd,
-        tarifaChoferUsdAr,
-        estadiaCh,
-        estadiaAr,
-        totalChofer: Number(getVal("totalChofer", totalChofer)),
-        viaticoChileno,
-        peajeCh,
-        devolCh,
-        restoCh: Number(getVal("restoCh", restoCh)),
-        restoChAr: getVal("restoChAr", null),
-        viaticoArgentino,
-        peajeAr,
-        devolAr,
-        restoAr: Number(getVal("restoAr", restoAr)),
-        adelantoMonto,
-        adelantoMoneda,
-        adelantoDetalle: getVal("adelantoDetalle", ""),
-        adelantoAr: Number(getVal("adelantoAr", adelantoAr)),
-        pago: Number(getVal("pago", pago)),
-        subtotal: Number(getVal("subtotal", subtotal)),
-      };
-    });
-    const previousBaseline = baseline.current;
-    setData(previous => reconcileSheetRows(previous, initialData, previousBaseline).map(row => convertDriverRow(row, rates)));
-    baseline.current = initialData;
+    const incoming = driverSheetRows(trips, rates), previousBaseline = baseline.current;
+    setData(previous => reconcileSheetRows(previous, incoming, previousBaseline).map(row => convertDriverRow(row, rates)));
+    baseline.current = incoming;
   }, [trips, rates]);
-
-  const handleChange = (id, field, value) => {
-    if (saving.current) return;
-    if (!rates && field !== 'adelantoDetalle') { toast.error('Guardá primero las cotizaciones de la empresa en Choferes.'); return; }
-    setData(previous => previous.map(row => sheetRowKey(row) === id ? editDriverRow(row, field, value, rates) : row));
-  };
-
-  const renderInput = (row, field, bg) => (
-    <InputCell row={row} field={field} bg={bg} onChange={handleChange} disabled={savingPlanilla} />
-  );
-
-  const toast = useToast();
-  const [savingPlanilla, setSavingPlanilla] = useState(false);
-
   const originals = new Map(baseline.current.map(row => [sheetRowKey(row), row]));
-  const hasChanges = data.some(row => Object.keys(sheetChanges(row, originals.get(sheetRowKey(row)))).length > 0);
+  const hasChanges = data.some(row => Object.keys(sheetChanges(row, originals.get(sheetRowKey(row)))).length);
   useEffect(() => { onDirtyChange?.(hasChanges); }, [hasChanges, onDirtyChange]);
   useEffect(() => {
     if (!hasChanges) return;
-    const warnBeforeLeaving = event => { event.preventDefault(); event.returnValue = ''; };
-    window.addEventListener('beforeunload', warnBeforeLeaving);
-    return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+    const warn = event => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
   }, [hasChanges]);
-
-  const handleSaveAll = async () => {
+  const journeys = useMemo(() => driverJourneys(data), [data]);
+  const visible = journeys.filter(journey => journey.legs.some(leg => Object.entries(filters).every(([key, value]) => !value.trim() || String(leg[key] || '').toLowerCase().includes(value.trim().toLowerCase()))));
+  const eligible = data.filter(leg => !leg.soloLectura && !leg.recorridoChoferId);
+  const monthly = journeyTotals(data);
+  const root = `/planillas-chofer/chofer/${encodeURIComponent(choferId || '')}/recorridos`;
+  const receive = saved => {
+    const normalized = driverSheetRows(saved, rates), byKey = new Map(normalized.map(row => [sheetRowKey(row), row]));
+    baseline.current = baseline.current.map(row => byKey.get(sheetRowKey(row)) || row);
+    setData(previous => previous.map(row => byKey.has(sheetRowKey(row)) ? convertDriverRow(byKey.get(sheetRowKey(row)), rates) : row));
+    onSaved?.(saved);
+  };
+  async function saveLegs(legs) {
+    const originalRows = new Map(baseline.current.map(row => [sheetRowKey(row), row]));
+    const entries = legs.map(leg => ({ leg, cambios: sheetChanges(leg, originalRows.get(sheetRowKey(leg))) }));
+    if (!entries.some(entry => Object.keys(entry.cambios).length)) return;
+    if (legs[0].recorridoChoferId) {
+      if (legs.length !== 2) throw new Error('Falta un viaje del recorrido. Actualizá la planilla.');
+      const saved = await api.patch(`${root}/${legs[0].recorridoChoferId}`, { viajes: entries.map(({ leg, cambios }) => ({ ...reference(leg), cambios })) });
+      receive(saved);
+    } else {
+      const leg = legs[0];
+      const scope = leg.tipoViaje === 'internacional' ? 'internacionales' : 'nacionales';
+      const saved = await api.patch(`/viajes/${scope}/${leg.id}`, entries[0].cambios);
+      receive([{ ...saved, tipoViaje: leg.tipoViaje }]);
+    }
+  }
+  async function saveAll() {
     if (saving.current) return;
-    const originals = new Map(baseline.current.map(row => [sheetRowKey(row), row]));
-    const changes = data.map(row => ({ row, payload: sheetChanges(row, originals.get(sheetRowKey(row))) }))
-      .filter(({ payload }) => Object.keys(payload).length);
-    if (!changes.length) { toast.success("No hay cambios pendientes en la planilla."); return; }
-    saving.current = true;
-    setSavingPlanilla(true);
-    const saved = [];
+    saving.current = true; setBusy(true);
     const errors = [];
     try {
-      for (const { row, payload } of changes) {
-        try {
-          const scope = row.tipoViaje === "internacional" ? "internacionales" : "nacionales";
-          const trip = await api.patch(`/viajes/${scope}/${row.id}`, payload);
-          saved.push({ ...trip, tipoViaje: row.tipoViaje });
-          baseline.current = baseline.current.map(original => sheetRowKey(original) === sheetRowKey(row) ? { ...original, ...payload } : original);
-        } catch (error) { errors.push(`${row.codigoViaje || row.id}: ${error.message}`); }
-      }
-      if (saved.length) onSaved?.(saved);
+      for (const journey of journeys) { try { await saveLegs(journey.legs); } catch (error) { errors.push(error.message); } }
       if (errors.length) throw new Error(errors.join(' · '));
-      toast.success("Planilla guardada en el servidor correctamente");
-    } catch (err) {
-      toast.error("Error al guardar la planilla: " + err.message + ". Los cambios pendientes se conservan para reintentar.");
-    } finally {
-      saving.current = false;
-      setSavingPlanilla(false);
-    }
+      toast.success('Planilla guardada en el servidor.');
+    } catch (error) { toast.error(error.message); }
+    finally { saving.current = false; setBusy(false); }
+  }
+  async function pair(legs) {
+    const saved = await api.post(root, { ida: reference(legs[0]), vuelta: reference(legs[1]) });
+    receive(saved); toast.success('Ida y vuelta vinculadas. Los importes existentes se conservaron.');
+  }
+  async function separate(journey) {
+    if (busy) return;
+    setBusy(true);
+    try { receive(await api.post(`${root}/${journey.groupId}/separar`, {})); toast.success('Los viajes se muestran por separado.'); }
+    catch (error) { toast.error(error.message); }
+    finally { setBusy(false); }
+  }
+  const inputClass = 'w-full min-h-9 bg-transparent px-2 py-1 text-right text-foreground focus:outline-none focus:ring-2 focus:ring-focus';
+  const canChange = () => {
+    if (saving.current) return false;
+    if (!rates) { toast.error('Guardá primero las cotizaciones de la empresa.'); return false; }
+    return true;
   };
-
-  return (
-    <div className="space-y-4">
-      {rates && <p className="text-sm text-default-500">Cotización guardada: 1 USD = {rates.USD.toLocaleString('es-AR')} ARS · 1 CLP = {rates.CLP.toLocaleString('es-AR')} ARS</p>}
-      {ratesError && <p role="alert" className="text-sm text-danger">{ratesError}</p>}
-
-
-      <div className="mb-2 flex justify-end">
-        <ColumnFilters fields={filterFields} values={filters} onChange={setFilters} />
+  function changeLeg(key, field, value) {
+    if (!canChange()) return;
+    setData(previous => previous.map(row => sheetRowKey(row) === key ? editDriverRow(row, field, value, rates) : row));
+  }
+  function changeShared(key, field, value) {
+    if (field !== 'adelantoDetalle' && !canChange()) return;
+    if (saving.current) return;
+    setData(previous => {
+      const journey = driverJourneys(previous).find(row => row.key === key);
+      if (!journey) return previous;
+      const changed = new Map(editJourneyExpense(journey.legs, field, value, rates).map(leg => [sheetRowKey(leg), leg]));
+      return previous.map(row => changed.get(sheetRowKey(row)) || row);
+    });
+  }
+  const legInput = (leg, field) => <input type="number" step="any" disabled={busy} readOnly={leg.soloLectura} className={inputClass} aria-label={`${field} ${tripCode(leg)}`} value={leg[field] === 0 ? '' : leg[field] ?? ''} onChange={event => changeLeg(sheetRowKey(leg), field, event.target.value)} />;
+  const sharedInput = (journey, totals, field) => <input type="number" step="any" disabled={busy} readOnly={journey.legs.some(leg => leg.soloLectura)} className={inputClass} aria-label={`${field} del recorrido ${journey.legs.map(tripCode).join(' y ')}`} value={totals[field] === 0 ? '' : totals[field] ?? ''} onChange={event => changeShared(journey.key, field, event.target.value)} />;
+  function title(event) { const cell = event.target.closest('td, th'); if (cell && event.currentTarget.contains(cell)) cell.title = cellText(cell); }
+  return <div className="space-y-4">
+    <div className={`w-fit max-w-full rounded-xl px-5 py-3 ${monthly.pago < 0 ? 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100' : 'bg-emerald-700 text-white'}`}>
+      <p className="text-sm font-semibold">Neto a cobrar en mes {/^\d{4}-\d{2}$/.test(mes || '') ? new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${mes}-01T12:00:00Z`)) : 'seleccionado'}</p>
+      <p className="mt-1 text-3xl font-extrabold tabular-nums">{money(monthly.pago)}</p>
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm text-default-500">{journeys.length} recorrido(s) · {data.length} viaje(s). Editá directamente las celdas y guardá la planilla.</p>
+      <div className="flex flex-wrap gap-2"><ColumnFilters fields={filterFields} values={filters} onChange={setFilters} />
+        <Button native type="button" disabled={busy || hasChanges || eligible.length < 2 || !choferId} title={hasChanges ? 'Guardá los cambios antes de vincular los viajes' : 'Elegir la ida y la vuelta'} onClick={() => setPairing(true)} className="inline-flex items-center gap-2 rounded-lg border border-divider px-3 py-2 text-primary"><Link2 size={16} />Vincular ida y vuelta</Button>
+        <Button native type="button" disabled={busy || !hasChanges || !rates} onClick={saveAll} className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-primary-foreground"><Save size={16} />{busy ? 'Guardando…' : 'Guardar planilla'}</Button>
       </div>
-      <div className="table-frame bg-content1 text-foreground">
-      <table onMouseOver={updateCellTitle} onFocus={updateCellTitle} onInput={updateCellTitle} onChange={updateCellTitle} className="min-w-full text-xs border-collapse [&_th]:border-divider [&_td]:border-divider dark:[color-scheme:dark]">
+    </div>
+    {ratesError && <p role="alert" className="text-sm text-danger">{ratesError}</p>}
+    {hasChanges && <p role="status" className="text-sm text-warning">Hay cambios sin guardar en la planilla.</p>}
+    <div className="table-frame trip-table-frame bg-content1 text-foreground"><table onMouseOver={title} onFocus={title} className="min-w-full border-collapse text-xs [&_th]:border-divider [&_td]:border-divider dark:[color-scheme:dark]">
         <thead>
           {/* Fila 1 */}
           <tr className="bg-content2 text-center font-bold border-b border-divider text-[10px] md:text-xs">
@@ -277,11 +172,12 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
             </th>
             <th className="border p-1 bg-purple-600 text-white dark:bg-purple-950 dark:text-purple-100" rowSpan={3}>DETALLE DEL ADELANTO</th>
             <th className="border p-1 bg-emerald-600 text-white dark:bg-emerald-950 dark:text-emerald-100" rowSpan={3}>
-              PAGO (ARS)
+              A COBRAR (ARS)
             </th>
             <th className="border p-1 bg-yellow-300 text-slate-900 dark:bg-yellow-950 dark:text-yellow-100" rowSpan={3}>
               SUBTOTALES
             </th>
+            <th className="border p-1 bg-content2 text-foreground" rowSpan={3}>RECORRIDO</th>
           </tr>
           {/* Fila 2 */}
           <tr className="bg-content2/50 text-center font-semibold border-b border-divider text-[10px] md:text-xs">
@@ -339,124 +235,36 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
             <th className="border border-divider p-1 bg-content2"></th>
           </tr>
         </thead>
-        <tbody>
-          {filteredRows.map((row) => (
-            <tr key={sheetRowKey(row)} className="hover:bg-content2/50">
-              <td className="border px-2 py-1 text-center">{idViaje(row.numeroOperativo, row.tipoViaje, row.codigoViaje)}</td>
-              <CopyableTableCell className="border px-2 py-1 text-center whitespace-nowrap">
-                {row.fecha}
-              </CopyableTableCell>
-              <CopyableTableCell className="border px-2 py-1 text-left whitespace-normal break-words max-w-[150px]">
-                <span className="block">{row.viaje}</span>{"\n"}
-                {row.proveedor && <span className="block text-xs text-default-500">{row.proveedor}</span>}
-              </CopyableTableCell>
-              <CopyableTableCell className="border px-2 py-1 text-left">{row.contenedor}</CopyableTableCell>
-              <td className="border px-2 py-1">{row.camionPatente || "—"}</td>
-              <td className="border px-2 py-1">{row.semirremolquePatente || "—"}</td>
-
-              {/* TARIFA */}
-              <td className="border p-0">
-                {renderInput(row, "tarifaChoferPorcentaje")}
-              </td>
-              <td className="border p-0">
-                {renderInput(row, "montoViajeChoferAr")}
-              </td>
-              <td className="border px-2 py-1 text-right tabular-nums">
-                {row.tarifaChoferAr.toLocaleString("es-AR", { maximumFractionDigits: 2 })}
-              </td>
-              <td className="border p-0">
-                {renderInput(row, "montoViajeChoferUsd")}
-              </td>
-              <td className="border p-0">
-                {renderInput(row, "tarifaChoferUsd")}
-              </td>
-              <td className="border p-0">
-                <input readOnly aria-label={`Chofer USD a ARS ${row.codigoViaje || row.id}`} className="w-full min-h-8 bg-content2 px-2 text-right text-foreground" value={row.tarifaChoferUsdAr || ""} />
-              </td>
-              <td className="border p-0">
-                {renderInput(row, "estadiaCh")}
-              </td>
-              <td className="border p-0">
-                {renderInput(row, "estadiaAr")}
-              </td>
-              <td className="border px-2 py-1 text-right font-bold bg-content2">
-                {row.totalChofer.toLocaleString()}
-              </td>
-
-              {/* VIATICOS CHILE */}
-              <td className="border p-0">
-                {renderInput(row, "viaticoChileno")}
-              </td>
-              <td className="border p-0">
-                {renderInput(row, "peajeCh")}
-              </td>
-              <td className="border p-0">
-                {renderInput(row, "devolCh")}
-              </td>
-              <td className="border px-2 py-1 text-right font-bold bg-content2">
-                {row.restoCh.toLocaleString()}
-              </td>
-              <td className="border px-2 py-1 text-right tabular-nums font-bold bg-content2">
-                {row.restoChAr == null ? '—' : row.restoChAr.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </td>
-
-              {/* VIATICOS ARG */}
-              <td className="border p-0">
-                {renderInput(row, "viaticoArgentino")}
-              </td>
-              <td className="border p-0">
-                {renderInput(row, "peajeAr")}
-              </td>
-              <td className="border p-0">
-                {renderInput(row, "devolAr")}
-              </td>
-              <td className="border px-2 py-1 text-right font-bold bg-content2">
-                {row.restoAr.toLocaleString()}
-              </td>
-
-              {/* ADELANTOS */}
-              <td className="border p-0 min-w-[130px]">
-                <div className="flex items-center h-full bg-content1">
-                  <input
-                    disabled={savingPlanilla}
-                    readOnly={row.soloLectura}
-                    type="number"
-                    className="w-full h-full text-right px-1 focus:outline-none bg-transparent text-foreground"
-                    value={row.adelantoMonto === 0 ? "" : row.adelantoMonto}
-                    onChange={(e) => handleChange(sheetRowKey(row), "adelantoMonto", e.target.value)}
-                    placeholder="0"
-                  />
-                  <select
-                    disabled={row.soloLectura || savingPlanilla}
-                    className="bg-content2 text-[10px] text-foreground border-l border-divider px-1 h-full outline-none cursor-pointer font-bold"
-                    value={row.adelantoMoneda || "ARS"}
-                    onChange={(e) => handleChange(sheetRowKey(row), "adelantoMoneda", e.target.value)}
-                  >
-                    <option value="ARS">ARS</option>
-                    <option value="CLP">CLP</option>
-                    <option value="USD">USD</option>
-                  </select>
-                </div>
-              </td>
-
-              <td className="border p-0 min-w-[220px]">
-                <textarea aria-label={`Detalle del adelanto ${row.codigoViaje || row.id}`} rows={2} maxLength={1000}
-                  disabled={savingPlanilla} readOnly={row.soloLectura}
-                  className="w-full min-h-12 resize-y bg-content1 px-2 py-1 text-foreground focus:outline-none focus:ring-2 focus:ring-focus"
-                  value={row.adelantoDetalle} onChange={event => handleChange(sheetRowKey(row), "adelantoDetalle", event.target.value)} />
-              </td>
-
-              {/* PAGO (Highlight calculated final payment) */}
-              <td className="border px-2 py-1 text-right font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                {row.pago.toLocaleString()}
-              </td>
-
-              {/* SUBTOTALES */}
-              <td className="border px-2 py-1 text-right font-bold bg-yellow-500/15">
-                {row.subtotal.toLocaleString()}
-              </td>
-            </tr>
-          ))}
+      <tbody>{visible.map(journey => {
+        const totals = journeyTotals(journey.legs), span = journey.legs.length, readOnly = journey.legs.some(leg => leg.soloLectura);
+        return <Fragment key={journey.key}>{journey.legs.map((leg, index) => <tr key={sheetRowKey(leg)} className={`${index === 0 ? 'border-t-2 border-primary/30' : ''} hover:bg-content2/40`}>
+          <td className="border px-2 py-2 text-center"><p className="font-semibold">{tripCode(leg)}</p>{span === 2 && <span className="mt-1 inline-block rounded bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">{index === 0 ? 'IDA' : 'VUELTA'}</span>}</td>
+          <CopyableTableCell className="border px-2 py-2 whitespace-nowrap">{leg.fecha || '—'}</CopyableTableCell>
+          <CopyableTableCell className="min-w-44 max-w-64 border px-2 py-2 whitespace-normal"><span className="block">{leg.viaje}</span>{leg.proveedor && <span className="mt-1 block text-[10px] text-default-500">{leg.proveedor}</span>}</CopyableTableCell>
+          <CopyableTableCell className="border px-2 py-2">{leg.contenedor || '—'}</CopyableTableCell>
+          <td className="border px-2 py-2">{leg.camionPatente || '—'}</td><td className="border px-2 py-2">{leg.semirremolquePatente || '—'}</td>
+          <td className="min-w-16 border p-0">{legInput(leg, 'tarifaChoferPorcentaje')}</td>
+          <td className="min-w-28 border p-0">{legInput(leg, 'montoViajeChoferAr')}</td>
+          <td className="border px-2 py-2 text-right tabular-nums">{leg.tarifaChoferAr.toLocaleString('es-AR', { maximumFractionDigits: 2 })}</td>
+          <td className="min-w-24 border p-0">{legInput(leg, 'montoViajeChoferUsd')}</td>
+          <td className="min-w-24 border p-0">{legInput(leg, 'tarifaChoferUsd')}</td>
+          <td className="border bg-content2 px-2 py-2 text-right tabular-nums">{leg.tarifaChoferUsdAr.toLocaleString('es-AR', { maximumFractionDigits: 2 })}</td>
+          <td className="min-w-24 border p-0">{legInput(leg, 'estadiaCh')}</td><td className="min-w-24 border p-0">{legInput(leg, 'estadiaAr')}</td>
+          {index === 0 && <>
+            <td rowSpan={span} className="border bg-content2 px-3 py-2 text-right font-bold tabular-nums"><p className="text-base">{money(totals.totalChofer)}</p>{span === 2 && <p className="mt-1 text-[10px] font-normal text-default-500">IDA + VUELTA</p>}</td>
+            {['viaticoChileno', 'peajeCh', 'devolCh'].map(field => <td key={field} rowSpan={span} className="min-w-24 border p-0">{sharedInput(journey, totals, field)}</td>)}
+            <td rowSpan={span} className="border bg-content2 px-2 py-2 text-right font-bold tabular-nums">{totals.restoCh.toLocaleString('es-AR')}</td>
+            <td rowSpan={span} className="border bg-content2 px-2 py-2 text-right font-bold tabular-nums">{money(totals.restoChAr)}</td>
+            {['viaticoArgentino', 'peajeAr', 'devolAr'].map(field => <td key={field} rowSpan={span} className="min-w-24 border p-0">{sharedInput(journey, totals, field)}</td>)}
+            <td rowSpan={span} className="border bg-content2 px-2 py-2 text-right font-bold tabular-nums">{money(totals.restoAr)}</td>
+            <td rowSpan={span} className="min-w-36 border p-0"><div className="flex items-center">{sharedInput(journey, totals, 'adelantoMonto')}<select disabled={busy || readOnly} aria-label="Moneda del adelanto" className="h-9 border-l border-divider bg-content2 text-[10px] font-semibold" value={totals.adelantoMoneda} onChange={event => changeShared(journey.key, 'adelantoMoneda', event.target.value)}>{['ARS', 'USD', 'CLP'].map(currency => <option key={currency}>{currency}</option>)}</select></div></td>
+            <td rowSpan={span} className="min-w-52 border p-0"><textarea rows={2} maxLength={1000} disabled={busy} readOnly={readOnly} aria-label="Detalle del adelanto del recorrido" className="min-h-16 w-full resize-y bg-transparent px-2 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-focus" value={totals.adelantoDetalle} onChange={event => changeShared(journey.key, 'adelantoDetalle', event.target.value)} /></td>
+            <td rowSpan={span} className={`border px-4 py-3 ${totals.pago < 0 ? 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100' : 'bg-emerald-700 text-white'}`}><p className="text-[10px] font-semibold uppercase">{totals.pago < 0 ? 'Saldo' : 'A cobrar'}</p><p className="mt-1 whitespace-nowrap text-xl font-extrabold tabular-nums">{money(totals.pago)}</p></td>
+            <td rowSpan={span} className="border bg-yellow-500/15 px-2 py-2 text-right font-bold tabular-nums">{money(totals.subtotal)}</td>
+            <td rowSpan={span} className="border px-2 py-2 text-center">{journey.groupId ? <Button native type="button" disabled={busy || readOnly || hasChanges} title="Mostrar la ida y la vuelta por separado" onClick={() => separate(journey)} className="inline-flex items-center gap-1 rounded px-2 py-2 text-primary"><Unlink size={14} />Separar</Button> : <span className="text-[10px] text-default-500">Sin vincular</span>}</td>
+          </>}
+        </tr>)}</Fragment>;
+      })}{!visible.length && <tr><td colSpan={29} className="p-8 text-center text-default-500">No hay viajes para los filtros seleccionados.</td></tr>}
           {/* TOTALES GENERALES */}
           <tr className="font-bold bg-content2 text-[10px] md:text-xs">
             <td colSpan={6} className="border p-2 text-right">
@@ -560,20 +368,11 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
                 .reduce((a, b) => a + (b.subtotal || 0), 0)
                 .toLocaleString()}
             </td>
+            <td className="border p-1" />
           </tr>
-        </tbody>
-      </table>
-       <div className="flex flex-wrap items-center justify-end gap-3 m-4">
-        {hasChanges && <p role="status" className="text-sm text-warning">Hay cambios sin guardar en la planilla.</p>}
-        <Button native
-          onClick={handleSaveAll}
-          disabled={savingPlanilla || data.every(row => row.soloLectura)}
-          className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition disabled:opacity-50 text-sm shadow flex items-center gap-2"
-        >
-          {savingPlanilla ? "Guardando..." : "Guardar Planilla"}
-        </Button>
-      </div>
-    </div>
-  </div>
-  );
+
+      </tbody></table></div>
+    <div className="flex justify-end"><Button native type="button" disabled={busy || !hasChanges || !rates} onClick={saveAll} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground"><Save size={16} />{busy ? 'Guardando…' : 'Guardar planilla'}</Button></div>
+    {pairing && <PairDialog available={eligible} onSave={pair} onClose={() => setPairing(false)} />}
+  </div>;
 }

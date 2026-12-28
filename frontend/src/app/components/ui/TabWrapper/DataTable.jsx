@@ -1,4 +1,5 @@
 "use client";
+import { TableSkeletonRows } from "@/app/components/ui/Skeleton";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 
@@ -100,7 +101,7 @@ export default function DataTable({ title, columns, data, pagination, onPageChan
             </tr>
           </thead>
           <tbody>
-            {currentData.length === 0 ? (
+            {loading ? <TableSkeletonRows columns={columns.length} rows={5} /> : currentData.length === 0 ? (
               <tr>
                 <CopyableTableCell colSpan={columns.length} className="py-6 text-center text-default-500">
                   No se encontraron datos
