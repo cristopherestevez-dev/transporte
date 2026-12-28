@@ -40,3 +40,16 @@ test('historical and read-only values do not change and missing rates have no in
   assert.equal(convertDriverRow(row, null), row);
   assert.equal(editDriverRow(row, 'tarifaChoferUsdAr', '999', rates), row);
 });
+
+
+test('Chilean remainder is converted to ARS and included once in the final balance', () => {
+  const converted = convertDriverRow({ ...row, viaticoChileno: 10000, peajeCh: 2000, devolCh: 1000 }, rates);
+  assert.equal(converted.restoCh, 7000);
+  assert.equal(converted.restoChAr, 10500);
+  assert.equal(converted.subtotal, converted.totalChofer - 10500);
+  const changed = editDriverRow(converted, 'peajeCh', '3000', rates);
+  assert.equal(changed.restoChAr, 9000);
+  assert.equal(sheetChanges(changed, converted).restoChAr, 9000);
+  assert.equal(convertDriverRow(changed, { ...rates, CLP: 2 }).restoChAr, 12000);
+  assert.equal(editDriverRow(changed, 'restoChAr', '999', rates), changed);
+});

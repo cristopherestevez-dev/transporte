@@ -53,6 +53,7 @@ export interface IViaje extends Document {
     peajeCh?: number;
     devolCh?: number;
     restoCh?: number;
+    restoChAr?: number;
     viaticoArgentino?: number;
     peajeAr?: number;
     devolAr?: number;
@@ -109,6 +110,7 @@ const viajeFields = {
     peajeCh: { type: Number },
     devolCh: { type: Number },
     restoCh: { type: Number },
+    restoChAr: { type: Number },
     viaticoArgentino: { type: Number },
     peajeAr: { type: Number },
     devolAr: { type: Number },

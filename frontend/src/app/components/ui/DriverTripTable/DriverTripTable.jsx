@@ -167,6 +167,7 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
         peajeCh,
         devolCh,
         restoCh: Number(getVal("restoCh", restoCh)),
+        restoChAr: getVal("restoChAr", null),
         viaticoArgentino,
         peajeAr,
         devolAr,
@@ -268,7 +269,7 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
             <th className="border p-1 bg-orange-400 text-slate-900 dark:bg-orange-950 dark:text-orange-100" colSpan={9}>
               TARIFA
             </th>
-            <th className="border p-1 bg-green-400 text-slate-900 dark:bg-green-950 dark:text-green-100" colSpan={8}>
+            <th className="border p-1 bg-green-400 text-slate-900 dark:bg-green-950 dark:text-green-100" colSpan={9}>
               VIATICOS
             </th>
             <th className="border p-1 bg-purple-600 text-white dark:bg-purple-950 dark:text-purple-100" rowSpan={3}>
@@ -305,6 +306,7 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
             <th className="border border-divider p-1 bg-slate-600 text-white dark:bg-slate-800 dark:text-slate-100">
               RESTO CH
             </th>
+            <th className="border border-divider p-1 bg-slate-600 text-white dark:bg-slate-800 dark:text-slate-100">RESTO CH (ARS)</th>
             <th className="border p-1 bg-green-300 text-slate-900 dark:bg-green-950 dark:text-green-100">ARGENTINO</th>
             <th className="border p-1 bg-green-300 text-slate-900 dark:bg-green-950 dark:text-green-100">PEAJE AR</th>
             <th className="border p-1 bg-green-300 text-slate-900 dark:bg-green-950 dark:text-green-100">DEVOL AR</th>
@@ -329,6 +331,7 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
             <th className="border p-1 bg-green-200 text-slate-900 dark:bg-green-950 dark:text-green-100"></th>
             <th className="border p-1 bg-green-200 text-slate-900 dark:bg-green-950 dark:text-green-100"></th>
             <th className="border p-1 bg-green-200 text-slate-900 dark:bg-green-950 dark:text-green-100"></th>
+            <th className="border border-divider p-1 bg-content2"></th>
             <th className="border border-divider p-1 bg-content2"></th>
             <th className="border p-1 bg-green-200 text-slate-900 dark:bg-green-950 dark:text-green-100"></th>
             <th className="border p-1 bg-green-200 text-slate-900 dark:bg-green-950 dark:text-green-100"></th>
@@ -392,6 +395,9 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
               </td>
               <td className="border px-2 py-1 text-right font-bold bg-content2">
                 {row.restoCh.toLocaleString()}
+              </td>
+              <td className="border px-2 py-1 text-right tabular-nums font-bold bg-content2">
+                {row.restoChAr == null ? '—' : row.restoChAr.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </td>
 
               {/* VIATICOS ARG */}
@@ -513,6 +519,9 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
             </td>
             <td className="border p-1 text-right bg-content2">
               {data.reduce((a, b) => a + (b.restoCh || 0), 0).toLocaleString()}
+            </td>
+            <td className="border p-1 text-right tabular-nums bg-content2">
+              {data.some(row => row.restoChAr != null) ? data.reduce((sum, row) => sum + (row.restoChAr || 0), 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'}
             </td>
             <td className="border p-1 text-right">
               {data

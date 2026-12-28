@@ -7,15 +7,16 @@ export function convertDriverRow(row, rates) {
   converted.tarifaChoferUsdAr = money(number(row.tarifaChoferUsd) * rates.USD);
   converted.totalChofer = money(number(row.tarifaChoferAr) + converted.tarifaChoferUsdAr + number(row.estadiaCh) * rates.CLP + number(row.estadiaAr));
   converted.restoCh = money(number(row.viaticoChileno) - number(row.peajeCh) - number(row.devolCh));
+  converted.restoChAr = money(converted.restoCh * rates.CLP);
   converted.restoAr = money(number(row.viaticoArgentino) - number(row.peajeAr) - number(row.devolAr));
   converted.adelantoAr = money(number(row.adelantoMonto) * (row.adelantoMoneda === 'USD' ? rates.USD : row.adelantoMoneda === 'CLP' ? rates.CLP : 1));
-  converted.subtotal = money(converted.totalChofer - converted.restoCh * rates.CLP - converted.restoAr);
+  converted.subtotal = money(converted.totalChofer - converted.restoChAr - converted.restoAr);
   converted.pago = money(converted.subtotal - converted.adelantoAr);
   return converted;
 }
 
 export function editDriverRow(row, field, value, rates) {
-  if (row.soloLectura || field === 'tarifaChoferUsdAr') return row;
+  if (row.soloLectura || ['tarifaChoferUsdAr', 'restoChAr'].includes(field)) return row;
   if (field === 'adelantoDetalle') return { ...row, [field]: value };
   const updated = { ...row, [field]: field === 'adelantoMoneda' ? value : number(value) };
   if (field === 'tarifaTotalAr' || field === 'tarifaChoferPorcentaje') updated.tarifaChoferAr = money(number(updated.tarifaTotalAr) * number(updated.tarifaChoferPorcentaje) / 100);

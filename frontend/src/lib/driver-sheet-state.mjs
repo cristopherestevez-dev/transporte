@@ -1,7 +1,7 @@
 export const sheetFields = [
   'tarifaTotalAr', 'tarifaChoferPorcentaje', 'tarifaChoferAr', 'tarifaTotalUsd',
   'tarifaChoferUsd', 'tarifaChoferUsdAr', 'estadiaCh', 'estadiaAr', 'totalChofer',
-  'viaticoChileno', 'peajeCh', 'devolCh', 'restoCh', 'viaticoArgentino', 'peajeAr',
+  'viaticoChileno', 'peajeCh', 'devolCh', 'restoCh', 'restoChAr', 'viaticoArgentino', 'peajeAr',
   'devolAr', 'restoAr', 'adelantoMonto', 'adelantoMoneda', 'adelantoDetalle', 'adelantoAr', 'pago', 'subtotal',
 ];
 
