@@ -41,6 +41,8 @@ export interface IViaje extends Document {
     estado: 'pendiente' | 'en_transito' | 'finalizado' | 'cancelado';
     notificationEvents?: { eventId: string; previous?: string; current?: string; driverId?: string; createdAt: Date }[];
     tarifaTotalAr?: number;
+    montoViajeChoferAr?: number;
+    montoViajeChoferUsd?: number;
     tarifaChoferPorcentaje?: number;
     tarifaChoferAr?: number;
     tarifaTotalUsd?: number;
@@ -98,6 +100,8 @@ const viajeFields = {
     tipoCarga: { type: String, enum: ['contenedor', 'byl'] },
     estado: { type: String, enum: ['pendiente', 'en_transito', 'finalizado', 'cancelado'], default: 'pendiente' },
     tarifaTotalAr: { type: Number },
+    montoViajeChoferAr: { type: Number, default: 0 },
+    montoViajeChoferUsd: { type: Number, default: 0 },
     tarifaChoferPorcentaje: { type: Number },
     tarifaChoferAr: { type: Number },
     tarifaTotalUsd: { type: Number },

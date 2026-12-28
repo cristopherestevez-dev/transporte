@@ -78,6 +78,19 @@ for (const [scope, service] of [['nacionales', pagosNacionalesService], ['intern
     }));
 }
 
+for (const scope of ['nacionales', 'internacionales'] as const) {
+    router.post('/cobranzas/' + scope + '/desde-viaje/:id', validateBody(InvoiceFromTripSchema.omit({ sinFactura: true })),
+        asyncHandler(async (req: Request, res: Response) => {
+            const data = await registerInvoiceFromTrip(scope, req.params.id, req.body, undefined, 'cobranzas');
+            res.status(data.created ? 201 : 200).json({ status: 'success', data });
+        }));
+    router.post('/cobranzas/' + scope + '/recibo-viaje/:id', validateBody(InvoiceFromTripSchema.omit({ sinFactura: true })),
+        asyncHandler(async (req: Request, res: Response) => {
+            const data = await registerInvoiceFromTrip(scope, req.params.id, { ...req.body, sinFactura: true }, undefined, 'cobranzas');
+            res.status(data.created ? 201 : 200).json({ status: 'success', data });
+        }));
+}
+
 // Pagos Nacionales
 router.get('/pagos/nacionales', paginationMiddleware, asyncHandler(pagosNacionalesController.getAll));
 router.get('/pagos/nacionales/:id', asyncHandler(pagosNacionalesController.getOne));

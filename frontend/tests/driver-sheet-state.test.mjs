@@ -2,16 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sheetChanges, reconcileSheetRows } from '../src/lib/driver-sheet-state.mjs';
 
-const original = { id: 'trip', tipoViaje: 'nacional', tarifaTotalAr: 1500000, tarifaChoferUsd: 125, viaticoArgentino: 50000, peajeAr: 10000 };
+const original = { id: 'trip', tipoViaje: 'nacional', montoViajeChoferAr: 1500000, tarifaChoferUsd: 125, viaticoArgentino: 50000, peajeAr: 10000 };
 
 test('profile rerenders preserve edited tariffs and allowances instead of restoring old server values', () => {
-  const draft = { ...original, tarifaTotalAr: 1600000, viaticoArgentino: 80000 };
+  const draft = { ...original, montoViajeChoferAr: 1600000, viaticoArgentino: 80000 };
   assert.deepEqual(reconcileSheetRows([draft], [{ ...original }], [original]), [draft]);
 });
 
 test('server refresh keeps unsaved edits while updating untouched fields', () => {
   const draft = { ...original, viaticoArgentino: 80000 };
-  const incoming = { ...original, tarifaTotalAr: 1700000, proveedor: 'Proveedor actualizado' };
+  const incoming = { ...original, montoViajeChoferAr: 1700000, proveedor: 'Proveedor actualizado' };
   assert.deepEqual(reconcileSheetRows([draft], [incoming], [original]), [{ ...incoming, viaticoArgentino: 80000 }]);
   assert.deepEqual(sheetChanges(draft, original), { viaticoArgentino: 80000 });
 });
@@ -46,4 +46,14 @@ test('advance detail is saved and preserved on refresh without changing monetary
   assert.deepEqual(sheetChanges(draft, baseline), { adelantoDetalle: draft.adelantoDetalle });
   assert.deepEqual(reconcileSheetRows([draft], [baseline], [baseline]), [draft]);
   assert.deepEqual(sheetChanges({ ...draft, adelantoDetalle: '' }, draft), { adelantoDetalle: '' });
+});
+
+test('saving driver trip amounts never writes supplier trip amounts', () => {
+  const baseline = { ...original, tarifaTotalAr: 1700000, tarifaTotalUsd: 1500, montoViajeChoferAr: 500000, montoViajeChoferUsd: 300 };
+  const edited = { ...baseline, montoViajeChoferAr: 600000, montoViajeChoferUsd: 400, tarifaTotalAr: 999, tarifaTotalUsd: 999 };
+  assert.deepEqual(sheetChanges(edited, baseline), { montoViajeChoferAr: 600000, montoViajeChoferUsd: 400 });
+  const incoming = { ...baseline, tarifaTotalAr: 1900000, tarifaTotalUsd: 1800 };
+  const [merged] = reconcileSheetRows([edited], [incoming], [baseline]);
+  assert.equal(merged.montoViajeChoferAr, 600000);
+  assert.equal(merged.tarifaTotalAr, 1900000);
 });

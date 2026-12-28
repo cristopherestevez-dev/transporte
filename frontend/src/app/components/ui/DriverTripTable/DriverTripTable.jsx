@@ -85,12 +85,12 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
         return defaultValue;
       };
 
-      const tarifaTotalAr = parseFloat(getVal("tarifaTotalAr", 0)) || 0;
+      const montoViajeChoferAr = parseFloat(getVal("montoViajeChoferAr", 0)) || 0;
       const tarifaChoferPorcentaje = Number(getVal("tarifaChoferPorcentaje", 10));
-      const tarifaChoferAr = Number(getVal("tarifaChoferAr", tarifaTotalAr * (tarifaChoferPorcentaje / 100)));
+      const tarifaChoferAr = Number(getVal("tarifaChoferAr", montoViajeChoferAr * (tarifaChoferPorcentaje / 100)));
 
-      const tarifaTotalUsd = parseFloat(getVal("tarifaTotalUsd", 0)) || 0;
-      const tarifaChoferUsd = Number(getVal("tarifaChoferUsd", tarifaTotalUsd * (tarifaChoferPorcentaje / 100)));
+      const montoViajeChoferUsd = parseFloat(getVal("montoViajeChoferUsd", 0)) || 0;
+      const tarifaChoferUsd = Number(getVal("tarifaChoferUsd", montoViajeChoferUsd * (tarifaChoferPorcentaje / 100)));
       
       let tarifaChoferUsdAr = 0;
       if (getVal("tarifaChoferUsdAr", null) !== null) {
@@ -154,10 +154,10 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
         contenedor: t.carga || "",
         camionPatente: t.camionPatente,
         semirremolquePatente: t.semirremolquePatente,
-        tarifaTotalAr,
+        montoViajeChoferAr,
         tarifaChoferPorcentaje,
         tarifaChoferAr,
-        tarifaTotalUsd,
+        montoViajeChoferUsd,
         tarifaChoferUsd,
         tarifaChoferUsdAr,
         estadiaCh,
@@ -359,13 +359,13 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
                 {renderInput(row, "tarifaChoferPorcentaje")}
               </td>
               <td className="border p-0">
-                {renderInput(row, "tarifaTotalAr")}
+                {renderInput(row, "montoViajeChoferAr")}
               </td>
               <td className="border px-2 py-1 text-right tabular-nums">
                 {row.tarifaChoferAr.toLocaleString("es-AR", { maximumFractionDigits: 2 })}
               </td>
               <td className="border p-0">
-                {renderInput(row, "tarifaTotalUsd")}
+                {renderInput(row, "montoViajeChoferUsd")}
               </td>
               <td className="border p-0">
                 {renderInput(row, "tarifaChoferUsd")}
@@ -467,7 +467,7 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
             {/* TARIFA */}
             <td className="border p-1 text-right">
               {data
-                .reduce((a, b) => a + (b.tarifaTotalAr || 0), 0)
+                .reduce((a, b) => a + (b.montoViajeChoferAr || 0), 0)
                 .toLocaleString()}
             </td>
             <td className="border p-1 text-right tabular-nums">
@@ -476,7 +476,7 @@ export default function DriverTripTable({ trips = [], onSaved, onDirtyChange }) 
             {/* TOTAL(USD) */}
             <td className="border p-1 text-right">
               {data
-                .reduce((a, b) => a + (b.tarifaTotalUsd || 0), 0)
+                .reduce((a, b) => a + (b.montoViajeChoferUsd || 0), 0)
                 .toLocaleString()}
             </td>
             <td className="border p-1 text-right">

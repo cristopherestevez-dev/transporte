@@ -1,3 +1,4 @@
+import { separarMontosChofer } from './modules/viajes/viajes.montos-chofer';
 import { numerarRegistrosExistentes } from './shared/numeroOperativo';
 import mongoose from 'mongoose';
 import app from './app';
@@ -8,6 +9,7 @@ const connectDB = async () => {
     try {
         await mongoose.connect(env.MONGO_URI);
         await numerarRegistrosExistentes();
+        await separarMontosChofer();
         logger.info('MongoDB Connected via Mongoose');
     } catch (error) {
         logger.error('MongoDB connection error:', error);

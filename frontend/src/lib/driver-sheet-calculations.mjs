@@ -19,7 +19,7 @@ export function editDriverRow(row, field, value, rates) {
   if (row.soloLectura || ['tarifaChoferUsdAr', 'restoChAr'].includes(field)) return row;
   if (field === 'adelantoDetalle') return { ...row, [field]: value };
   const updated = { ...row, [field]: field === 'adelantoMoneda' ? value : number(value) };
-  if (field === 'tarifaTotalAr' || field === 'tarifaChoferPorcentaje') updated.tarifaChoferAr = money(number(updated.tarifaTotalAr) * number(updated.tarifaChoferPorcentaje) / 100);
-  if (field === 'tarifaTotalUsd' || field === 'tarifaChoferPorcentaje') updated.tarifaChoferUsd = money(number(updated.tarifaTotalUsd) * number(updated.tarifaChoferPorcentaje) / 100);
+  if (field === 'montoViajeChoferAr' || field === 'tarifaChoferPorcentaje') updated.tarifaChoferAr = money(number(updated.montoViajeChoferAr) * number(updated.tarifaChoferPorcentaje) / 100);
+  if (field === 'montoViajeChoferUsd' || field === 'tarifaChoferPorcentaje') updated.tarifaChoferUsd = money(number(updated.montoViajeChoferUsd) * number(updated.tarifaChoferPorcentaje) / 100);
   return convertDriverRow(updated, rates);
 }

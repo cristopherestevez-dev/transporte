@@ -6,7 +6,7 @@ import { tenantContext } from '../../shared/tenant';
 import { ViajeNacionalModel, ViajeInternacionalModel } from '../viajes/viajes.model';
 import { ProveedorModel } from '../proveedores/proveedores.model';
 import { FleteroModel } from '../fleteros/fleteros.model';
-import { PagoNacionalModel, PagoInternacionalModel } from './facturacion.model';
+import { PagoNacionalModel, PagoInternacionalModel, CobranzaNacionalModel, CobranzaInternacionalModel } from './facturacion.model';
 import { CreateFacturacionSchema } from './facturacion.dto';
 
 export const InvoiceFromTripSchema = CreateFacturacionSchema.pick({
@@ -14,32 +14,35 @@ export const InvoiceFromTripSchema = CreateFacturacionSchema.pick({
 }).extend({ sinFactura: z.boolean().optional() });
 
 export async function registerInvoiceFromTrip(
-    scope: 'nacionales' | 'internacionales', id: string, fields: z.infer<typeof InvoiceFromTripSchema>, session?: ClientSession,
+    scope: 'nacionales' | 'internacionales', id: string, fields: z.infer<typeof InvoiceFromTripSchema>, session?: ClientSession, direction: 'pagos' | 'cobranzas' = 'pagos',
 ) {
     const empresaId = tenantContext.getStore()?.empresaId;
     if (!empresaId) throw new AppError('Seleccioná una empresa operadora', 403);
     if (!/^[a-f0-9]{24}$/i.test(id)) throw new AppError('Viaje inválido', 400);
 
     const trips = scope === 'nacionales' ? ViajeNacionalModel : ViajeInternacionalModel;
-    const payments = scope === 'nacionales' ? PagoNacionalModel : PagoInternacionalModel;
-    const trip = await trips.findOne(fields.sinFactura ? { _id: id, tipoAsignacion: 'fletero' } : { _id: id, direccion_facturacion: 'recibida' }).session(session || null);
-    if (!trip) throw new AppError('No se encontró el viaje que nos facturan', 404);
+    const isCollection = direction === 'cobranzas';
+    const payments = isCollection ? (scope === 'nacionales' ? CobranzaNacionalModel : CobranzaInternacionalModel) : (scope === 'nacionales' ? PagoNacionalModel : PagoInternacionalModel);
+    const criteria = isCollection ? { _id: id, direccion_facturacion: { $ne: 'recibida' as const } } : fields.sinFactura ? { _id: id, tipoAsignacion: 'fletero' as const } : { _id: id, direccion_facturacion: 'recibida' as const };
+    const trip = await trips.findOne(criteria).session(session || null);
+    if (!trip) throw new AppError(isCollection ? 'No se encontró el viaje para registrar el cobro' : 'No se encontró el viaje que nos facturan', 404);
     if (!fields.sinFactura && (!trip.tipo_comprobante || !trip.numero_comprobante?.trim())) {
         throw new AppError('Completá el tipo y número de factura en el viaje', 400);
     }
 
-    const issuerId = trip.tipoAsignacion === 'fletero' ? trip.asignadoId : trip.proveedorId;
+    const carrierIssuer = !isCollection && trip.tipoAsignacion === 'fletero';
+    const issuerId = carrierIssuer ? trip.asignadoId : trip.proveedorId;
     if (!issuerId || !/^[a-f0-9]{24}$/i.test(issuerId)) {
         throw new AppError('Seleccioná la empresa o el fletero que emitió la factura', 400);
     }
-    const issuer = trip.tipoAsignacion === 'fletero' ? await FleteroModel.findById(issuerId).session(session || null) : await ProveedorModel.findById(issuerId).session(session || null);
+    const issuer = carrierIssuer ? await FleteroModel.findById(issuerId).session(session || null) : await ProveedorModel.findById(issuerId).session(session || null);
     const cuit = issuer?.cuil_cuit?.replace(/\D/g, '');
     if (!issuer || !cuit) throw new AppError('Completá el CUIT/CUIL del emisor', 400);
 
     const number = fields.sinFactura ? `VIAJE-${trip.codigoViaje || id}` : trip.numero_comprobante!.trim();
     const identity = { tipo_comprobante: fields.sinFactura ? 'recibo' : trip.tipo_comprobante, numero_comprobante: number };
     const cuitPattern = new RegExp('^\\s*' + cuit.split('').join('[\\s-]*') + '\\s*$');
-    const existing = await payments.findOne(fields.sinFactura ? { viajeId: id, cuit: cuitPattern } : { ...identity, cuit: cuitPattern }).session(session || null);
+    const existing = await payments.findOne(fields.sinFactura ? { $or: [{ viajeId: id }, { viajeIds: id }], cuit: cuitPattern, tipo_comprobante: { $ne: 'nota_credito' } } : { ...identity, cuit: cuitPattern }).session(session || null);
     if (existing) return { payment: existing, created: false };
 
     const key = JSON.stringify([empresaId, scope, cuit, identity.tipo_comprobante, number]);
