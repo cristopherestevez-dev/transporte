@@ -5,8 +5,8 @@ const { ChoferModel } = require('../src/modules/choferes/choferes.model');
 const { ViajeNacionalModel, ViajeInternacionalModel } = require('../src/modules/viajes/viajes.model');
 const id = '111111111111111111111111';
 const handler = planillasRoutes.stack.find(layer => layer.route?.path === '/:id/reabrir').route.stack.at(-1).handle;
-const invoke = (role = 'operador_logistico', company = 'company') => new Promise((resolve, reject) => {
-  handler({ user: { empresaId: company, userId: 'operator', role }, params: { id } }, { json: resolve }, reject);
+const invoke = (role = 'operador_general', company = 'company', permisos = ['choferes', 'vincular-viajes']) => new Promise((resolve, reject) => {
+  handler({ user: { empresaId: company, userId: 'operator', role, permisos }, params: { id } }, { json: resolve }, reject);
 });
 
 test('reopening archives the previous snapshot, scopes writes to the company and uses a concurrent-update guard', async t => {
@@ -28,6 +28,7 @@ test('reopening archives the previous snapshot, scopes writes to the company and
 });
 
 test('drivers cannot reopen sheets and missing or concurrently changed sheets are rejected', async t => {
+  await assert.rejects(invoke('operador_general', 'company', []), error => error.statusCode === 403);
   await assert.rejects(invoke('chofer'), error => error.statusCode === 403);
   t.mock.method(Planilla, 'findOne', filter => ({ lean: async () => {
     assert.equal(filter.empresaId, 'another-company');
@@ -52,7 +53,7 @@ test('a reopened sheet can be closed again with refreshed trips and totals using
   const close = planillasRoutes.stack.find(layer => layer.route?.path === '/' && layer.route.methods.post).route.stack.at(-1).handle;
   const result = await new Promise((resolve, reject) => {
     const res = { status: () => res, json: resolve };
-    close({ user: { empresaId: 'company', userId: 'operator', role: 'operador_administrativo' }, body: { choferId: id, mes: '2026-04' } }, res, reject);
+    close({ user: { empresaId: 'company', userId: 'operator', role: 'operador_administrativo', permisos: ['facturacion'] }, body: { choferId: id, mes: '2026-04' } }, res, reject);
   });
   assert.equal(result.data._id, id);
 });
