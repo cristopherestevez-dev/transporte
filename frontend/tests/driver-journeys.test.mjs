@@ -53,3 +53,18 @@ test('read-only groups cannot be edited and mapping server trips retains groupin
   assert.equal(mapped.updatedAt, '2026-12-28T00:00:00.000Z');
   assert.equal(mapped.tarifaChoferAr, 50000);
 });
+
+
+test('monthly journeys are chronological and numbered once per pair or individual trip', () => {
+  const rows = [
+    { ...vuelta, fecha: '2026-12-10' },
+    { ...ida, id: 'late', recorridoChoferId: null, fecha: '2026-12-28' },
+    { ...ida, fecha: '2026-12-03' },
+    { ...ida, id: 'early', recorridoChoferId: null, fecha: '2026-12-01' },
+  ];
+  const groups = driverJourneys(rows);
+  assert.deepEqual(groups.map(group => group.numero), [1, 2, 3]);
+  assert.deepEqual(groups.map(group => group.legs[0].id), ['early', 'ida', 'late']);
+  assert.deepEqual(groups[1].legs.map(leg => leg.id), ['ida', 'vuelta']);
+  assert.equal(rows[0].id, 'vuelta');
+});

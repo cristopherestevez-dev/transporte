@@ -6,6 +6,17 @@ const estadoValues = ['pendiente', 'en_transito', 'finalizado', 'cancelado'] as 
 const mesPlanilla = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Elegí un mes válido');
 const mesPlanillaOpcional = z.preprocess(value => value === '' ? undefined : value, mesPlanilla.optional());
 
+export const AdelantoAdicionalSchema = z.object({
+    id: z.string().min(1).max(100),
+    adelantoFecha: z.union([z.literal(''), z.iso.date()]),
+    adelantoMonto: z.number().finite().nonnegative(),
+    adelantoMoneda: z.enum(['ARS', 'USD', 'CLP']),
+    adelantoDetalle: z.string().trim().max(1000),
+    adelantoMedioPago: z.enum(['', 'mercado_pago', 'efectivo']),
+    adelantoAr: z.number().finite().nonnegative(),
+}).strict();
+const adelantosAdicionales = z.array(AdelantoAdicionalSchema).max(200).refine(rows => new Set(rows.map(row => row.id)).size === rows.length, 'Los renglones deben ser distintos');
+
 // Schema para crear viaje
 export const CreateViajeSchema = z.object({
     origen: z.string().min(1, 'El origen es requerido'),
@@ -47,9 +58,13 @@ export const CreateViajeSchema = z.object({
     peajeAr: z.number().optional(),
     devolAr: z.number().optional(),
     restoAr: z.number().optional(),
+    adelantoEliminado: z.boolean().optional(),
+    adelantosAdicionales: adelantosAdicionales.optional(),
     adelantoMonto: z.number().optional(),
     adelantoMoneda: z.string().optional(),
     adelantoDetalle: z.string().trim().max(1000).optional(),
+    adelantoFecha: z.union([z.literal(''), z.iso.date()]).optional(),
+    adelantoMedioPago: z.enum(['', 'mercado_pago', 'efectivo']).optional(),
     adelantoAr: z.number().optional(),
     pago: z.number().optional(),
     subtotal: z.number().optional(),
@@ -96,9 +111,13 @@ export const UpdateViajeSchema = z.object({
     peajeAr: z.number().optional(),
     devolAr: z.number().optional(),
     restoAr: z.number().optional(),
+    adelantoEliminado: z.boolean().optional(),
+    adelantosAdicionales: adelantosAdicionales.optional(),
     adelantoMonto: z.number().optional(),
     adelantoMoneda: z.string().optional(),
     adelantoDetalle: z.string().trim().max(1000).optional(),
+    adelantoFecha: z.union([z.literal(''), z.iso.date()]).optional(),
+    adelantoMedioPago: z.enum(['', 'mercado_pago', 'efectivo']).optional(),
     adelantoAr: z.number().optional(),
     pago: z.number().optional(),
     subtotal: z.number().optional(),

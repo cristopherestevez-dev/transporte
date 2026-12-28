@@ -62,9 +62,13 @@ export interface IViaje extends Document {
     peajeAr?: number;
     devolAr?: number;
     restoAr?: number;
+    adelantoEliminado?: boolean;
+    adelantosAdicionales?: { id: string; adelantoFecha: string; adelantoMonto: number; adelantoMoneda: string; adelantoDetalle: string; adelantoMedioPago: string; adelantoAr: number }[];
     adelantoMonto?: number;
     adelantoMoneda?: string;
     adelantoDetalle?: string;
+    adelantoFecha?: string;
+    adelantoMedioPago?: string;
     adelantoAr?: number;
     pago?: number;
     subtotal?: number;
@@ -123,9 +127,18 @@ const viajeFields = {
     peajeAr: { type: Number },
     devolAr: { type: Number },
     restoAr: { type: Number },
+    adelantoEliminado: { type: Boolean },
+    adelantosAdicionales: { type: [new Schema({
+        id: { type: String, required: true }, adelantoFecha: String,
+        adelantoMonto: { type: Number, min: 0 }, adelantoMoneda: { type: String, enum: ['ARS', 'USD', 'CLP'] },
+        adelantoDetalle: { type: String, maxlength: 1000 }, adelantoMedioPago: { type: String, enum: ['', 'mercado_pago', 'efectivo'] },
+        adelantoAr: { type: Number, min: 0 },
+    }, { _id: false })], default: undefined },
     adelantoMonto: { type: Number },
     adelantoMoneda: { type: String },
     adelantoDetalle: { type: String, trim: true, maxlength: 1000 },
+    adelantoFecha: { type: String },
+    adelantoMedioPago: { type: String, enum: ['', 'mercado_pago', 'efectivo'] },
     adelantoAr: { type: Number },
     pago: { type: Number },
     subtotal: { type: Number },

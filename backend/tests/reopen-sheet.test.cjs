@@ -40,13 +40,16 @@ test('drivers cannot reopen sheets and missing or concurrently changed sheets ar
 test('a reopened sheet can be closed again with refreshed trips and totals using the same ID', async t => {
   t.mock.method(Planilla, 'init', async () => {});
   t.mock.method(ChoferModel, 'findById', () => ({ select: () => ({ lean: async () => ({ nombre: 'José' }) }) }));
-  t.mock.method(ViajeNacionalModel, 'find', () => ({ select: () => ({ lean: async () => [{ _id: 'trip', estado: 'finalizado', pago: 250, fecha_salida: '2026-04-12' }] }) }));
+  t.mock.method(ViajeNacionalModel, 'find', () => ({ select: () => ({ lean: async () => [{ _id: 'trip', estado: 'finalizado', pago: 250, fecha_salida: '2026-04-12', adelantoFecha: '2026-04-11', adelantoMedioPago: 'efectivo', adelantoMonto: 100, adelantoAr: 100, adelantoDetalle: 'Adelanto abril' }] }) }));
   t.mock.method(ViajeInternacionalModel, 'find', () => ({ select: () => ({ lean: async () => [] }) }));
   t.mock.method(Planilla, 'findOneAndUpdate', async (filter, update) => {
     assert.equal(filter.reabierta, true);
     assert.equal(filter.empresaId, 'company');
     assert.equal(update.$set.reabierta, false);
     assert.equal(update.$set.neto, 250);
+    assert.equal(update.$set.viajes[0].adelantoFecha, '2026-04-11');
+    assert.equal(update.$set.viajes[0].adelantoMedioPago, 'efectivo');
+    assert.equal(update.$set.viajes[0].adelantoAr, 100);
     assert.equal(update.$set.historialReaperturas, undefined);
     return { _id: id };
   });

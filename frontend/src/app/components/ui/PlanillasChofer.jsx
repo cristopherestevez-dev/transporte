@@ -7,6 +7,7 @@ import { idViaje } from "@/lib/idViaje";
 import { useEffect, useState } from "react";
 import api from "@/services/api";
 import Button from "./Button/button";
+import DriverAdvancesTable from './DriverTripTable/DriverAdvancesTable';
 import { useAuth } from '@/app/contexts/AuthContext';
 import { AppDialog, DialogHeader, DialogBody, DialogFooter } from './ModalWrapper/AppDialog';
 
@@ -103,22 +104,21 @@ export default function PlanillasChofer({ choferId, revision = 0, resumen = fals
         <div className="mt-4 space-y-3">
           <h3 className="font-semibold">{detalle.chofer} · {monthLabel(detalle.mes)}</h3>
           <p>Total liquidado · {money.format(detalle.neto)}</p>
-          {resumen ? <p className="text-sm text-default-500">{detalle.viajes.length} {detalle.viajes.length === 1 ? "viaje" : "viajes"} en la planilla</p> : <div className="table-frame">
+          {resumen ? <p className="text-sm text-default-500">{detalle.viajes.length} {detalle.viajes.length === 1 ? "viaje" : "viajes"} en la planilla</p> : <div className="grid min-w-0 grid-cols-1 gap-4"><div className="table-frame">
             <table className="w-full text-sm">
               <thead className="bg-content2"><tr>
-                {["ID", "Salida", "Tipo", "Origen", "Destino", "Carga", "Estado", "Patente camión", "Patente semi", "Chofer (AR)", "Total chofer", "Resto CH (ARS)", "Adelanto", "Detalle del adelanto", "Neto (ARS)"].map(label => <th key={label} className="p-2 text-left whitespace-nowrap">{label}</th>)}
+                {["ID", "Salida", "Tipo", "Origen", "Destino", "Carga", "Estado", "Patente camión", "Patente semi", "Chofer (AR)", "Total chofer", "Resto CH (ARS)", "Neto (ARS)"].map(label => <th key={label} className="p-2 text-left whitespace-nowrap">{label}</th>)}
               </tr></thead>
               <tbody>{detalle.viajes.map(viaje => (
                 <tr key={viaje.tipo + ":" + viaje._id} className="border-t border-divider">
                   {[idViaje(viaje.numeroOperativo, viaje.tipo, viaje.codigoViaje), viaje.fecha_salida, viaje.tipo, viaje.origen, viaje.destino, viaje.carga, viaje.estado, viaje.camionPatente, viaje.semirremolquePatente,
-                    ...[viaje.tarifaChoferAr, viaje.totalChofer, viaje.restoChAr, viaje.adelantoAr].map(value => value == null ? null : money.format(value)),
-                    viaje.adelantoDetalle,
+                    ...[viaje.tarifaChoferAr, viaje.totalChofer, viaje.restoChAr].map(value => value == null ? null : money.format(value)),
                     viaje.estado === "cancelado" ? money.format(0) : viaje.pago == null ? null : money.format(viaje.pago),
                   ].map((value, index) => <CopyableTableCell key={index} className="p-2">{value || "—"}</CopyableTableCell>)}
                 </tr>
               ))}</tbody>
             </table>
-          </div>}
+          </div><DriverAdvancesTable rows={detalle.viajes.map(viaje => ({ ...viaje, tipoViaje: viaje.tipo, viaje: `${viaje.origen} - ${viaje.destino}` }))} readOnly /></div>}
         </div>
       )}
       <AppDialog isOpen={!!toReopen} onClose={() => { if (!reopening) setToReopen(null); }} isDismissable={!reopening} isKeyboardDismissDisabled={reopening}>

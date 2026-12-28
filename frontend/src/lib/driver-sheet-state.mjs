@@ -2,14 +2,14 @@ export const sheetFields = [
   'montoViajeChoferAr', 'tarifaChoferPorcentaje', 'tarifaChoferAr', 'montoViajeChoferUsd',
   'tarifaChoferUsd', 'tarifaChoferUsdAr', 'estadiaCh', 'estadiaAr', 'totalChofer',
   'viaticoChileno', 'peajeCh', 'devolCh', 'restoCh', 'restoChAr', 'viaticoArgentino', 'peajeAr',
-  'devolAr', 'restoAr', 'adelantoMonto', 'adelantoMoneda', 'adelantoDetalle', 'adelantoAr', 'pago', 'subtotal',
+  'devolAr', 'restoAr', 'adelantoEliminado', 'adelantosAdicionales', 'adelantoMonto', 'adelantoMoneda', 'adelantoDetalle', 'adelantoFecha', 'adelantoMedioPago', 'adelantoAr', 'pago', 'subtotal',
 ];
 
 export const sheetRowKey = row => `${row.tipoViaje || 'nacional'}:${row.id || row._id}`;
 
 export function sheetChanges(row, baseline) {
   if (!baseline || row.soloLectura) return {};
-  return Object.fromEntries(sheetFields.filter(field => row[field] !== baseline[field]).map(field => [field, row[field]]));
+  return Object.fromEntries(sheetFields.filter(field => (field === 'adelantosAdicionales' ? JSON.stringify(row[field] || []) !== JSON.stringify(baseline[field] || []) : row[field] !== baseline[field])).map(field => [field, row[field]]));
 }
 
 export function reconcileSheetRows(previous, incoming, baseline) {

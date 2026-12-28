@@ -7,6 +7,7 @@ import api from '@/services/api';
 import { useAuth } from '@/app/contexts/AuthContext';
 import { idViaje } from '@/lib/idViaje';
 import { formatTableAmount } from '@/lib/table-amounts.mjs';
+import { addAdvance, changeAdvance, removeAdvance } from '@/lib/driver-advances.mjs';
 import { driverSheetRows } from '@/lib/driver-sheet-rows.mjs';
 import { driverJourneys, journeyTotals, editJourneyExpense } from '@/lib/driver-journeys.mjs';
 import { convertDriverRow, editDriverRow } from '@/lib/driver-sheet-calculations.mjs';
@@ -16,6 +17,7 @@ import Button from '../Button/button';
 import ColumnFilters from '../ColumnFilters';
 import CopyableTableCell from '../CopyableTableCell';
 import LoadingSection from '../LoadingSection';
+import DriverAdvancesTable from './DriverAdvancesTable';
 import { useToast } from '../Toast/Toast';
 
 const PairDialog = dynamic(() => import('./DriverJourneyPairDialog'), { loading: () => <LoadingSection variant="form" /> });
@@ -116,8 +118,9 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
     return true;
   };
   function changeLeg(key, field, value) {
-    if (!canChange()) return;
-    setData(previous => previous.map(row => sheetRowKey(row) === key ? editDriverRow(row, field, value, rates) : row));
+    const textField = ['adelantoDetalle', 'adelantoFecha', 'adelantoMedioPago'].includes(field);
+    if (saving.current || (!textField && !canChange())) return;
+    setData(previous => previous.map(row => sheetRowKey(row) === key && !row.soloLectura ? (textField ? { ...row, [field]: value } : editDriverRow(row, field, value, rates)) : row));
   }
   function changeShared(key, field, value) {
     if (field !== 'adelantoDetalle' && !canChange()) return;
@@ -128,6 +131,19 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
       const changed = new Map(editJourneyExpense(journey.legs, field, value, rates).map(leg => [sheetRowKey(leg), leg]));
       return previous.map(row => changed.get(sheetRowKey(row)) || row);
     });
+  }
+  function changeAdvanceCell(key, field, value) {
+    if (!key.includes(':advance:')) return changeLeg(key, field, value);
+    if (saving.current || !rates) return;
+    setData(previous => changeAdvance(previous, key, field, value, rates));
+  }
+  function addAdvanceRow() {
+    if (!canChange()) return;
+    setData(previous => addAdvance(previous, crypto.randomUUID(), rates));
+  }
+  function removeAdvanceRow(key) {
+    if (!canChange()) return;
+    setData(previous => removeAdvance(previous, key, rates));
   }
   const legInput = (leg, field) => <input type="number" step="any" disabled={busy} readOnly={leg.soloLectura} className={inputClass} aria-label={`${field} ${tripCode(leg)}`} value={leg[field] === 0 ? '' : leg[field] ?? ''} onChange={event => changeLeg(sheetRowKey(leg), field, event.target.value)} />;
   const sharedInput = (journey, totals, field) => <input type="number" step="any" disabled={busy} readOnly={journey.legs.some(leg => leg.soloLectura)} className={inputClass} aria-label={`${field} del recorrido ${journey.legs.map(tripCode).join(' y ')}`} value={totals[field] === 0 ? '' : totals[field] ?? ''} onChange={event => changeShared(journey.key, field, event.target.value)} />;
@@ -146,10 +162,13 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
     </div>
     {ratesError && <p role="alert" className="text-sm text-danger">{ratesError}</p>}
     {hasChanges && <p role="status" className="text-sm text-warning">Hay cambios sin guardar en la planilla.</p>}
+    <div className="grid min-w-0 grid-cols-1 gap-4">
+    <section className="min-w-0 space-y-2"><h3 className="text-sm font-semibold">Viajes del mes</h3>
     <div className="table-frame trip-table-frame bg-content1 text-foreground"><table onMouseOver={title} onFocus={title} className="min-w-full border-collapse text-xs [&_th]:border-divider [&_td]:border-divider dark:[color-scheme:dark]">
         <thead>
           {/* Fila 1 */}
           <tr className="bg-content2 text-center font-bold border-b border-divider text-[10px] md:text-xs">
+            <th className="border p-1 bg-cyan-300 text-slate-900 dark:bg-cyan-950 dark:text-cyan-100" rowSpan={3}>N</th>
             <th className="border p-1 bg-cyan-300 text-slate-900 dark:bg-cyan-950 dark:text-cyan-100" rowSpan={3}>
               ID
             </th>
@@ -170,10 +189,6 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
             <th className="border p-1 bg-green-400 text-slate-900 dark:bg-green-950 dark:text-green-100" colSpan={9}>
               VIATICOS
             </th>
-            <th className="border p-1 bg-purple-600 text-white dark:bg-purple-950 dark:text-purple-100" rowSpan={3}>
-              ADELANTOS
-            </th>
-            <th className="border p-1 bg-purple-600 text-white dark:bg-purple-950 dark:text-purple-100" rowSpan={3}>DETALLE DEL ADELANTO</th>
             <th className="border p-1 bg-emerald-600 text-white dark:bg-emerald-950 dark:text-emerald-100" rowSpan={3}>
               A COBRAR (ARS)
             </th>
@@ -241,6 +256,7 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
       <tbody>{visible.map(journey => {
         const totals = journeyTotals(journey.legs), span = journey.legs.length, readOnly = journey.legs.some(leg => leg.soloLectura);
         return <Fragment key={journey.key}>{journey.legs.map((leg, index) => <tr key={sheetRowKey(leg)} className={`${index === 0 ? 'border-t-2 border-primary/30' : ''} hover:bg-content2/40`}>
+          {index === 0 && <td rowSpan={span} className="border px-2 py-2 text-center font-semibold tabular-nums" title={String(journey.numero)}>{journey.numero}</td>}
           <td className="border px-2 py-2 text-center"><p className="font-semibold">{tripCode(leg)}</p>{span === 2 && <span className="mt-1 inline-block rounded bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">{index === 0 ? 'IDA' : 'VUELTA'}</span>}</td>
           <CopyableTableCell className="border px-2 py-2 whitespace-nowrap">{leg.fecha || '—'}</CopyableTableCell>
           <CopyableTableCell className="min-w-44 max-w-64 border px-2 py-2 whitespace-normal"><span className="block">{leg.viaje}</span>{leg.proveedor && <span className="mt-1 block text-[10px] text-default-500">{leg.proveedor}</span>}</CopyableTableCell>
@@ -260,17 +276,15 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
             <td rowSpan={span} className="border bg-content2 px-2 py-2 text-right font-bold tabular-nums">{money(totals.restoChAr)}</td>
             {['viaticoArgentino', 'peajeAr', 'devolAr'].map(field => <td key={field} rowSpan={span} className="min-w-24 border p-0">{sharedInput(journey, totals, field)}</td>)}
             <td rowSpan={span} className="border bg-content2 px-2 py-2 text-right font-bold tabular-nums">{money(totals.restoAr)}</td>
-            <td rowSpan={span} className="min-w-36 border p-0"><div className="flex items-center">{sharedInput(journey, totals, 'adelantoMonto')}<select disabled={busy || readOnly} aria-label="Moneda del adelanto" className="h-9 border-l border-divider bg-content2 text-[10px] font-semibold" value={totals.adelantoMoneda} onChange={event => changeShared(journey.key, 'adelantoMoneda', event.target.value)}>{['ARS', 'USD', 'CLP'].map(currency => <option key={currency}>{currency}</option>)}</select></div></td>
-            <td rowSpan={span} className="min-w-52 border p-0"><textarea rows={2} maxLength={1000} disabled={busy} readOnly={readOnly} aria-label="Detalle del adelanto del recorrido" className="min-h-16 w-full resize-y bg-transparent px-2 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-focus" value={totals.adelantoDetalle} onChange={event => changeShared(journey.key, 'adelantoDetalle', event.target.value)} /></td>
             <td rowSpan={span} className={`border px-4 py-3 ${totals.pago < 0 ? 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100' : 'bg-emerald-700 text-white'}`}><p className="text-[10px] font-semibold uppercase">{totals.pago < 0 ? 'Saldo' : 'A cobrar'}</p><p className="mt-1 whitespace-nowrap text-xl font-extrabold tabular-nums">{money(totals.pago)}</p></td>
             <td rowSpan={span} className="border bg-yellow-500/15 px-2 py-2 text-right font-bold tabular-nums">{money(totals.subtotal)}</td>
             <td rowSpan={span} className="border px-2 py-2 text-center">{journey.groupId && canLinkTrips ? <Button native type="button" disabled={busy || readOnly || hasChanges} title="Mostrar la ida y la vuelta por separado" onClick={() => separate(journey)} className="inline-flex items-center gap-1 rounded px-2 py-2 text-primary"><Unlink size={14} />Separar</Button> : <span className="text-[10px] text-default-500">{journey.groupId ? 'Ida y vuelta' : 'Sin vincular'}</span>}</td>
           </>}
         </tr>)}</Fragment>;
-      })}{!visible.length && <tr><td colSpan={29} className="p-8 text-center text-default-500">No hay viajes para los filtros seleccionados.</td></tr>}
+      })}{!visible.length && <tr><td colSpan={28} className="p-8 text-center text-default-500">No hay viajes para los filtros seleccionados.</td></tr>}
           {/* TOTALES GENERALES */}
           <tr className="font-bold bg-content2 text-[10px] md:text-xs">
-            <td colSpan={6} className="border p-2 text-right">
+            <td colSpan={7} className="border p-2 text-right">
               TOTALES
             </td>
             {/* % */}
@@ -349,15 +363,6 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
               {data.reduce((a, b) => a + (b.restoAr || 0), 0).toLocaleString()}
             </td>
 
-            {/* ADELANTOS */}
-            <td className="border p-1 text-right bg-purple-500/10 text-purple-600 dark:text-purple-400">
-              {data
-                .reduce((a, b) => a + (b.adelantoAr || 0), 0)
-                .toLocaleString()}
-            </td>
-
-            <td className="border p-1" />
-
             {/* PAGO TOTAL HIGHLIGHTED */}
             <td className="border p-2 text-right bg-emerald-600 text-white font-extrabold text-xs shadow-inner uppercase tracking-wide">
               $ {data
@@ -374,7 +379,9 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
             <td className="border p-1" />
           </tr>
 
-      </tbody></table></div>
+      </tbody></table></div></section>
+      <DriverAdvancesTable rows={data} busy={busy} onChange={changeAdvanceCell} onRemove={data.some(row => !row.soloLectura) ? removeAdvanceRow : undefined} onAdd={data.some(row => !row.soloLectura) ? addAdvanceRow : undefined} />
+    </div>
     <div className="flex justify-end"><Button native type="button" disabled={busy || !hasChanges || !rates} onClick={saveAll} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground"><Save size={16} />{busy ? 'Guardando…' : 'Guardar planilla'}</Button></div>
     {pairing && canLinkTrips && <PairDialog available={eligible} onSave={pair} onClose={() => setPairing(false)} />}
   </div>;

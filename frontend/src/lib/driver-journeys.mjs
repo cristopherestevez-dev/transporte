@@ -10,7 +10,11 @@ export function driverJourneys(rows) {
     if (!groups.has(key)) groups.set(key, { key, groupId: row.recorridoChoferId || null, legs: [] });
     groups.get(key).legs.push(row);
   }
-  return [...groups.values()].map(group => ({ ...group, legs: [...group.legs].sort((a, b) => (a.recorridoChoferOrden === 'vuelta' ? 1 : 0) - (b.recorridoChoferOrden === 'vuelta' ? 1 : 0)) }));
+  const firstDate = group => group.legs.map(leg => leg.fecha).filter(Boolean).sort()[0] || '9999-12-31';
+  return [...groups.values()]
+    .map(group => ({ ...group, legs: [...group.legs].sort((a, b) => (a.recorridoChoferOrden === 'vuelta' ? 1 : 0) - (b.recorridoChoferOrden === 'vuelta' ? 1 : 0)) }))
+    .sort((a, b) => firstDate(a).localeCompare(firstDate(b)))
+    .map((group, index) => ({ ...group, numero: index + 1 }));
 }
 
 export function journeyTotals(legs) {

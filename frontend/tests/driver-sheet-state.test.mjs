@@ -57,3 +57,15 @@ test('saving driver trip amounts never writes supplier trip amounts', () => {
   assert.equal(merged.montoViajeChoferAr, 600000);
   assert.equal(merged.tarifaTotalAr, 1900000);
 });
+
+
+test('advance dates and payment methods survive refresh and are submitted with the sheet', async () => {
+  const { driverSheetRows } = await import('../src/lib/driver-sheet-rows.mjs');
+  const source = { _id: 'trip', origen: 'A', destino: 'B', adelantoFecha: '2026-12-23', adelantoMedioPago: 'mercado_pago', adelantoMonto: 100, adelantoMoneda: 'ARS' };
+  const [row] = driverSheetRows([source], { USD: 1000, CLP: 1 });
+  assert.equal(row.adelantoFecha, source.adelantoFecha);
+  assert.equal(row.adelantoMedioPago, source.adelantoMedioPago);
+  const draft = { ...row, adelantoFecha: '2026-12-24', adelantoMedioPago: 'efectivo' };
+  assert.deepEqual(sheetChanges(draft, row), { adelantoFecha: '2026-12-24', adelantoMedioPago: 'efectivo' });
+  assert.deepEqual(reconcileSheetRows([draft], [row], [row]), [draft]);
+});

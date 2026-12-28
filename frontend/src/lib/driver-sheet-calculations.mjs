@@ -10,6 +10,10 @@ export function convertDriverRow(row, rates) {
   converted.restoChAr = money(converted.restoCh * rates.CLP);
   converted.restoAr = money(number(row.viaticoArgentino) - number(row.peajeAr) - number(row.devolAr));
   converted.adelantoAr = money(number(row.adelantoMonto) * (row.adelantoMoneda === 'USD' ? rates.USD : row.adelantoMoneda === 'CLP' ? rates.CLP : 1));
+  if (row.adelantosAdicionales?.length) {
+    converted.adelantosAdicionales = row.adelantosAdicionales.map(advance => ({ ...advance, adelantoAr: money(number(advance.adelantoMonto) * (advance.adelantoMoneda === 'USD' ? rates.USD : advance.adelantoMoneda === 'CLP' ? rates.CLP : 1)) }));
+    converted.adelantoAr = money(converted.adelantoAr + converted.adelantosAdicionales.reduce((sum, advance) => sum + advance.adelantoAr, 0));
+  }
   converted.subtotal = money(converted.totalChofer - converted.restoChAr - converted.restoAr);
   converted.pago = money(converted.subtotal - converted.adelantoAr);
   return converted;

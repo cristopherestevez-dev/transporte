@@ -19,7 +19,7 @@ const financialChanges = UpdateViajeSchema.pick({
     tarifaChoferAr: true, tarifaChoferUsd: true, tarifaChoferUsdAr: true, estadiaCh: true,
     estadiaAr: true, totalChofer: true, viaticoChileno: true, peajeCh: true, devolCh: true,
     restoCh: true, restoChAr: true, viaticoArgentino: true, peajeAr: true, devolAr: true,
-    restoAr: true, adelantoMonto: true, adelantoMoneda: true, adelantoDetalle: true,
+    restoAr: true, adelantoEliminado: true, adelantosAdicionales: true, adelantoMonto: true, adelantoMoneda: true, adelantoDetalle: true, adelantoFecha: true, adelantoMedioPago: true,
     adelantoAr: true, pago: true, subtotal: true,
 }).strict();
 export const EditarRecorridoSchema = z.object({ viajes: z.array(reference.extend({ cambios: financialChanges })).length(2) }).strict()
