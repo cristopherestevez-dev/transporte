@@ -61,7 +61,7 @@ export function recorridosRoutes(planillas: Model<any>) {
         } finally { await session.endSession(); }
     }
 
-    router.post('/chofer/:choferId/recorridos', validateBody(CrearRecorridoSchema), asyncHandler(async (req: AuthRequest, res: Response) => {
+    router.post('/chofer/:choferId/recorridos', requirePermission('vincular-viajes'), validateBody(CrearRecorridoSchema), asyncHandler(async (req: AuthRequest, res: Response) => {
         editor(req);
         const refs: Reference[] = [req.body.ida, req.body.vuelta];
         const data = await transaction(async session => {
@@ -105,7 +105,7 @@ export function recorridosRoutes(planillas: Model<any>) {
         res.json({ data });
     }));
 
-    router.post('/chofer/:choferId/recorridos/:recorridoId/separar', asyncHandler(async (req: AuthRequest, res: Response) => {
+    router.post('/chofer/:choferId/recorridos/:recorridoId/separar', requirePermission('vincular-viajes'), asyncHandler(async (req: AuthRequest, res: Response) => {
         editor(req);
         if (!id.safeParse(req.params.recorridoId).success) throw new AppError('Recorrido inválido', 400);
         const data = await transaction(async session => {

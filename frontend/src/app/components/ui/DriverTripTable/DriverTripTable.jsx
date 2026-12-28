@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { Fragment } from 'react';
 import { Link2, Save, Unlink } from 'lucide-react';
 import api from '@/services/api';
+import { useAuth } from '@/app/contexts/AuthContext';
 import { idViaje } from '@/lib/idViaje';
 import { formatTableAmount } from '@/lib/table-amounts.mjs';
 import { driverSheetRows } from '@/lib/driver-sheet-rows.mjs';
@@ -29,6 +30,8 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
   const [busy, setBusy] = useState(false);
   const baseline = useRef([]), saving = useRef(false);
   const toast = useToast();
+  const { permisos, perfil } = useAuth();
+  const canLinkTrips = perfil === 'operador_logistico' && permisos.includes('vincular-viajes');
   useEffect(() => {
     let active = true, request = 0;
     const load = async () => {
@@ -137,7 +140,7 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-default-500">{journeys.length} recorrido(s) · {data.length} viaje(s). Editá directamente las celdas y guardá la planilla.</p>
       <div className="flex flex-wrap gap-2"><ColumnFilters fields={filterFields} values={filters} onChange={setFilters} />
-        <Button native type="button" disabled={busy || hasChanges || eligible.length < 2 || !choferId} title={hasChanges ? 'Guardá los cambios antes de vincular los viajes' : 'Elegir la ida y la vuelta'} onClick={() => setPairing(true)} className="inline-flex items-center gap-2 rounded-lg border border-divider px-3 py-2 text-primary"><Link2 size={16} />Vincular ida y vuelta</Button>
+        {canLinkTrips && <Button native type="button" disabled={busy || hasChanges || eligible.length < 2 || !choferId} title={hasChanges ? 'Guardá los cambios antes de vincular los viajes' : 'Elegir la ida y la vuelta'} onClick={() => setPairing(true)} className="inline-flex items-center gap-2 rounded-lg border border-divider px-3 py-2 text-primary"><Link2 size={16} />Vincular ida y vuelta</Button>}
         <Button native type="button" disabled={busy || !hasChanges || !rates} onClick={saveAll} className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-primary-foreground"><Save size={16} />{busy ? 'Guardando…' : 'Guardar planilla'}</Button>
       </div>
     </div>
@@ -261,7 +264,7 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
             <td rowSpan={span} className="min-w-52 border p-0"><textarea rows={2} maxLength={1000} disabled={busy} readOnly={readOnly} aria-label="Detalle del adelanto del recorrido" className="min-h-16 w-full resize-y bg-transparent px-2 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-focus" value={totals.adelantoDetalle} onChange={event => changeShared(journey.key, 'adelantoDetalle', event.target.value)} /></td>
             <td rowSpan={span} className={`border px-4 py-3 ${totals.pago < 0 ? 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100' : 'bg-emerald-700 text-white'}`}><p className="text-[10px] font-semibold uppercase">{totals.pago < 0 ? 'Saldo' : 'A cobrar'}</p><p className="mt-1 whitespace-nowrap text-xl font-extrabold tabular-nums">{money(totals.pago)}</p></td>
             <td rowSpan={span} className="border bg-yellow-500/15 px-2 py-2 text-right font-bold tabular-nums">{money(totals.subtotal)}</td>
-            <td rowSpan={span} className="border px-2 py-2 text-center">{journey.groupId ? <Button native type="button" disabled={busy || readOnly || hasChanges} title="Mostrar la ida y la vuelta por separado" onClick={() => separate(journey)} className="inline-flex items-center gap-1 rounded px-2 py-2 text-primary"><Unlink size={14} />Separar</Button> : <span className="text-[10px] text-default-500">Sin vincular</span>}</td>
+            <td rowSpan={span} className="border px-2 py-2 text-center">{journey.groupId && canLinkTrips ? <Button native type="button" disabled={busy || readOnly || hasChanges} title="Mostrar la ida y la vuelta por separado" onClick={() => separate(journey)} className="inline-flex items-center gap-1 rounded px-2 py-2 text-primary"><Unlink size={14} />Separar</Button> : <span className="text-[10px] text-default-500">{journey.groupId ? 'Ida y vuelta' : 'Sin vincular'}</span>}</td>
           </>}
         </tr>)}</Fragment>;
       })}{!visible.length && <tr><td colSpan={29} className="p-8 text-center text-default-500">No hay viajes para los filtros seleccionados.</td></tr>}
@@ -373,6 +376,6 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
 
       </tbody></table></div>
     <div className="flex justify-end"><Button native type="button" disabled={busy || !hasChanges || !rates} onClick={saveAll} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground"><Save size={16} />{busy ? 'Guardando…' : 'Guardar planilla'}</Button></div>
-    {pairing && <PairDialog available={eligible} onSave={pair} onClose={() => setPairing(false)} />}
+    {pairing && canLinkTrips && <PairDialog available={eligible} onSave={pair} onClose={() => setPairing(false)} />}
   </div>;
 }

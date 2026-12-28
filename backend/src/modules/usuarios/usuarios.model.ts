@@ -69,7 +69,7 @@ const UsuarioSchema = new Schema<IUsuario>(
 // Definir permisos por perfil
 export const PERMISOS_POR_PERFIL = {
     superadmin: ['configuracion'],
-    operador_logistico: ['dashboard', 'camiones', 'viajes', 'choferes', 'cotizador', 'empresas'],
+    operador_logistico: ['dashboard', 'camiones', 'viajes', 'choferes', 'vincular-viajes', 'cotizador', 'empresas'],
     operador_administrativo: ['dashboard', 'cotizador', 'facturacion', 'empresas'],
     operador_seguridad: ['dashboard', 'configuracion'],
     chofer: ['mis-viajes', 'mi-camion', 'mi-perfil'],

@@ -33,6 +33,11 @@ test('profile CRUD enforces driver restrictions, preserves security and uses com
     await tenantContext.run({ empresaId: 'company-a' }, async () => {
       await assert.rejects(actualizarPermisosPerfil('chofer', ['viajes'], 'admin@example.com'), error => error.statusCode === 400);
       await assert.rejects(actualizarPermisosPerfil('operador_seguridad', [], 'admin@example.com'), error => error.statusCode === 400);
+      await assert.rejects(actualizarPermisosPerfil('operador_logistico', ['vincular-viajes'], 'admin@example.com'), error => error.statusCode === 400);
+      await actualizarPermisosPerfil('operador_logistico', ['choferes', 'vincular-viajes'], 'admin@example.com');
+      assert.ok((await permisosPorPerfil()).operador_logistico.includes('vincular-viajes'));
+      await actualizarPermisosPerfil('operador_logistico', ['choferes'], 'admin@example.com');
+      assert.ok(!(await permisosPorPerfil()).operador_logistico.includes('vincular-viajes'));
       const created = await crearPerfil('supervisor', 'Supervisor', ['viajes'], 'admin@example.com');
       assert.equal(created.perfil, 'company-a:supervisor');
       await assert.rejects(crearPerfil('supervisor', 'Otro', [], 'admin@example.com'), error => error.statusCode === 409);

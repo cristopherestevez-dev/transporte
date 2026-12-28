@@ -3,7 +3,7 @@ import { PERMISOS_POR_PERFIL, Perfil, Usuario } from './usuarios.model';
 import { AppError } from '../../shared/errors/AppError';
 import { tenantContext } from '../../shared/tenant';
 
-export const PERMISOS_DISPONIBLES = ['dashboard', 'camiones', 'viajes', 'choferes', 'cotizador', 'empresas', 'facturacion', 'configuracion', 'mis-viajes', 'mi-camion', 'mi-perfil', 'asignar-viajes'] as const;
+export const PERMISOS_DISPONIBLES = ['dashboard', 'camiones', 'viajes', 'choferes', 'cotizador', 'empresas', 'facturacion', 'configuracion', 'mis-viajes', 'mi-camion', 'mi-perfil', 'asignar-viajes', 'vincular-viajes'] as const;
 const labels: Record<string, string> = { superadmin: 'Superadmin', operador_logistico: 'Operador Logístico', operador_administrativo: 'Operador Administrativo', operador_seguridad: 'Seguridad de empresa', chofer: 'Chofer' };
 const profileSchema = new Schema({
     perfil: { type: String, required: true, unique: true },
@@ -44,6 +44,7 @@ function validate(perfil: string, permisos: unknown) {
     if (!Array.isArray(permisos) || permisos.length > PERMISOS_DISPONIBLES.length || permisos.some(value => typeof value !== 'string' || !PERMISOS_DISPONIBLES.includes(value as any))) throw new AppError('Permisos inválidos', 400);
     if (perfil === 'operador_seguridad' && !permisos.includes('configuracion')) throw new AppError('Seguridad debe conservar Configuración', 400);
     if (permisos.includes('asignar-viajes') && !permisos.includes('viajes')) throw new AppError('El permiso de operador logístico maestro requiere acceso a Viajes', 400);
+    if (permisos.includes('vincular-viajes') && !permisos.includes('choferes')) throw new AppError('Vincular viajes requiere acceso a Choferes', 400);
     if (perfil === 'chofer' && permisos.some(value => !['mis-viajes', 'mi-camion', 'mi-perfil'].includes(value))) throw new AppError('Chofer solo puede acceder a sus viajes, su camión y su perfil', 400);
     return [...new Set(permisos)] as (typeof PERMISOS_DISPONIBLES)[number][];
 }

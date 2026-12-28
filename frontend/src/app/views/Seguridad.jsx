@@ -10,7 +10,7 @@ import { useToast } from '@/app/components/ui/Toast/Toast';
 import api from '@/services/api';
 import CompanyProfile from '@/app/components/CompanyProfile';
 import NotificationRules from '@/app/components/NotificationRules';
-const labels = { dashboard: 'Dashboard', camiones: 'Camiones', viajes: 'Viajes', 'asignar-viajes': 'Operador logístico maestro (ver y asignar todos los viajes)', choferes: 'Choferes', cotizador: 'Cotizador', empresas: 'Proveedores y fleteros', facturacion: 'Facturación y balance', configuracion: 'Seguridad', 'mis-viajes': 'Mis viajes', 'mi-camion': 'Mi camión y servicios', 'mi-perfil': 'Mi perfil' };
+const labels = { dashboard: 'Dashboard', camiones: 'Camiones', viajes: 'Viajes', 'asignar-viajes': 'Operador logístico maestro (ver y asignar todos los viajes)', choferes: 'Choferes', 'vincular-viajes': 'Vincular viajes (ida y vuelta)', cotizador: 'Cotizador', empresas: 'Proveedores y fleteros', facturacion: 'Facturación y balance', configuracion: 'Seguridad', 'mis-viajes': 'Mis viajes', 'mi-camion': 'Mi camión y servicios', 'mi-perfil': 'Mi perfil' };
 const input = 'w-full px-3 py-2 rounded-[10px] bg-content2 text-foreground border border-divider outline-none focus:ring-2 focus:ring-primary/40';
 const button = 'px-3 py-2 rounded-[10px] bg-primary text-primary-foreground text-sm disabled:opacity-50';
 function DriverField({ form, setForm }) {

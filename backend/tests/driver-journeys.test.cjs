@@ -22,3 +22,18 @@ test('paired trips must be separated before moving to a different month or drive
   }
   await assert.rejects(service.delete(ida.id), error => error.statusCode === 409);
 });
+
+
+test('linking and unlinking require the explicit permission', () => {
+  const { recorridosRoutes } = require('../src/modules/choferes/recorridos.routes');
+  const router = recorridosRoutes({});
+  for (const path of ['/chofer/:choferId/recorridos', '/chofer/:choferId/recorridos/:recorridoId/separar']) {
+    const route = router.stack.find(layer => layer.route?.path === path && layer.route.methods.post).route;
+    let rejected;
+    route.stack[0].handle({ user: { permisos: ['choferes'] } }, {}, error => { rejected = error; });
+    assert.equal(rejected.statusCode, 403);
+    let allowed = false;
+    route.stack[0].handle({ user: { permisos: ['choferes', 'vincular-viajes'] } }, {}, error => { assert.ifError(error); allowed = true; });
+    assert.equal(allowed, true);
+  }
+});
