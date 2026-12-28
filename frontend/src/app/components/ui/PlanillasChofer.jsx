@@ -19,6 +19,7 @@ export default function PlanillasChofer({ choferId, revision = 0, resumen = fals
   const canReopen = ['operador_logistico', 'operador_administrativo'].includes(perfil);
   const [toReopen, setToReopen] = useState(null);
   const [reopening, setReopening] = useState(false);
+  const [expandedOnce, setExpandedOnce] = useState(false);
   const [planillas, setPlanillas] = useState([]);
   const [descargando, setDescargando] = useState(null);
   const [detalle, setDetalle] = useState(null);
@@ -26,6 +27,7 @@ export default function PlanillasChofer({ choferId, revision = 0, resumen = fals
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!expandedOnce) return;
     let active = true;
     setLoading(true);
     setDetalle(null);
@@ -36,7 +38,7 @@ export default function PlanillasChofer({ choferId, revision = 0, resumen = fals
       .catch(error => { if (active) setError(error.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [choferId, revision]);
+  }, [choferId, revision, expandedOnce]);
 
   async function descargar(planilla) {
     setDescargando(planilla._id);
@@ -73,7 +75,7 @@ export default function PlanillasChofer({ choferId, revision = 0, resumen = fals
   }
 
   return (
-    <details className="rounded-[10px] border border-divider bg-content1 p-4">
+    <details onToggle={event => { if (event.currentTarget.open) setExpandedOnce(true); }} className="rounded-[10px] border border-divider bg-content1 p-4">
       <summary className="cursor-pointer font-semibold">Planillas cerradas</summary>
       {error && <p role="alert" className="mt-3 text-danger">{error}</p>}
       {loading ? <p className="mt-3">Cargando planillas…</p> : (

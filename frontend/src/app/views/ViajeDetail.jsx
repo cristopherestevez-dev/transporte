@@ -13,8 +13,6 @@ import Link from "next/link";
 import api from "@/services/api";
 
 
-import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
 
 import { useAuth } from "@/app/contexts/AuthContext";
 import { amounts } from "@/lib/balance.mjs";
@@ -144,6 +142,8 @@ export default function ViajeDetail({ backHref = "/dashboard" }) {
   const [trip, setTrip] = useState(null);
   const [linkedInvoice, setLinkedInvoice] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState("");
   const [entities, setEntities] = useState({}); // To store resolved names (driver, provider, truck)
 
   useEffect(() => {
@@ -226,17 +226,18 @@ export default function ViajeDetail({ backHref = "/dashboard" }) {
 
   const handleDownloadPDF = async () => {
     const element = document.getElementById("trip-detail-content");
-    if (!element) return;
-
-    const canvas = await html2canvas(element, { scale: 2 });
-    const imgData = canvas.toDataURL("image/png");
-    const pdf = new jsPDF("p", "mm", "a4");
-
-    const pdfWidth = pdf.internal.pageSize.getWidth();
-    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-
-    pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
-    pdf.save(`viaje-${id}-${type}.pdf`);
+    if (!element || exportingPdf) return;
+    setExportingPdf(true); setPdfError('');
+    try {
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
+      const canvas = await html2canvas(element, { scale: 2 });
+      const pdf = new jsPDF("p", "mm", "a4");
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, pdfWidth, pdfHeight);
+      pdf.save(`viaje-${id}-${type}.pdf`);
+    } catch (error) { setPdfError(error.message || 'No se pudo generar el PDF. Volvé a intentarlo.'); }
+    finally { setExportingPdf(false); }
   };
 
   if (loading) return <div className="p-8">Cargando detalles del viaje...</div>;
@@ -288,6 +289,8 @@ export default function ViajeDetail({ backHref = "/dashboard" }) {
             color="primary"
             variant="solid"
             startContent={<Download />}
+            isLoading={exportingPdf}
+            isDisabled={exportingPdf}
             onPress={handleDownloadPDF}
           >
             Descargar PDF
@@ -295,6 +298,7 @@ export default function ViajeDetail({ backHref = "/dashboard" }) {
         </div>
       </div>
 
+      {pdfError && <p role="alert" className="text-sm text-danger">{pdfError}</p>}
       <section
         aria-labelledby="trip-progress-title"
         className="space-y-3 rounded-xl border border-divider bg-content1 p-4"

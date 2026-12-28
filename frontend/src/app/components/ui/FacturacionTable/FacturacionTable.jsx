@@ -12,7 +12,6 @@ import { useState, useMemo, useRef } from "react";
 
 import { AppDialog, DialogHeader, DialogBody, DialogFooter } from "@/app/components/ui/ModalWrapper/AppDialog";
 import SelectSearch from "../SelectSearch/Select";
-import jsPDF from "jspdf";
 import ComprobanteOperacion from "../ComprobanteOperacion/ComprobanteOperacion";
 import FacturaAdjunto from "../FacturaAdjunto/FacturaAdjunto";
 
@@ -333,7 +332,7 @@ export default function FacturacionTable({
       const saved = await persist(paymentItem._id || paymentItem.id, {
         historial_pagos: historialActualizado,
       });
-      generatePaymentOrder(saved, metodosPago, cheques);
+      await generatePaymentOrder(saved, metodosPago, cheques);
     } catch { return; }
 
     // Cerrar modal
@@ -342,7 +341,8 @@ export default function FacturacionTable({
   };
 
   // Generar orden de pago PDF (duplicado: emisor y receptor)
-  const generatePaymentOrder = (item, metodos, chequesData) => {
+  const generatePaymentOrder = async (item, metodos, chequesData) => {
+    const { jsPDF } = await import("jspdf");
     const doc = new jsPDF();
 
     const metodosLabels = {
@@ -588,11 +588,12 @@ export default function FacturacionTable({
       transferencia: { enabled: false, monto: "" },
       cheque: { enabled: false, monto: "" },
     };
-    generatePaymentOrder(item, metodos, item.cheques || []);
+    return generatePaymentOrder(item, metodos, item.cheques || []);
   };
 
   // Visualizar PDF de recibo de pago (abrir en nueva pestaña)
-  const viewPaymentOrder = (item) => {
+  const viewPaymentOrder = async (item) => {
+    const { jsPDF } = await import("jspdf");
     const metodos = item.metodos_pago || {
       efectivo: { enabled: true, monto: item.monto },
       transferencia: { enabled: false, monto: "" },

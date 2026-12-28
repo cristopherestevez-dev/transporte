@@ -3,7 +3,6 @@ import Button from "@/app/components/ui/Button/button";
 import { useEffect, useId, useRef, useState } from 'react';
 import { FileDown, Download, Eye, Plus, Trash2 } from 'lucide-react';
 import { AppDialog, DialogHeader, DialogBody, DialogFooter } from "@/app/components/ui/ModalWrapper/AppDialog";
-import { createPaymentOrder } from './paymentOrder.mjs';
 import api from '@/services/api';
 import { allocatePayment } from '@/lib/company-payment-group.mjs';
 import AppSelect from '../AppSelect/AppSelect';
@@ -95,6 +94,7 @@ export default function ComprobanteOperacion({ item, onChange, invoices, initial
         if (grouped) {
           if (!signature || !form.nombre.trim() || !/^\d{7,8}$/.test(form.dni)) throw new Error('Completá el autorizante y firmá la orden.');
           const company = await api.get('/usuarios/empresa/perfil');
+          const { createPaymentOrder } = await import('./paymentOrder.mjs');
           const doc = createPaymentOrder({
             item: { ...item, historial_pagos: [movement], monto_pagado: (toCents(item.monto_pagado) + toCents(monto)) / 100, estado: difference < 0 && !cancelRemaining ? 'pago_parcial' : 'pagado', ajuste_saldo: cancelRemaining ? remaining - monto : 0 },
             company, form, signature, remaining: cancelRemaining ? 0 : remaining - monto, methods: paymentMethods, invoices: allocatePayment(invoices, monto),
@@ -112,6 +112,7 @@ export default function ComprobanteOperacion({ item, onChange, invoices, initial
       } else {
         if (!signature || !form.nombre.trim() || !/^\d{7,8}$/.test(form.dni || '')) throw new Error('Completá el nombre, un DNI de 7 u 8 dígitos y dibujá la firma.');
         const company = await api.get('/usuarios/empresa/perfil');
+        const { createPaymentOrder } = await import('./paymentOrder.mjs');
         const doc = createPaymentOrder({ item, company, form, signature, remaining: completed ? 0 : remaining, methods: paymentMethods });
         const url = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(new Blob([doc.output('arraybuffer')], { type: 'application/pdf' })); });
         const filename = `orden_pago_${String(item.numero_comprobante || item._id).replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;

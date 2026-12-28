@@ -1,18 +1,27 @@
 "use client";
+import dynamic from "next/dynamic";
+import LoadingSection from "@/app/components/ui/LoadingSection";
 import { CompanyProfileLinksProvider } from "@/app/components/CompanyProfileLink";
-import ChoferProfile from "@/app/views/ChoferProfile";
-import PlanillasChofer from "@/app/components/ui/PlanillasChofer";
+
+
 import { Banknote, TrendingDown, TrendingUp } from "lucide-react";
 
 
 import { useState, useEffect } from "react";
 import { AppTabs, AppTab } from "@/app/components/ui/TabsWrapper/AppTabs";
-import FacturacionTable from "@/app/components/ui/FacturacionTable/FacturacionTable";
-import Balance from "@/app/views/Balance";
+
+
 import TabsWrapper from "@/app/components/ui/TabsWrapper/TabsWrapper";
 
+import { loadBillingSection } from "@/lib/load-billing-section.mjs";
 import api from "@/services/api";
 import { useAuth } from "@/app/contexts/AuthContext";
+
+const ChoferProfile = dynamic(() => import('@/app/views/ChoferProfile'), { loading: () => <LoadingSection /> });
+const PlanillasChofer = dynamic(() => import('@/app/components/ui/PlanillasChofer'), { loading: () => <LoadingSection /> });
+const FacturacionTable = dynamic(() => import('@/app/components/ui/FacturacionTable/FacturacionTable'), { loading: () => <LoadingSection /> });
+const Balance = dynamic(() => import('@/app/views/Balance'), { loading: () => <LoadingSection /> });
+
 
 
 function PlanillasAdministracion({ onClosed }) {
@@ -46,75 +55,33 @@ function PlanillasAdministracion({ onClosed }) {
 export default function Facturacion({ notificationTab, notificationScope }) {
   const { perfil } = useAuth();
   const [planillasRevision, setPlanillasRevision] = useState(0);
-  const [facturacion, setFacturacion] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("balance");
+  const [facturacion, setFacturacion] = useState({ cobranzas: {}, pagos: {} });
+  const [loading, setLoading] = useState(notificationTab === "cobranzas" || notificationTab === "pagos");
+  const [fetchError, setFetchError] = useState("");
+  const [requestRevision, setRequestRevision] = useState(0);
+  const [activeTab, setActiveTab] = useState(["cobranzas", "pagos"].includes(notificationTab) ? notificationTab : "balance");
   useEffect(() => {
     if (['cobranzas', 'pagos', 'balance'].includes(notificationTab)) setActiveTab(notificationTab);
   }, [notificationTab, notificationScope]);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [cobranzasNac, cobranzasInt, pagosNac, pagosInt] =
-          await Promise.all([
-            api.getCobranzasNacionales(),
-            api.getCobranzasInternacionales(),
-            api.getPagosNacionales(),
-            api.getPagosInternacionales(),
-          ]);
-
-        // Procesar vencimientos
-        const processExpirations = (items) => {
-          if (!items) return [];
-          const today = new Date();
-          return items.map((item) => {
-            if (item.estado === "pagado" || item.estado === "cobrado")
-              return item;
-
-            const fechaEmision = new Date(item.fecha + "T00:00:00");
-            const plazoDias = item.plazo || 30;
-            const fechaVencimiento = new Date(fechaEmision);
-            fechaVencimiento.setDate(fechaEmision.getDate() + plazoDias);
-
-            const todayMidnight = new Date();
-            todayMidnight.setHours(0, 0, 0, 0);
-
-            if (todayMidnight > fechaVencimiento && item.estado !== "vencido") {
-              return { ...item, estado: "vencido" };
-            }
-            return item;
-          });
-        };
-
-        const data = {
-          cobranzas: {
-            nacionales: processExpirations(cobranzasNac),
-            internacionales: processExpirations(cobranzasInt),
-          },
-          pagos: {
-            nacionales: processExpirations(pagosNac),
-            internacionales: processExpirations(pagosInt),
-          },
-        };
-
-        setFacturacion(data);
-      } catch (error) {
-        console.error("Error cargando facturación:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, [activeTab]);
-
-  if (loading) {
-    return (
-      <div className="p-8 flex items-center justify-center min-h-[400px]">
-        <div className="text-default-500">Cargando...</div>
-      </div>
-    );
-  }
+    let active = true;
+    if (activeTab === 'balance') { setLoading(false); setFetchError(''); return; }
+    setLoading(true); setFetchError('');
+    loadBillingSection(api, activeTab).then(({ nacionales, internacionales }) => {
+      if (!active) return;
+      const processExpirations = (items = []) => items.map(item => {
+        if (['pagado', 'cobrado'].includes(item.estado)) return item;
+        const due = new Date(item.fecha + 'T00:00:00');
+        due.setDate(due.getDate() + (item.plazo ?? 30));
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        return today > due ? { ...item, estado: 'vencido' } : item;
+      });
+      setFacturacion(previous => ({ ...previous, [activeTab]: { nacionales: processExpirations(nacionales), internacionales: processExpirations(internacionales) } }));
+    }).catch(error => { if (active) setFetchError(error.message || 'No se pudo cargar la sección.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [activeTab, requestRevision]);
 
   // Tabs para Cobranzas Nacionales/Internacionales
   const cobranzasTabs = [
@@ -204,6 +171,7 @@ export default function Facturacion({ notificationTab, notificationScope }) {
         </div>
       </div>
 
+      {fetchError && <p role="alert" className="text-danger">{fetchError} <button type="button" className="underline" onClick={() => setRequestRevision(value => value + 1)}>Reintentar</button></p>}
       {/* Main Tabs */}
       <AppTabs
         selectedKey={activeTab}
@@ -242,7 +210,7 @@ export default function Facturacion({ notificationTab, notificationScope }) {
           }
         >
           <div className="pt-6">
-            <TabsWrapper key={notificationScope} tabs={cobranzasTabs} initialTab={notificationScope === 'internacional' ? 1 : 0} />
+            {activeTab === 'cobranzas' && loading ? <LoadingSection label="Cargando cobranzas…" /> : <TabsWrapper key={notificationScope} tabs={cobranzasTabs} initialTab={notificationScope === 'internacional' ? 1 : 0} />}
           </div>
         </AppTab>
 
@@ -257,7 +225,7 @@ export default function Facturacion({ notificationTab, notificationScope }) {
           }
         >
           <div className="pt-6">
-            <TabsWrapper key={notificationScope} tabs={pagosTabs} initialTab={notificationScope === 'internacional' ? 1 : 0} />
+            {activeTab === 'pagos' && loading ? <LoadingSection label="Cargando pagos…" /> : <TabsWrapper key={notificationScope} tabs={pagosTabs} initialTab={notificationScope === 'internacional' ? 1 : 0} />}
           </div>
         </AppTab>
       </AppTabs>

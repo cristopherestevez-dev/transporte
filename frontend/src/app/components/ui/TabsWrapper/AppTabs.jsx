@@ -1,6 +1,6 @@
 "use client";
 
-import { Children } from "react";
+import { Children, useState, useEffect } from "react";
 import { Tabs } from "@heroui/react";
 
 export function AppTab() {
@@ -9,6 +9,11 @@ export function AppTab() {
 
 export function AppTabs({ selectedKey, onSelectionChange, variant, className, classNames = {}, children, "aria-label": label = "Secciones" }) {
   const tabs = Children.toArray(children);
+  const activeId = selectedKey ?? tabs[0]?.props.id;
+  const [visited, setVisited] = useState(() => new Set([activeId]));
+  useEffect(() => {
+    setVisited(previous => previous.has(activeId) ? previous : new Set([...previous, activeId]));
+  }, [activeId]);
   return (
     <Tabs selectedKey={selectedKey} onSelectionChange={onSelectionChange} variant={variant === "underlined" ? "secondary" : "primary"} className={className}>
       <Tabs.ListContainer>
@@ -26,7 +31,7 @@ export function AppTabs({ selectedKey, onSelectionChange, variant, className, cl
       </Tabs.ListContainer>
       {tabs.map(({ key, props }) => (
         <Tabs.Panel id={props.id} key={key}>
-          {props.children}
+          {(props.id === activeId || visited.has(props.id)) ? props.children : null}
         </Tabs.Panel>
       ))}
     </Tabs>

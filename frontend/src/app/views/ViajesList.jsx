@@ -9,13 +9,16 @@ import Link from "next/link";
 import { Eye } from "lucide-react";
 import TabsWrapper from "../components/ui/TabsWrapper/TabsWrapper";
 import CrudTable from "../components/ui/CrudTable/CrudTable";
-import ProveedorWrapper from "../components/ui/ModalWrapper/ProveedorWrapper";
+import dynamic from "next/dynamic";
+import LoadingSection from "@/app/components/ui/LoadingSection";
 import api from "@/services/api";
 import { useAuth } from "@/app/contexts/AuthContext";
 import TripInvoicePayment from "./TripInvoicePayment";
 import SelectSearch from "../components/ui/SelectSearch/Select";
 import SearchableSelect from "../components/ui/SearchableSelect/SearchableSelect";
 
+
+const ProveedorWrapper = dynamic(() => import('../components/ui/ModalWrapper/ProveedorWrapper'), { loading: () => <LoadingSection /> });
 
 const tiposFactura = [
   { value: "", label: "Sin factura" },
@@ -528,12 +531,12 @@ const ViajesList = () => {
       />
 
       {/* Modal proveedores */}
-      <ProveedorWrapper
+      {proveedorModalOpen && <ProveedorWrapper
         isOpen={proveedorModalOpen}
         onClose={() => setProveedorModalOpen(false)}
         proveedores={proveedoresOptions}
         onSelect={handleSelectProveedor}
-      />
+      />}
     </>
   );
 };

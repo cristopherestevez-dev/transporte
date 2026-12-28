@@ -1,4 +1,6 @@
 "use client";
+import dynamic from "next/dynamic";
+import LoadingSection from "@/app/components/ui/LoadingSection";
 import useFinancialRevision from "@/hooks/useFinancialRevision";
 import RowActionsMenu from "@/app/components/ui/RowActionsMenu";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
@@ -19,8 +21,8 @@ import { AppDialog, DialogHeader, DialogBody, DialogFooter } from "@/app/compone
 import TripDocuments from "@/app/components/TripDocuments";
 import TripCarrierPayment from "@/app/components/TripCarrierPayment";
 import TripGroupPayment from "@/app/components/TripGroupPayment";
-import TripEditDialog from "@/app/components/TripEditDialog";
-import InvoiceRegistration from "@/app/components/InvoiceRegistration";
+
+
 import SelectSearch from "../components/ui/SelectSearch/Select";
 import Pagination, { PageSizeSelect } from '../components/ui/Pagination/Pagination';
 import { companyActivity, tripPerformer } from "@/lib/company-activity.mjs";
@@ -30,6 +32,10 @@ import FacturaAdjunto from '@/app/components/ui/FacturaAdjunto/FacturaAdjunto';
 import ComprobanteOperacion from '@/app/components/ui/ComprobanteOperacion/ComprobanteOperacion';
 
 import { useAuth } from "../contexts/AuthContext";
+
+const TripEditDialog = dynamic(() => import('@/app/components/TripEditDialog'), { loading: () => <LoadingSection /> });
+const InvoiceRegistration = dynamic(() => import('@/app/components/InvoiceRegistration'), { loading: () => <LoadingSection /> });
+
 
 const PLAZO_OPTIONS = [15, 30, 45, 60, 90];
 

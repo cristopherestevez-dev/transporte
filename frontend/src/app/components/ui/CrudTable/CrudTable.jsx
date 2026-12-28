@@ -1,4 +1,6 @@
 "use client";
+import dynamic from "next/dynamic";
+import LoadingSection from "@/app/components/ui/LoadingSection";
 import useFinancialRevision from "@/hooks/useFinancialRevision";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import Button from "@/app/components/ui/Button/button";
@@ -11,12 +13,15 @@ import Pagination from "../Pagination/Pagination";
 import AppSelect from '../AppSelect/AppSelect';
 import SearchableSelect from "../SearchableSelect/SearchableSelect";
 
-import ModalWrapper from "../ModalWrapper/ModalWrapper";
+
 import ConfirmModal from "../ModalWrapper/ConfirmModal";
 import SuccessModal from "../ModalWrapper/SuccessModal";
 import { useToast } from "../Toast/Toast";
 import { Switch } from "@heroui/react";
 import DownloadMenu from '../DownloadMenu';
+
+const ModalWrapper = dynamic(() => import('../ModalWrapper/ModalWrapper'), { loading: () => <LoadingSection /> });
+
 
 export default function CrudTable({
   title,
@@ -508,7 +513,7 @@ export default function CrudTable({
       />
 
       {/* Modal agregar/editar */}
-      <ModalWrapper
+      {modalOpen && <ModalWrapper
         isOpen={modalOpen}
         onClose={closeModal}
         title={editingItem ? `Editar ${title}` : `Agregar ${title}`}
@@ -620,7 +625,7 @@ export default function CrudTable({
             </div>
           </form>
         </div>
-      </ModalWrapper>
+      </ModalWrapper>}
 
       {/* Confirmaciones y éxito */}
       <ConfirmModal

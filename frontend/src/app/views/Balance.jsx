@@ -1,4 +1,6 @@
 "use client";
+import dynamic from "next/dynamic";
+import LoadingSection from "@/app/components/ui/LoadingSection";
 import { formatTableAmount } from "@/lib/table-amounts.mjs";
 import CopyableTableCell from "@/app/components/ui/CopyableTableCell";
 import CompanyProfileLink, { CompanyProfileLinksProvider } from "@/app/components/CompanyProfileLink";
@@ -6,7 +8,7 @@ import { invoiceTypeLabel } from "@/lib/invoice-types.mjs";
 import Title from "@/app/components/ui/Title/Title";
 
 import Button from "@/app/components/ui/Button/button";
-import InvoiceRegistration from "@/app/components/InvoiceRegistration";
+
 import { useEffect, useMemo, useState, useRef } from "react";
 import { Scale, Plus, RefreshCw, ChevronDown } from "lucide-react";
 import Link from "next/link";
@@ -15,6 +17,9 @@ import FacturaAdjunto from "@/app/components/ui/FacturaAdjunto/FacturaAdjunto";
 import ComprobanteOperacion from "@/app/components/ui/ComprobanteOperacion/ComprobanteOperacion";
 import BalanceCard from '@/app/components/ui/BalanceCard/BalanceCard';
 import { amounts, summarize, balanceRows } from "@/lib/balance.mjs";
+
+const InvoiceRegistration = dynamic(() => import('@/app/components/InvoiceRegistration'), { loading: () => <LoadingSection /> });
+
 
 
 const inputClass = "rounded-lg border border-divider bg-content1 text-foreground px-3 py-2";
