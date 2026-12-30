@@ -126,7 +126,7 @@ export default function Dashboard() {
     setPage((prev) => (prev - 1 + totalPages) % totalPages);
   const scrollRight = () => setPage((prev) => (prev + 1) % totalPages);
 
-  const columns = ["ID", "Origen", "Destino", "Estado", "Fecha", "Patente camión", "Patente semi", "Acciones"];
+  const columns = ["ID", "Proveedor", "Detalle", "Tipo", "Origen", "Destino", "Estado", "Fecha", "Patente camión", "Patente semi", "Acciones"];
 
   return (
     <div className="w-full min-w-0 bg-background min-h-screen transition-colors duration-300">
@@ -148,6 +148,9 @@ export default function Dashboard() {
               onPageChange={setTripsPage}
               onPageSizeChange={value => { setPageSize(value); setTripsPage(1); }}
               filterFields={[
+                { key: "col_proveedor", label: "Proveedor" },
+                { key: "col_detalle", label: "Detalle" },
+                { key: "tipo", label: "Tipo de viaje", options: [{ value: "nacional", label: "Nacional" }, { value: "internacional", label: "Internacional" }] },
                 { key: "col_origen", label: "Origen" },
                 { key: "col_destino", label: "Destino" },
                 { key: "col_estado", label: "Estado", options: [
@@ -166,6 +169,9 @@ export default function Dashboard() {
             columns={columns}
             data={viajes.map((v) => [
             idViaje(v.numeroOperativo, v.type, v.codigoViaje),
+            v.proveedor || "—",
+            <span className="block min-w-40 max-w-md whitespace-pre-wrap break-words">{v.detalle || "—"}</span>,
+            v.type === "internacional" ? "Internacional" : "Nacional",
             v.origen,
             v.destino,
             <span
