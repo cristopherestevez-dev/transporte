@@ -192,9 +192,6 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
             <th className="border p-1 bg-emerald-600 text-white dark:bg-emerald-950 dark:text-emerald-100" rowSpan={3}>
               TOTAL VIAJE (ARS)
             </th>
-            <th className="border p-1 bg-yellow-300 text-slate-900 dark:bg-yellow-950 dark:text-yellow-100" rowSpan={3}>
-              SUBTOTALES
-            </th>
             <th className="border p-1 bg-content2 text-foreground" rowSpan={3}>RECORRIDO</th>
           </tr>
           {/* Fila 2 */}
@@ -277,11 +274,10 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
             {['viaticoArgentino', 'peajeAr', 'devolAr'].map(field => <td key={field} rowSpan={span} className="min-w-24 border p-0">{sharedInput(journey, totals, field)}</td>)}
             <td rowSpan={span} className="border bg-content2 px-2 py-2 text-right font-bold tabular-nums">{money(totals.restoAr)}</td>
             <td rowSpan={span} className={`border px-4 py-3 ${totals.subtotal < 0 ? 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100' : 'bg-emerald-700 text-white'}`}><p className="text-[10px] font-semibold uppercase">Total viaje</p><p className="mt-1 whitespace-nowrap text-xl font-extrabold tabular-nums">{money(totals.subtotal)}</p></td>
-            <td rowSpan={span} className="border bg-yellow-500/15 px-2 py-2 text-right font-bold tabular-nums">{money(totals.subtotal)}</td>
             <td rowSpan={span} className="border px-2 py-2 text-center">{journey.groupId && canLinkTrips ? <Button native type="button" disabled={busy || readOnly || hasChanges} title="Mostrar la ida y la vuelta por separado" onClick={() => separate(journey)} className="inline-flex items-center gap-1 rounded px-2 py-2 text-primary"><Unlink size={14} />Separar</Button> : <span className="text-[10px] text-default-500">{journey.groupId ? 'Ida y vuelta' : 'Sin vincular'}</span>}</td>
           </>}
         </tr>)}</Fragment>;
-      })}{!visible.length && <tr><td colSpan={28} className="p-8 text-center text-default-500">No hay viajes para los filtros seleccionados.</td></tr>}
+      })}{!visible.length && <tr><td colSpan={27} className="p-8 text-center text-default-500">No hay viajes para los filtros seleccionados.</td></tr>}
           {/* TOTALES GENERALES */}
           <tr className="font-bold bg-content2 text-[10px] md:text-xs">
             <td colSpan={7} className="border p-2 text-right">
@@ -370,12 +366,6 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
                 .toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </td>
 
-            {/* SUBTOTAL */}
-            <td className="border p-1 text-right bg-yellow-500/20">
-              {data
-                .reduce((a, b) => a + (b.subtotal || 0), 0)
-                .toLocaleString()}
-            </td>
             <td className="border p-1" />
           </tr>
 
