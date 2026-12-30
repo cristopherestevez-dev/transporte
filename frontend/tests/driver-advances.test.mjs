@@ -63,3 +63,19 @@ test('removing a legacy advance hides its row, clears its fields and preserves t
   const locked = [{ ...rows[0], soloLectura: true }];
   assert.equal(removeAdvance(locked, advanceRows(locked)[0].advanceKey, rates)[0], locked[0]);
 });
+
+
+test('advances leave trip subtotals unchanged and reduce only the final monthly net', async () => {
+  const { journeyTotals } = await import('../src/lib/driver-journeys.mjs');
+  const other = convertDriverRow({ ...original, id: 'other', tarifaChoferAr: 200000, adelantoMonto: 0 }, rates);
+  const before = journeyTotals([original, other]);
+  let rows = addAdvance([original, other], 'monthly-extra', rates);
+  rows = changeAdvance(rows, advanceRows(rows)[1].advanceKey, 'adelantoMonto', 50000, rates);
+  const after = journeyTotals(rows);
+  assert.deepEqual(rows.map(row => row.subtotal), [100000, 200000]);
+  assert.equal(after.subtotal, before.subtotal);
+  assert.equal(after.subtotal, 300000);
+  assert.equal(after.adelantoAr, 60000);
+  assert.equal(after.pago, after.subtotal - after.adelantoAr);
+  assert.equal(after.pago, 240000);
+});

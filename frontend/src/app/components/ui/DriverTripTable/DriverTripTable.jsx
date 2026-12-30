@@ -190,7 +190,7 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
               VIATICOS
             </th>
             <th className="border p-1 bg-emerald-600 text-white dark:bg-emerald-950 dark:text-emerald-100" rowSpan={3}>
-              A COBRAR (ARS)
+              TOTAL VIAJE (ARS)
             </th>
             <th className="border p-1 bg-yellow-300 text-slate-900 dark:bg-yellow-950 dark:text-yellow-100" rowSpan={3}>
               SUBTOTALES
@@ -276,7 +276,7 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
             <td rowSpan={span} className="border bg-content2 px-2 py-2 text-right font-bold tabular-nums">{money(totals.restoChAr)}</td>
             {['viaticoArgentino', 'peajeAr', 'devolAr'].map(field => <td key={field} rowSpan={span} className="min-w-24 border p-0">{sharedInput(journey, totals, field)}</td>)}
             <td rowSpan={span} className="border bg-content2 px-2 py-2 text-right font-bold tabular-nums">{money(totals.restoAr)}</td>
-            <td rowSpan={span} className={`border px-4 py-3 ${totals.pago < 0 ? 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100' : 'bg-emerald-700 text-white'}`}><p className="text-[10px] font-semibold uppercase">{totals.pago < 0 ? 'Saldo' : 'A cobrar'}</p><p className="mt-1 whitespace-nowrap text-xl font-extrabold tabular-nums">{money(totals.pago)}</p></td>
+            <td rowSpan={span} className={`border px-4 py-3 ${totals.subtotal < 0 ? 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100' : 'bg-emerald-700 text-white'}`}><p className="text-[10px] font-semibold uppercase">Total viaje</p><p className="mt-1 whitespace-nowrap text-xl font-extrabold tabular-nums">{money(totals.subtotal)}</p></td>
             <td rowSpan={span} className="border bg-yellow-500/15 px-2 py-2 text-right font-bold tabular-nums">{money(totals.subtotal)}</td>
             <td rowSpan={span} className="border px-2 py-2 text-center">{journey.groupId && canLinkTrips ? <Button native type="button" disabled={busy || readOnly || hasChanges} title="Mostrar la ida y la vuelta por separado" onClick={() => separate(journey)} className="inline-flex items-center gap-1 rounded px-2 py-2 text-primary"><Unlink size={14} />Separar</Button> : <span className="text-[10px] text-default-500">{journey.groupId ? 'Ida y vuelta' : 'Sin vincular'}</span>}</td>
           </>}
@@ -363,10 +363,10 @@ export default function DriverTripTable({ trips = [], choferId, mes, onSaved, on
               {data.reduce((a, b) => a + (b.restoAr || 0), 0).toLocaleString()}
             </td>
 
-            {/* PAGO TOTAL HIGHLIGHTED */}
+            {/* TOTAL DE VIAJES SIN DESCONTAR ADELANTOS */}
             <td className="border p-2 text-right bg-emerald-600 text-white font-extrabold text-xs shadow-inner uppercase tracking-wide">
               $ {data
-                .reduce((a, b) => a + (b.pago || 0), 0)
+                .reduce((a, b) => a + (b.subtotal || 0), 0)
                 .toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </td>
 

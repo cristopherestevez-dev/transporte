@@ -107,13 +107,13 @@ export default function PlanillasChofer({ choferId, revision = 0, resumen = fals
           {resumen ? <p className="text-sm text-default-500">{detalle.viajes.length} {detalle.viajes.length === 1 ? "viaje" : "viajes"} en la planilla</p> : <div className="grid min-w-0 grid-cols-1 gap-4"><div className="table-frame">
             <table className="w-full text-sm">
               <thead className="bg-content2"><tr>
-                {["ID", "Salida", "Tipo", "Origen", "Destino", "Carga", "Estado", "Patente camión", "Patente semi", "Chofer (AR)", "Total chofer", "Resto CH (ARS)", "Neto (ARS)"].map(label => <th key={label} className="p-2 text-left whitespace-nowrap">{label}</th>)}
+                {["ID", "Salida", "Tipo", "Origen", "Destino", "Carga", "Estado", "Patente camión", "Patente semi", "Chofer (AR)", "Total chofer", "Resto CH (ARS)", "Total viaje (ARS)"].map(label => <th key={label} className="p-2 text-left whitespace-nowrap">{label}</th>)}
               </tr></thead>
               <tbody>{detalle.viajes.map(viaje => (
                 <tr key={viaje.tipo + ":" + viaje._id} className="border-t border-divider">
                   {[idViaje(viaje.numeroOperativo, viaje.tipo, viaje.codigoViaje), viaje.fecha_salida, viaje.tipo, viaje.origen, viaje.destino, viaje.carga, viaje.estado, viaje.camionPatente, viaje.semirremolquePatente,
                     ...[viaje.tarifaChoferAr, viaje.totalChofer, viaje.restoChAr].map(value => value == null ? null : money.format(value)),
-                    viaje.estado === "cancelado" ? money.format(0) : viaje.pago == null ? null : money.format(viaje.pago),
+                    viaje.estado === "cancelado" ? money.format(0) : viaje.subtotal != null ? money.format(viaje.subtotal) : viaje.pago == null ? null : money.format(viaje.pago + (viaje.adelantoAr || 0)),
                   ].map((value, index) => <CopyableTableCell key={index} className="p-2">{value || "—"}</CopyableTableCell>)}
                 </tr>
               ))}</tbody>
