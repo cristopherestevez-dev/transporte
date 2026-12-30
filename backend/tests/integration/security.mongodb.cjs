@@ -143,6 +143,30 @@ test('real MongoDB: application workflows and security boundaries', { timeout: 1
         assert.equal(leg.peajeAr, saved.find(row => row._id === leg._id).peajeAr);
       }
     });
+    await t.test('a provider trip assigned to a carrier appears on both sides and carrier cost edits preserve the provider amount', async () => {
+      const carrier = await log('POST', '/fleteros', { nombre: 'Fletero doble relación', cuil_cuit: '30123456789', tipo: 'EMPRESA' }, 201);
+      const base = { origen: 'Mendoza', destino: 'Buenos Aires', fecha_salida: '2026-03-01', proveedorId: provider._id, tipoAsignacion: 'fletero', asignadoId: carrier._id, direccion_facturacion: 'emitida', tarifaTotalAr: 1000000, montoFleteroAr: 700000, tipo_comprobante: 'factura_a', numero_comprobante: 'PROV-CARRIER' };
+      for (const scope of ['nacionales', 'internacionales']) {
+        const trip = await log('POST', '/viajes/' + scope, base, 201);
+        for (const direction of ['emitida', 'recibida']) assert.ok((await log('GET', '/viajes/' + scope + '?direccion_facturacion=' + direction + '&pageSize=25')).some(row => row._id === trip._id));
+        await log('PATCH', '/viajes/' + scope + '/' + trip._id, { montoFleteroAr: 650000, montoFleteroUsd: 0 });
+        const saved = await log('GET', '/viajes/' + scope + '/' + trip._id);
+        assert.equal(saved.tarifaTotalAr, 1000000);
+        assert.equal(saved.montoFleteroAr, 650000);
+        assert.equal(saved.numero_comprobante, 'PROV-CARRIER');
+        assert.equal(saved.direccion_facturacion, 'emitida');
+        const carrierRows = await log('GET', '/fleteros/' + carrier._id + '/viajes?facturacion=1');
+        const row = carrierRows.find(row => row._id === trip._id);
+        assert.equal(row.tarifaTotalAr, 650000);
+        assert.equal(row.facturado, false);
+        assert.ok(!(row.tipo_comprobante));
+        const providerRows = await log('GET', '/proveedores/' + provider._id + '/viajes');
+        assert.equal(providerRows.find(row => row._id === trip._id).tarifaTotalAr, 1000000);
+        const payment = await admin('POST', '/facturacion/pagos/' + scope + '/recibo-viaje/' + trip._id, { monto: 650000, moneda: 'ARS', fecha: '2026-03-01', plazo: 0 }, 201);
+        assert.equal(payment.payment.sinFactura, true);
+        assert.equal(payment.payment.viajeId, trip._id);
+      }
+    });
     await t.test('invoice association, optimistic editing and financial tenant isolation', async () => {
       invoice = await admin('POST', '/facturacion/cobranzas/nacionales', { ...invoiceInput, viajeId: trip._id }, 201);
       assert.equal(invoice.viajeId, trip._id);

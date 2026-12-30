@@ -313,7 +313,7 @@ export default function EmpresaDetail({ id, tipo = 'proveedor' }) {
         </div>
       </div>
 
-      {editingTrip && <TripEditDialog key={`${editingTrip.scope}/${editingTrip._id}`} trip={editingTrip} onClose={() => setEditingTrip(null)} onSaved={async () => {
+      {editingTrip && <TripEditDialog key={`${editingTrip.scope}/${editingTrip._id}`} trip={editingTrip} carrier={tipo === 'fletero'} onClose={() => setEditingTrip(null)} onSaved={async () => {
         const savedTrips = await api.get(`/${tipo === 'fletero' ? 'fleteros' : 'proveedores'}/${id}/viajes`);
         setViajes(savedTrips);
         setTripError('');

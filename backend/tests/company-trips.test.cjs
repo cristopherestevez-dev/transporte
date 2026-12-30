@@ -68,7 +68,7 @@ test('trip choices distinguish unbilled trips from explicit and legacy billed tr
 
 test('carrier trip reload retains edited amounts in both currencies', async t => {
   t.mock.method(FleteroModel, 'findById', async () => ({ _id: id }));
-  const saved = { _id: 'trip', tipoAsignacion: 'fletero', asignadoId: id, tarifaTotalAr: 1234.56, tarifaTotalUsd: 789 };
+  const saved = { _id: 'trip', tipoAsignacion: 'fletero', asignadoId: id, direccion_facturacion: 'recibida', tarifaTotalAr: 1234.56, tarifaTotalUsd: 789 };
   t.mock.method(ViajeNacionalModel, 'find', () => ({
     fields: '', select(fields) { this.fields = fields; return this; }, sort() { return this; },
     async lean() { return [Object.fromEntries(Object.entries(saved).filter(([key]) => key === '_id' || this.fields.split(' ').includes(key)))]; },
@@ -79,4 +79,22 @@ test('carrier trip reload retains edited amounts in both currencies', async t =>
   const [trip] = await companyTrips(id, 'fletero');
   assert.equal(trip.tarifaTotalAr, 1234.56);
   assert.equal(trip.tarifaTotalUsd, 789);
+});
+
+
+test('carrier sheets show their own costs and invoices while provider sheets retain the sales amount', async t => {
+  t.mock.method(FleteroModel, 'findById', async () => ({ _id: id }));
+  t.mock.method(ProveedorModel, 'findById', async () => ({ _id: id }));
+  const sold = { _id: 'trip', tipoAsignacion: 'fletero', asignadoId: id, direccion_facturacion: 'emitida', tarifaTotalAr: 900000, montoFleteroAr: 650000, montoFleteroUsd: 0, tipo_comprobante: 'factura_a', numero_comprobante: 'PROV-1' };
+  t.mock.method(ViajeNacionalModel, 'find', () => query([sold]));
+  t.mock.method(ViajeInternacionalModel, 'find', () => query([]));
+  t.mock.method(ChoferModel, 'find', () => query([]));
+  t.mock.method(FleteroModel, 'find', () => query([{ _id: id, nombre: 'Fletero' }]));
+  const [carrierTrip] = await companyTrips(id, 'fletero');
+  assert.equal(carrierTrip.tarifaTotalAr, 650000);
+  assert.equal(carrierTrip.tarifaTotalUsd, 0);
+  assert.equal(carrierTrip.facturado, false);
+  const [providerTrip] = await companyTrips(id, 'proveedor');
+  assert.equal(providerTrip.tarifaTotalAr, 900000);
+  assert.equal(providerTrip.numero_comprobante, 'PROV-1');
 });

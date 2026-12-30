@@ -42,6 +42,10 @@ export interface IViaje extends Document {
     tipoCarga?: 'contenedor' | 'byl';
     estado: 'pendiente' | 'en_transito' | 'finalizado' | 'cancelado';
     notificationEvents?: { eventId: string; previous?: string; current?: string; driverId?: string; createdAt: Date }[];
+    montoFleteroAr?: number;
+    montoFleteroUsd?: number;
+    tipo_comprobante_fletero?: string;
+    numero_comprobante_fletero?: string;
     tarifaTotalAr?: number;
     montoViajeChoferAr?: number;
     montoViajeChoferUsd?: number;
@@ -107,6 +111,10 @@ const viajeFields = {
     carga: { type: String },
     tipoCarga: { type: String, enum: ['contenedor', 'byl'] },
     estado: { type: String, enum: ['pendiente', 'en_transito', 'finalizado', 'cancelado'], default: 'pendiente' },
+    montoFleteroAr: { type: Number, min: 0 },
+    montoFleteroUsd: { type: Number, min: 0 },
+    tipo_comprobante_fletero: { type: String, enum: ['', 'factura_a', 'factura_b', 'factura_c', 'factura_e'] },
+    numero_comprobante_fletero: { type: String, trim: true, maxlength: 100 },
     tarifaTotalAr: { type: Number },
     montoViajeChoferAr: { type: Number, default: 0 },
     montoViajeChoferUsd: { type: Number, default: 0 },

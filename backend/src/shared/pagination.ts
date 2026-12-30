@@ -56,6 +56,7 @@ export function listFilter(model: Model<any>, filter: any = {}) {
             continue;
         }
         if (key === 'perfil' && model.schema.path('perfiles')) conditions.push({ $or: [{ perfil: value }, { perfiles: value }] });
+        else if (key === 'direccion_facturacion' && value === 'recibida' && model.schema.path(key)) conditions.push({ $or: [{ direccion_facturacion: 'recibida' }, { tipoAsignacion: 'fletero' }] });
         else if (key === 'direccion_facturacion' && value === 'emitida' && model.schema.path(key)) conditions.push({ $or: [{ direccion_facturacion: 'emitida' }, { direccion_facturacion: { $exists: false } }, { direccion_facturacion: null }] });
         else if (model.schema.path(key)) conditions.push({ [key]: value });
     }

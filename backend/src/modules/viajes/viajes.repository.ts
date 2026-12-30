@@ -17,14 +17,24 @@ export class ViajesRepository {
         const filters = listContext.getStore()?.filters ?? {};
         const criteria: Record<string, unknown> = {};
 
-        for (const field of ['origen', 'destino', 'detalle', 'carga', 'numero_comprobante', 'proveedor', 'camionPatente', 'semirremolquePatente']) {
+        for (const field of ['origen', 'destino', 'detalle', 'carga', 'numero_comprobante', 'numero_comprobante_fletero', 'proveedor', 'camionPatente', 'semirremolquePatente']) {
             const value = filters[`viaje_${field}`];
             if (value) criteria[field] = { $regex: value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
         }
 
-        for (const field of ['fecha_salida', 'fecha_llegada', 'estado', 'tipo_comprobante']) {
+        for (const field of ['fecha_salida', 'fecha_llegada', 'estado', 'tipo_comprobante', 'tipo_comprobante_fletero']) {
             const value = filters[`viaje_${field}`];
-            if (value) criteria[field] = field === 'tipo_comprobante' && value === 'sin_factura' ? { $in: ['', null] } : value;
+            if (value) criteria[field] = field.startsWith('tipo_comprobante') && value === 'sin_factura' ? { $in: ['', null] } : value;
+        }
+
+        for (const field of ['tipo_comprobante_fletero', 'numero_comprobante_fletero']) {
+            if (!criteria[field]) continue;
+            const value = criteria[field];
+            delete criteria[field];
+            criteria.$and = [...((criteria.$and as any[]) || []), { $or: [
+                { [field]: value },
+                { direccion_facturacion: 'recibida', [field]: null, [field.replace('_fletero', '')]: value },
+            ] }];
         }
 
         if (filters.viaje_operadorLogisticoId) {

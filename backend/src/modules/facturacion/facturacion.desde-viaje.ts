@@ -1,3 +1,4 @@
+import { carrierTripView } from '../viajes/viajes.fletero';
 import { createHash } from 'node:crypto';
 import { Types, ClientSession } from 'mongoose';
 import { z } from 'zod';
@@ -23,10 +24,11 @@ export async function registerInvoiceFromTrip(
     const trips = scope === 'nacionales' ? ViajeNacionalModel : ViajeInternacionalModel;
     const isCollection = direction === 'cobranzas';
     const payments = isCollection ? (scope === 'nacionales' ? CobranzaNacionalModel : CobranzaInternacionalModel) : (scope === 'nacionales' ? PagoNacionalModel : PagoInternacionalModel);
-    const criteria = isCollection ? { _id: id, direccion_facturacion: { $ne: 'recibida' as const } } : fields.sinFactura ? { _id: id, tipoAsignacion: 'fletero' as const } : { _id: id, direccion_facturacion: 'recibida' as const };
+    const criteria = isCollection ? { _id: id, direccion_facturacion: { $ne: 'recibida' as const } } : fields.sinFactura ? { _id: id, tipoAsignacion: 'fletero' as const } : { _id: id, $or: [{ direccion_facturacion: 'recibida' as const }, { tipoAsignacion: 'fletero' as const }] };
     const trip = await trips.findOne(criteria).session(session || null);
     if (!trip) throw new AppError(isCollection ? 'No se encontró el viaje para registrar el cobro' : 'No se encontró el viaje que nos facturan', 404);
-    if (!fields.sinFactura && (!trip.tipo_comprobante || !trip.numero_comprobante?.trim())) {
+    const invoiceTrip = !isCollection ? carrierTripView(typeof trip.toObject === 'function' ? trip.toObject() : trip) : trip;
+    if (!fields.sinFactura && (!invoiceTrip.tipo_comprobante || !invoiceTrip.numero_comprobante?.trim())) {
         throw new AppError('Completá el tipo y número de factura en el viaje', 400);
     }
 
@@ -39,8 +41,8 @@ export async function registerInvoiceFromTrip(
     const cuit = issuer?.cuil_cuit?.replace(/\D/g, '');
     if (!issuer || !cuit) throw new AppError('Completá el CUIT/CUIL del emisor', 400);
 
-    const number = fields.sinFactura ? `VIAJE-${trip.codigoViaje || id}` : trip.numero_comprobante!.trim();
-    const identity = { tipo_comprobante: fields.sinFactura ? 'recibo' : trip.tipo_comprobante, numero_comprobante: number };
+    const number = fields.sinFactura ? `VIAJE-${trip.codigoViaje || id}` : invoiceTrip.numero_comprobante!.trim();
+    const identity = { tipo_comprobante: fields.sinFactura ? 'recibo' : invoiceTrip.tipo_comprobante, numero_comprobante: number };
     const cuitPattern = new RegExp('^\\s*' + cuit.split('').join('[\\s-]*') + '\\s*$');
     const existing = await payments.findOne(fields.sinFactura ? { $or: [{ viajeId: id }, { viajeIds: id }], cuit: cuitPattern, tipo_comprobante: { $ne: 'nota_credito' } } : { ...identity, cuit: cuitPattern }).session(session || null);
     if (existing) return { payment: existing, created: false };

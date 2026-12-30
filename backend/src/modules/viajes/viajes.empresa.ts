@@ -1,3 +1,4 @@
+import { carrierTripView } from './viajes.fletero';
 import { Request, Response } from 'express';
 import { ViajeNacionalModel, ViajeInternacionalModel } from './viajes.model';
 import { ProveedorModel } from '../proveedores/proveedores.model';
@@ -11,7 +12,7 @@ export async function companyTrips(id: string, tipo: 'proveedor' | 'fletero', wi
     const entity = tipo === 'fletero' ? await FleteroModel.findById(id) : await ProveedorModel.findById(id);
     if (!entity) throw new AppError('Empresa no encontrada', 404);
     const criteria = tipo === 'fletero' ? { tipoAsignacion: 'fletero' as const, asignadoId: id } : { proveedorId: id };
-    const fields = 'numeroOperativo codigoViaje origen destino detalle carga tarifaTotalAr tarifaTotalUsd fecha_salida fecha_llegada estado tipoAsignacion asignadoId tipo_comprobante numero_comprobante direccion_facturacion archivoPago.nombre archivoPago.tipo archivoPago.tamaño';
+    const fields = 'numeroOperativo codigoViaje origen destino detalle carga montoFleteroAr montoFleteroUsd tipo_comprobante_fletero numero_comprobante_fletero tarifaTotalAr tarifaTotalUsd fecha_salida fecha_llegada estado tipoAsignacion asignadoId tipo_comprobante numero_comprobante direccion_facturacion archivoPago.nombre archivoPago.tipo archivoPago.tamaño';
     // The tenant plugin also applies the current logistics operator's trip scope.
     const [national, international] = await Promise.all([
         ViajeNacionalModel.find(criteria).select(fields).sort({ fecha_salida: -1, createdAt: -1 }).lean(),
@@ -30,7 +31,8 @@ export async function companyTrips(id: string, tipo: 'proveedor' | 'fletero', wi
             tipo_comprobante: { $in: ['factura_a', 'factura_b', 'factura_c', 'factura_e'] },
         }).select('viajeId viajeIds tipo_comprobante numero_comprobante').lean()),
     ) : [[], [], [], []];
-    return trips.map(trip => {
+    return trips.map(original => {
+        const trip = tipo === 'fletero' || original.direccion_facturacion === 'recibida' ? carrierTripView(original) : original;
         const catalog = trip.tipoAsignacion === 'chofer' ? drivers : trip.tipoAsignacion === 'fletero' ? carriers : [];
         const assigned = catalog.find(item => String(item._id) === trip.asignadoId);
         const scopeOffset = trip.scope === 'internacionales' ? 1 : 0;

@@ -3,6 +3,8 @@ import Skeleton from "@/app/components/ui/Skeleton";
 import Title from "@/app/components/ui/Title/Title";
 
 import { idViaje } from "@/lib/idViaje";
+import { inTripList, receivedTripValue } from '@/lib/carrier-trips.mjs';
+import { formatTableAmount } from '@/lib/table-amounts.mjs';
 import MesPlanilla from "@/app/components/ui/MesPlanilla";
 import Button from "@/app/components/ui/Button/button";
 import React, { useState, useEffect } from "react";
@@ -440,11 +442,11 @@ const ViajesList = () => {
 
   const renderTripTabs = (direccion) => {
     const received = direccion === "recibida";
-    const belongs = (row) => (row.direccion_facturacion || "emitida") === direccion;
+    const belongs = row => inTripList(row, direccion);
     const assignmentFields = puedeAsignarViajes ? formFields : formFields.filter(field => field.key !== "operadorLogisticoId");
-    const fields = received
+    let fields = received
       ? assignmentFields.filter((field) => field.key !== "asignacion").map((field) =>
-          field.key === "proveedor" ? { ...field, label: "Empresa / Fletero que factura", render: ({ form, setForm }) => (
+          field.key === "proveedor" ? { ...field, label: "Empresa / Fletero que factura", render: ({ form, setForm, editingItem }) => editingItem?.tipoAsignacion === "fletero" ? <p className="text-sm">Fletero: {fleterosOptions.find(item => item._id === form.asignadoId)?.nombre || "Fletero asignado"}</p> : (
             <div>
               <label className="block text-sm font-medium text-foreground mb-1">Empresa / Fletero que factura</label>
               <SearchableSelect
@@ -463,9 +465,25 @@ const ViajesList = () => {
             </div>
           ) } : field)
       : assignmentFields;
-    const visibleColumns = received
+    let visibleColumns = received
       ? columns.filter((column) => column.key !== "asignadoId").map((column) => column.key === "proveedor" ? { ...column, label: "Empresa / Fletero que factura" } : column)
       : columns;
+    if (received) {
+      fields = fields.map(field => {
+        const names = { numero_comprobante: 'numero_comprobante_fletero', tipo_comprobante: 'tipo_comprobante_fletero' };
+        return names[field.key] ? { ...field, key: names[field.key] } : field;
+      });
+      fields.push(...[['montoFleteroAr', 'Monto del fletero (ARS)'], ['montoFleteroUsd', 'Monto del fletero (USD)']].map(([key, label]) => ({ key, label,
+        render: ({ form, setForm }) => <label className="grid gap-1 text-sm">{label}<input type="number" min="0" step="0.01" value={form[key] ?? ''} className="h-11 w-full rounded-lg border border-divider bg-content1 px-3" onChange={event => setForm({ ...form, [key]: event.target.value === '' ? undefined : Number(event.target.value) })} /></label>,
+      })));
+      visibleColumns = visibleColumns.map(column => {
+        if (column.key === 'proveedor') return { ...column, render: (value, row) => row.tipoAsignacion === 'fletero' ? fleterosOptions.find(item => item._id === row.asignadoId)?.nombre || 'Fletero asignado' : value || '—' };
+        if (['tipo_comprobante', 'numero_comprobante'].includes(column.key)) return { ...column, render: (_, row) => column.key === 'tipo_comprobante' ? tiposFactura.find(item => item.value === (receivedTripValue(row, column.key) || ''))?.label || 'Sin factura' : receivedTripValue(row, column.key) || '—' };
+        return column;
+      });
+      visibleColumns = visibleColumns.map(column => column.key === 'tipo_comprobante' ? { ...column, key: 'tipo_comprobante_fletero', render: (_, row) => tiposFactura.find(item => item.value === (receivedTripValue(row, 'tipo_comprobante') || ''))?.label || 'Sin factura' } : column.key === 'numero_comprobante' ? { ...column, key: 'numero_comprobante_fletero', render: (_, row) => receivedTripValue(row, 'numero_comprobante') || '—' } : column);
+      visibleColumns.push(...[['ARS', 'tarifaTotalAr', 'montoFleteroAr'], ['USD', 'tarifaTotalUsd', 'montoFleteroUsd']].map(([currency, key, filterKey]) => ({ label: `Monto fletero (${currency})`, key: filterKey, render: (_, row) => formatTableAmount(receivedTripValue(row, key), currency) })));
+    }
     return (
       <TabsWrapper key={direccion} tabs={[
         { label: "Nacionales", rows: nacionales, setter: setNacionales, endpoint: "nacionales", type: "nacional" },
@@ -475,11 +493,14 @@ const ViajesList = () => {
         content: <CrudTable
           key={`${direccion}:${endpoint}`}
           title={`Viajes ${label.toLowerCase()} — ${received ? "facturas recibidas" : "facturas emitidas"}`}
-          data={rows.filter(belongs)}
-          setData={(updated) => setter((previous) => [...previous.filter((row) => !belongs(row)), ...updated])}
+          data={rows.filter(belongs).map(row => !received ? row : { ...row,
+            montoFleteroAr: receivedTripValue(row, 'tarifaTotalAr'), montoFleteroUsd: receivedTripValue(row, 'tarifaTotalUsd'),
+            tipo_comprobante_fletero: receivedTripValue(row, 'tipo_comprobante') || '', numero_comprobante_fletero: receivedTripValue(row, 'numero_comprobante') || '',
+          })}
+          setData={(updated) => setter(previous => { const savedIds = new Set(updated.map(row => row._id || row.id)); return [...previous.filter(row => !belongs(row) && !savedIds.has(row._id || row.id)), ...updated]; })}
           apiUrl={`/api/backend/viajes/${endpoint}`}
           listFilters={{ direccion_facturacion: direccion }}
-          columnFilters={visibleColumns.filter(column => column.key !== "numeroOperativo").map(({ key, label }) => ({
+          columnFilters={visibleColumns.filter(column => !["numeroOperativo", "montoFleteroAr", "montoFleteroUsd"].includes(column.key)).map(({ key, label }) => ({
             key: `viaje_${key}`,
             label,
             type: key.startsWith("fecha_") ? "date" : undefined,
@@ -489,6 +510,7 @@ const ViajesList = () => {
                 { value: "sin-operador", label: "Sin asignar" },
                 ...operadores.map(({ id, nombre }) => ({ value: id, label: nombre })),
               ],
+              tipo_comprobante_fletero: tiposFactura.map((option) => ({ ...option, value: option.value || "sin_factura" })),
               tipo_comprobante: tiposFactura.map((option) => ({ ...option, value: option.value || "sin_factura" })),
               asignadoId: [
                 ...choferesOptions.map(({ _id, nombre }) => ({ value: `chofer:${_id}`, label: `${nombre} (Chofer)` })),
@@ -499,10 +521,10 @@ const ViajesList = () => {
           horizontalScroll
           columns={visibleColumns.map(column => column.key === "numeroOperativo" ? { ...column, render: (value, row) => idViaje(value, type, row.codigoViaje) } : column)}
           formFields={fields}
-          defaultValues={{ direccion_facturacion: direccion }}
+          defaultValues={{}}
           extraActions={(trip) => (
             <div className="flex flex-wrap items-center gap-2">
-              {received && tienePermiso("facturacion") && <TripInvoicePayment trip={trip} scope={endpoint} />}
+              {received && tienePermiso("facturacion") && <TripInvoicePayment trip={{ ...trip, proveedor: trip.tipoAsignacion === "fletero" ? fleterosOptions.find(item => item._id === trip.asignadoId)?.nombre : trip.proveedor }} scope={endpoint} />}
             <Title content="Ver detalles del viaje"><Link
               href={"/viajes/" + type + "/" + encodeURIComponent(trip._id || trip.id) + "?desde=viajes"}
               aria-label="Ver detalles del viaje"
@@ -513,7 +535,11 @@ const ViajesList = () => {
             </Link></Title>
             </div>
           )}
-          validate={validateDates}
+          validate={form => {
+            if (!form._id && !form.id) form.direccion_facturacion = direccion;
+            for (const key of ['montoFleteroAr', 'montoFleteroUsd']) if (form[key] === '' || form[key] === undefined) delete form[key];
+            return validateDates(form);
+          }}
         />,
       }))} />
     );
